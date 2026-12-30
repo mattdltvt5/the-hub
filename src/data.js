@@ -28,4 +28,14 @@ for (let e = W.eCore; e < W.edges.length; e += 4) {
 }
 W.allRoads = W.roads.concat(...[...W.tiles.values()].map((t) => t.roads || []));
 W.allDocks = W.docks.concat(...[...W.tiles.values()].map((t) => t.docks || []));
+// bike lanes: bridge short gaps between two pieces of the same street, then mark where a lane truly stops
+{
+  const R = W.allRoads.filter((r) => r.k == 1), K = (r, e) => { const i = e ? r.p.length - 2 : 0; return Math.round(r.p[i] / 1.5) + ',' + Math.round(r.p[i + 1] / 1.5); }, at = new Map();
+  for (const r of R) for (const e of [0, 1]) { const k = K(r, e); (at.get(k) || at.set(k, []).get(k)).push([r, e]); }
+  // the lane on side s (0 left, 1 right) of road r, seen as continuing through end e
+  const next = (r, e, s) => at.get(K(r, e)).some(([o, f]) => o !== r && (f != e ? (s ? o.cr : o.cl) : s ? o.cl : o.cr));
+  const len = (r) => { let l = 0; for (let i = 2; i < r.p.length; i += 2) l += Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]); return l; };
+  for (let n = 0; n < 3; n++) for (const r of R) { if (r.w < 6 || len(r) > 75) continue; for (const s of [0, 1]) if (!(s ? r.cr : r.cl) && next(r, 0, s) && next(r, 1, s)) r[s ? 'cr' : 'cl'] = 1; }
+  for (const r of R) for (const s of [0, 1]) if (s ? r.cr : r.cl) r[s ? 'er' : 'el'] = (next(r, 0, s) ? 0 : 1) | (next(r, 1, s) ? 0 : 2);
+}
 export default W;

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import W from "./data.js";
 import { car, paint as carPaint, SIZE, PROPS, RIDES, small } from "./vehicles.js";
+import { MORE, AREAS } from "./places.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
   nt = THREE.RepeatWrapping,
@@ -1638,6 +1639,30 @@ function* ground(e, D, put, r, n, t) {
               o = Math.hypot(a[0] - i[0], a[1] - i[1]) || 1;
             return [e[0] - ((a[1] - i[1]) / o) * r, e[1] + ((a[0] - i[0]) / o) * r];
           });
+        for (let k of [0, 1]) {
+          if (!((n > 0 ? e.er : e.el) & (k + 1))) continue;
+          let p = k ? i.reverse() : i,
+            need = 9,
+            tot = p.reduce((e, t, n) => (n ? e + Math.hypot(t[0] - p[n - 1][0], t[1] - p[n - 1][1]) : 0), 0);
+          if (tot > 22) {
+            let E = p[0];
+            for (; p.length > 2 && Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) <= need;)
+              ((need -= Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1])), p.shift());
+            let l = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]),
+              u = (p[1][0] - p[0][0]) / l,
+              v = (p[1][1] - p[0][1]) / l;
+            need = Math.min(need, l * 0.7);
+            let P = (p[0] = [p[0][0] + u * need, p[0][1] + v * need]),
+              side = k ? -n : n,
+              A = [P[0] - v * 0.75 * side, P[1] + u * 0.75 * side],
+              Bn = [P[0] + v * 0.75 * side, P[1] - u * 0.75 * side],
+              T = [E[0] - v * 0.75 * side, E[1] + u * 0.75 * side];
+            (A[0] - Bn[0]) * (T[1] - Bn[1]) - (A[1] - Bn[1]) * (T[0] - Bn[0]) > 0
+              ? s.push(Bn[0], 0, Bn[1], T[0], 0, T[1], A[0], 0, A[1])
+              : s.push(Bn[0], 0, Bn[1], A[0], 0, A[1], T[0], 0, T[1]);
+          }
+          k && i.reverse();
+        }
         v2(s, i, 1.5);
       }
   (put(`bike`, s, { color: 4164188 }, 4, 0.12, ...u), (s = []));
@@ -2220,7 +2245,18 @@ uniform sampler2DArray uTex;uniform float uNight,uSnow;varying float vUp;varying
             )
             .replace(
               `#include <map_fragment>`,
-              `vec4 tx=texture(uTex,vec3(vT,vLay.x));diffuseColor.rgb*=tx.rgb;gGlass=1.-tx.a;int li=int(vLay.x+.5);{float sn=uSnow*smoothstep(.35,.8,vUp)*(li==19?.25:1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),sn*.93);}`,
+              `vec4 tx=texture(uTex,vec3(vT,vLay.x));diffuseColor.rgb*=tx.rgb;gGlass=1.-tx.a;int li=int(vLay.x+.5);{if(li==${K.SHOP}){vec2 cid=floor(vT*uBay[li]);vec2 cuv=fract(vT*uBay[li]);vec2 sd=vec2(cid.x+vLay.y*7.13+floor(vXZ.x/9.)*.37,cid.y+vLay.y*3.7+floor(vXZ.y/9.)*.71);float k1=h21(sd+1.7),k2=h21(sd+9.1),k3=h21(sd+23.4);
+if(gGlass>.5){vec2 g=vec2((cuv.x-.07)/.86,(cuv.y-.131)/.586);vec3 c=mix(vec3(.72,.47,.22),vec3(.42,.5,.5),step(.6,k2))*(.28+.6*g.y);int ty=int(k1*6.);
+if(ty==0){float rw=floor(g.y*4.),it=floor(g.x*12.);float h=h21(vec2(it,rw)+k2*50.);vec2 f=vec2(fract(g.x*12.),fract(g.y*4.));if(f.y<.35+.5*h&&f.x<.82&&g.y<.99)c=mix(c,.12+.6*fract(vec3(h*7.,h*11.+.3,h*17.+.6)),.85);if(f.y>.93)c*=.35;}
+else if(ty==1){for(int i=0;i<3;i++){float fx=.2+.3*float(i),h=h21(vec2(float(i),k2*40.));vec2 p=vec2((g.x-fx)*1.25,g.y);float body=smoothstep(.02,.0,abs(p.x)-mix(.075,.05,smoothstep(.25,.62,p.y))-.03*step(.5,p.y)*step(p.y,.62));if(p.y>.08&&p.y<.66&&body>.5)c=.05+.55*fract(vec3(h*5.,h*9.+.2,h*13.+.5));if(length(p-vec2(0.,.73))<.045)c=vec3(.75,.7,.62);}if(g.y<.07)c=vec3(.5,.45,.38);}
+else if(ty==2){if(g.y<.3)c=vec3(.16,.08,.035)*(1.+.3*step(.27,g.y));for(int i=0;i<3;i++){vec2 p=vec2((g.x-.2-.3*float(i))*1.25,g.y-.74);c+=vec3(1.,.62,.25)*(.9*smoothstep(.06,.03,length(p))+.25*smoothstep(.3,.0,length(p)));if(abs(p.x)<.005&&p.y>0.)c*=.3;}float b=fract(g.x*9.);if(g.y>.3&&g.y<.42&&b<.4)c=mix(c,vec3(.7,.6,.4),.8);}
+else if(ty==3){vec2 q=vec2(fract(g.x*3.),(g.y-.28)/.5);if(q.x>.14&&q.x<.86&&q.y>0.&&q.y<1.){float h=h21(vec2(floor(g.x*3.),k3*30.));c=vec3(.03);if(q.x>.19&&q.x<.81&&q.y>.06&&q.y<.94)c=mix(vec3(.75,.7,.6),.1+.6*fract(vec3(h*3.,h*7.+.4,h*5.+.7)),smoothstep(.45,.2,length(vec2(q.x-.5,(q.y-.5)*.8))));}}
+else if(ty==4){float h=h21(vec2(floor(g.x*8.),k3*20.));float t=.28+.35*h;vec2 p=vec2(fract(g.x*8.)-.5,(g.y-t)*3.);if(length(p)<.52)c=mix(vec3(.05,.2,.05),fract(vec3(h*9.+.5,h*3.,h*7.+.2))*.7,step(.45,h));else if(g.y<t&&abs(p.x)<.05)c=vec3(.04,.14,.04);if(g.y<.14)c=vec3(.3,.13,.06);}
+else{if(g.y>.25+.5*k3)c=vec3(.62,.58,.5)*(.72+.28*step(.2,fract(g.y*22.)));}
+if(cuv.x>.485&&cuv.x<.51)c=vec3(.02);tx.rgb=c;diffuseColor.rgb=c*.85;}
+else if(max(tx.r,tx.b)<.05){vec3 pc=k3<.3?vec3(.024,.022,.02):k3<.45?vec3(.015,.06,.035):k3<.6?vec3(.02,.035,.09):k3<.74?vec3(.12,.02,.02):k3<.87?vec3(.42,.38,.3):vec3(.13,.07,.03);diffuseColor.rgb=pc*(.7+tx.r*12.);}
+else diffuseColor.rgb*=.75+.4*fract(vec3(k2*3.,k2*5.+.4,k2*7.+.8));}
+float sn=uSnow*smoothstep(.35,.8,vUp)*(li==19?.25:1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.95),sn*.93);}`,
             )
             .replace(
               `#include <roughnessmap_fragment>`,
@@ -3183,7 +3219,208 @@ function spread(list, add) {
   }
   for (let [k, l] of m) add(k, l);
 }
-var benches = new Map(),
+// ---------------------------------------------------------------------------------------------------------------
+// One small event per season: a lit tree and lights in winter, kites in spring, evening fireworks over the river in
+// summer, and rowing crews on the Charles in fall.
+function moments(scene) {
+  let S = `fall`,
+    sets = {},
+    mat = new hf({ vertexColors: !0, roughness: 0.8 }),
+    dot = y6(),
+    pts = (n, size, add = !0) => {
+      let g = new pc();
+      (g.setAttribute(`position`, new ws(new Float32Array(n * 3).fill(-999), 3)), g.setAttribute(`color`, new ws(new Float32Array(n * 3), 3)));
+      let p = new Cu(g, new vu({ map: dot, size, vertexColors: !0, transparent: !0, depthWrite: !1, blending: add ? 2 : 1, fog: !1 }));
+      return ((p.frustumCulled = !1), p);
+    },
+    R = Sy(77);
+  {
+    // winter: a big spruce near the bandstand
+    let g = (sets.winter = new lo()),
+      [x, z] = [628, -232],
+      y = q(x, z),
+      l = [Y([0, 0, 0], [0, 2, 0], 0.32, `#4a3527`)];
+    for (let i = 0; i < 9; i++) {
+      let r = 4.3 * (1 - i / 9.6),
+        c = new od(r, 2.5, 18, 2, !0),
+        p = c.attributes.position;
+      for (let k = 0; k < p.count; k++) p.getY(k) < 0 && p.setY(k, p.getY(k) - 0.28 * Math.abs(Math.sin(k * 2.7)));
+      l.push(J(c, [`#24452f`, `#2b5037`, `#1f3d2a`][i % 3], [0, 2.1 + i * 1.32, 0], [0, i, 0]));
+    }
+    let t = new gl(p3(l.map((e) => (e.computeVertexNormals(), e))), mat);
+    ((t.castShadow = !0), t.position.set(x, y, z), g.add(t), p2(x, z, 1.4));
+    let n = 420,
+      p = pts(n, 0.62),
+      P = p.geometry.attributes.position,
+      C = p.geometry.attributes.color,
+      col = [`#ffd27a`, `#ff6a4d`, `#6ab7ff`, `#8dff9a`, `#fff1cf`].map((e) => new V(e));
+    for (let i = 0; i < n; i++) {
+      let h = i / n,
+        r = 4.35 * (1 - h) + 0.12,
+        a = i * 2.39996;
+      (P.setXYZ(i, x + Math.cos(a) * r, y + 1.3 + h * 13, z + Math.sin(a) * r), C.setXYZ(i, ...col[i % 5].toArray()));
+    }
+    P.setXYZ(0, x, y + 15, z);
+    let star = new gl(new sf(0.36, 8, 6), new Tc({ color: `#ffe9a8` }));
+    (star.position.set(x, y + 14.9, z), g.add(p, star));
+    g.tick = (dt, t) => (p.material.size = 0.56 + 0.1 * Math.sin(t * 2.2));
+  }
+  {
+    // spring: kites over the Common
+    let g = (sets.spring = new lo()),
+      K_ = [];
+    for (let i = 0; i < 6; i++) {
+      let c = [`#e4573d`, `#f2c94a`, `#2f9bd0`, `#7b4d86`, `#38b48b`, `#f28fb1`][i],
+        s = new gl(
+          p3([
+            J(new nd(1.1, 0.02, 1.1), c, [0, 0, 0], [0, Math.PI / 4, 0], [1, 1, 1]),
+            J(new nd(0.03, 0.03, 1.55), `#6b4630`),
+            J(new nd(1.55, 0.03, 0.03), `#6b4630`),
+            ...[1, 2, 3, 4, 5].map((e) => J(new nd(0.18, 0.02, 0.1), i % 2 ? `#fff` : c, [Math.sin(e) * 0.12, -0.1 * e, 0.9 + e * 0.42])),
+          ]),
+          mat,
+        ),
+        [x, z] = [470 + ((i * 53) % 150), -250 + ((i * 37) % 110)],
+        l = new pc();
+      (l.setAttribute(`position`, new ws(new Float32Array(6), 3)), s.scale.setScalar(1.35));
+      let line = new THREE.Line(l, new THREE.LineBasicMaterial({ color: `#f4efe2`, transparent: !0, opacity: 0.55 }));
+      ((line.frustumCulled = !1), g.add(s, line), K_.push({ s, l, x, z, i }));
+    }
+    g.tick = (dt, t) => {
+      for (let { s, l, x, z, i } of K_) {
+        let a = -0.6 + 0.25 * Math.sin(t * 0.3 + i),
+          h = 22 + i * 2 + Math.sin(t * 0.7 + i * 2) * 2.2,
+          X = x + Math.cos(a) * 15 + Math.sin(t * 0.9 + i) * 1.6,
+          Z = z + Math.sin(a) * 15,
+          y = q(x, z);
+        (s.position.set(X, y + h, Z),
+          s.rotation.set(0.75 + 0.12 * Math.sin(t * 2 + i), -a - 1.57, 0.25 * Math.sin(t * 1.3 + i), `YXZ`),
+          l.attributes.position.array.set([x, y + 1.3, z, X, y + h, Z]),
+          (l.attributes.position.needsUpdate = !0));
+      }
+    };
+    g.people = K_.map((e) => ({ x: e.x, z: e.z, h: -0.6, act: `photo`, kid: 0, s: e.i % 2 ? 0.72 : 1 }));
+  }
+  {
+    // summer nights: fireworks from a barge off the Hatch Shell
+    let g = (sets.summer = new lo()),
+      N = 900,
+      p = pts(N, 5),
+      P = p.geometry.attributes.position.array,
+      C = p.geometry.attributes.color.array,
+      v = new Float32Array(N * 3),
+      life = new Float32Array(N),
+      base = new Float32Array(N * 3),
+      wait = 1,
+      k = 0,
+      cols = [`#ffd27a`, `#ff5a4d`, `#7fc4ff`, `#a7ff9d`, `#ffffff`, `#e49bff`].map((e) => new V(e));
+    g.add(p);
+    g.night = !0;
+    g.tick = (dt) => {
+      if ((wait -= dt) < 0) {
+        wait = 0.5 + R() * 1.4;
+        let x = -140 + (R() - 0.5) * 190,
+          z = -720 + (R() - 0.5) * 60,
+          y = 85 + R() * 55,
+          c = cols[(R() * 6) | 0],
+          s = 17 + R() * 13;
+        for (let i = 0; i < 150; i++, k = (k + 1) % N) {
+          let u = R() * 2 - 1,
+            a = R() * 6.283,
+            r = Math.sqrt(1 - u * u),
+            w = s * (0.86 + R() * 0.2);
+          (P.set([x, y, z], k * 3), v.set([r * Math.cos(a) * w, u * w, r * Math.sin(a) * w], k * 3), (life[k] = 2 + R() * 0.8), base.set(c.toArray(), k * 3));
+        }
+      }
+      let d = Math.exp(-dt * 1.35);
+      for (let i = 0; i < N; i++) {
+        if ((life[i] -= dt) <= 0) {
+          P[i * 3 + 1] = -999;
+          continue;
+        }
+        let f = Math.min(1, life[i] * 0.8);
+        for (let j = 0; j < 3; j++) ((v[i * 3 + j] *= d), (P[i * 3 + j] += v[i * 3 + j] * dt), (C[i * 3 + j] = base[i * 3 + j] * f * f));
+        v[i * 3 + 1] -= 4.5 * dt;
+      }
+      p.geometry.attributes.position.needsUpdate = p.geometry.attributes.color.needsUpdate = !0;
+    };
+  }
+  {
+    // fall: eights out on the river
+    let g = (sets.fall = new lo()),
+      line = [];
+    for (let x = -2250; x < 60; x += 60) {
+      let best = null,
+        a = null;
+      for (let z = -1500; z < 200; z += 10) {
+        let w = E4(x, z) == 2 && E4(x, z + 5) == 2;
+        w && a === null && (a = z);
+        !w && a !== null && ((!best || z - a > best[1] - best[0]) && (best = [a, z]), (a = null));
+      }
+      best && best[1] - best[0] > 110 && line.push([x, best[0] + (best[1] - best[0]) * 0.55]);
+    }
+    let path = line.map((e, i) => [e[0], (line[Math.max(0, i - 1)][1] + e[1] + line[Math.min(line.length - 1, i + 1)][1]) / 3]),
+      hull = p3([J(new sf(1, 16, 6), `#f2efe6`, [0, 0.05, 0], [0, 0, 0], [8.6, 0.24, 0.31]), J(new nd(10.5, 0.03, 0.34), `#8a2f2a`, [0.2, 0.2, 0])]),
+      crew = p3(
+        [...Array(9)].flatMap((e, i) => [
+          m3([4 - i, 0.25, 0], [3.86 - i, 0.78, 0], 0.17, i ? `#a8432f` : `#1f3f7a`, 0.14),
+          h3([3.84 - i, 1.02, 0], 0.115, [`#d9a27e`, `#8a5a3a`, `#e8bf9d`][i % 3]),
+        ]),
+      ),
+      oars = p3(
+        [...Array(8)]
+          .map((e, i) => Y([3 - i, 0.42, 0], [3 - i, 0.12, (i % 2 ? 1 : -1) * 3.5], 0.025, `#e8e2d2`))
+          .concat([...Array(8)].map((e, i) => J(new nd(0.2, 0.04, 0.5), `#f2b134`, [3 - i, 0.1, (i % 2 ? 1 : -1) * 3.6]))),
+      ),
+      boats =
+        path.length > 3
+          ? [0, 1, 2, 3].map((i) => {
+              let b = new lo(),
+                c = new gl(crew, mat),
+                o = new gl(oars, mat);
+              (b.add(new gl(hull, mat), c, o), g.add(b));
+              return { b, c, o, s: 300 + i * 430, i };
+            })
+          : [],
+      len = 60 * (path.length - 1);
+    g.tick = (dt, t) => {
+      for (let e of boats) {
+        let ph = t * 3 + e.i,
+          fwd = e.i % 2 ? 1 : -1;
+        e.s = (e.s + dt * (4.2 + 0.9 * Math.sin(ph)) * fwd + len) % len;
+        let k = Math.floor(e.s / 60),
+          f = (e.s % 60) / 60,
+          a = path[k],
+          b = path[Math.min(k + 1, path.length - 1)];
+        (e.b.position.set(a[0] + (b[0] - a[0]) * f, 0.06, a[1] + (b[1] - a[1]) * f + (e.i % 2 ? 16 : -16)),
+          (e.b.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]) + (fwd < 0 ? Math.PI : 0)));
+        ((e.c.position.x = 0.22 * Math.sin(ph)),
+          (e.o.rotation.y = 0.0),
+          (e.o.position.x = 0.5 * Math.sin(ph)),
+          (e.o.position.y = 0.09 * Math.max(0, Math.cos(ph))));
+      }
+    };
+  }
+  for (let k in sets) ((sets[k].visible = !1), scene.add(sets[k]));
+  let folk_ = [];
+  return {
+    sets,
+    set(s) {
+      S = s;
+      for (let k in sets) sets[k].visible = k == s;
+      for (let e of folk_) m9.extra.splice(m9.extra.indexOf(e), 1);
+      folk_ = (sets[s].people || []).map((e, i) => ({ i: i * 7 + 3, seed: 900, job: null, dog: -1, amp: 0, ph: 0, m: 0, sp: 0, e: 1, ...e }));
+      for (let e of folk_) (m9.dress(e), (e.look.held = null), m9.extra.push(e));
+    },
+    tick(dt, t) {
+      let g = sets[S];
+      if (g.night) g.visible = l7.night.value > 0.5;
+      g.visible && g.tick(dt, t);
+    },
+  };
+}
+var fest = null,
+  benches = new Map(),
   scenes = () => {};
 // people who stay put: resting on benches, chatting on corners, taking pictures of the sights
 function folk(m9) {
@@ -3968,6 +4205,20 @@ var NB = 120,
     }
     return m.near[(Math.random() * m.near.length) | 0];
   };
+// nudges a route line off walls and street furniture near the rider, and rounds its corners
+function relax(p) {
+  for (let i = 1, d = 0; i < p.length && d < 220; i++) {
+    let [a, b] = p[i - 1],
+      [c, e] = p[i],
+      l = Math.hypot(c - a, e - b);
+    d += l;
+    l > 6 && p.splice(i, 0, [a + ((c - a) * 4) / l, b + ((e - b) * 4) / l]);
+    if (i < p.length - 1) {
+      let o = { x: p[i][0], z: p[i][1] };
+      if (m2(o, 0.9) && Math.hypot(o.x - p[i][0], o.z - p[i][1]) < 1.6) p[i] = [o.x, o.z];
+    }
+  }
+}
 var ub = new Map();
 for (let e = 0; e < S6.length; e += 4) {
   if (!(S6[e + 2] & 12)) continue;
@@ -4004,7 +4255,16 @@ var db = (e, t) => {
       let t = new Map(),
         n = 0;
       for (let [r, i] of w6)
-        if (r < W.nCore)
+        if (r >= W.nCore)
+          for (let a of i) {
+            let [s, c] = tb(r),
+              [l, u] = tb(a[0]),
+              d = Math.ceil(a[3] / 1.5),
+              f = 0;
+            for (let t = 1; t < d; t++) f += +(E4(s + ((l - s) * t) / d, c + ((u - c) * t) / d) == 5);
+            f > 1 && ((a[1] += 25 + a[3] * 3), n++);
+          }
+        else
           for (let a of i) {
             let i = a[0],
               o = r < i ? r + `_` + i : i + `_` + r;
@@ -4136,6 +4396,7 @@ var db = (e, t) => {
       let x = 0,
         S = 0;
       for (let e = 1; e < _.length; e++) ((x += Math.hypot(_[e][0] - _[e - 1][0], _[e][1] - _[e - 1][1])), (S += Math.max(0, q(..._[e]) - q(..._[e - 1]))));
+      relax(_);
       return { p: _, len: x, safe: v, bad: y, steps: b, climb: S };
     },
   },
@@ -6343,6 +6604,7 @@ var iS = {},
   if ((t && ((iS[t] = 1), e.preventDefault()), e.repeat)) return;
   if (v9 == `title` && e.key == `Enter` && !c7(`#start`).disabled) return mw();
   let n = e.key.toLowerCase();
+  if (PH.on) return void ((n == `p` || n == `escape`) && PH.toggle());
   (v9 == `ride` || n == `m` || n == `escape`) &&
     (n == `b` && sS(),
     n == `c` && (dS = (dS + 1) % 3),
@@ -6351,8 +6613,9 @@ var iS = {},
     n == `r` &&
       (function () {
         let e = pb.snap($.x, $.z);
-        (($.x = W.nodes[e * 2]), ($.z = W.nodes[e * 2 + 1]), ($.v = 0), ($.y = _2($.x, $.z)));
+        (($.x = W.nodes[e * 2]), ($.z = W.nodes[e * 2 + 1]), ($.v = 0), ($.y = _2($.x, $.z)), ($.walk = !1), ($.mount = null));
       })(),
+    n == `p` && PH.toggle(),
     n == `h` && c7(`#help`).classList.toggle(`hide`),
     n == `escape` && c7(`#bigmap`).classList.contains(`show`) && wC(),
     e.key == ` ` && $.y <= $.gy + 0.01 && ($.vy = 3.4));
@@ -6468,7 +6731,7 @@ function sC() {
           ((C7 = null), eC(null), sC());
         }))
       : ((t.innerHTML = `<b>Free ride</b><p>${n ? n + ` of 15 errand stars. ` : ``}Go anywhere you like.</p><div class="bs"><button id="pick">Pick a place</button><button id="doerr">I want to do some errands</button></div>`),
-        (c7(`#pick`).onclick = wC),
+        (c7(`#pick`).onclick = () => wC()),
         (c7(`#doerr`).onclick = iC));
 }
 function cC() {
@@ -6604,36 +6867,265 @@ function CC(e, t, n, r, i, a, o, s) {
       e.restore());
   }
 }
-function wC() {
-  let e = c7(`#bigmap`);
-  if ((e.classList.toggle(`show`), e.classList.contains(`show`))) {
-    let t = e.querySelector(`canvas`),
-      n = Math.min(devicePixelRatio || 1, 2),
-      r = Math.min((innerWidth * 0.92) / S4[0], (innerHeight - 86) / S4[1]);
-    ((t.width = S4[0] * r * n), (t.height = S4[1] * r * n), (t.style.width = S4[0] * r + `px`), (t.style.height = S4[1] * r + `px`));
-    let i = t.getContext(`2d`),
-      a = (W.B.x0 + W.B.x1) / 2,
-      o = (W.B.z0 + W.B.z1) / 2;
-    CC(i, t.width, t.height, r * n, a, o, 0, !0);
-    let s = innerWidth < 1e3 || innerHeight < 560 ? 10 : 12;
-    ((i.font = `600 ${s * n}px "Avenir Next",Avenir,"Segoe UI",sans-serif`),
-      (i.textAlign = `center`),
-      (i.lineWidth = 4 * n),
-      (i.strokeStyle = `rgba(255,253,246,.92)`),
-      (i.lineJoin = `round`));
-    let c = [];
-    x7.forEach((e, l) => {
-      let u = e[0],
-        d = i.measureText(u).width / 2 + 5 * n,
-        f = (s + 3) * n,
-        p = Math.max(d, Math.min(t.width - d, (e[1] - a) * r * n + t.width / 2)),
-        m = (e[2] - o) * r * n + t.height / 2,
-        h = m;
-      for (let e of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5])
-        if (((h = m + e * f), !c.some((e) => Math.abs(e[0] - p) < e[2] + d && Math.abs(e[1] - h) < f * 0.95))) break;
-      (c.push([p, h, d]), i.strokeText(u, p, h), (i.fillStyle = f7.seen.includes(l) ? `#a8432f` : `#16283c`), i.fillText(u, p, h));
-    });
+// ---- the big map: drag to pan, wheel or pinch to zoom, tap for a place or a pin
+var MV = { x: 0, z: 0, k: 0, sel: null, pts: new Map(), moved: 0 };
+function mapFit() {
+  let c = c7(`#bigmap canvas`),
+    n = Math.min(devicePixelRatio || 1, 2),
+    r = c.getBoundingClientRect();
+  ((c.width = r.width * n), (c.height = r.height * n), (MV.w = r.width), (MV.h = r.height), (MV.n = n));
+  MV.min = Math.min(r.width / MAP.w, r.height / MAP.h);
+}
+function mapDraw() {
+  let c = c7(`#bigmap canvas`),
+    i = c.getContext(`2d`),
+    n = MV.n,
+    hw_ = MV.w / 2 / MV.k,
+    hh = MV.h / 2 / MV.k;
+  MV.k = Math.max(MV.min, Math.min(3, MV.k));
+  ((MV.x = Math.max(MAP.x0, Math.min(MAP.x0 + MAP.w, MV.x))), (MV.z = Math.max(MAP.z0, Math.min(MAP.z0 + MAP.h, MV.z))));
+  CC(i, c.width, c.height, MV.k * n, MV.x, MV.z, 0, !0);
+  let X = (x) => (x - MV.x) * MV.k * n + c.width / 2,
+    Z = (z) => (z - MV.z) * MV.k * n + c.height / 2,
+    used = [],
+    fits = (x, y, w, h) => {
+      if (used.some((e) => Math.abs(e[0] - x) < e[2] + w && Math.abs(e[1] - y) < e[3] + h)) return !1;
+      return (used.push([x, y, w, h]), !0);
+    };
+  ((i.textAlign = `center`), (i.textBaseline = `middle`), (i.lineJoin = `round`), (i.strokeStyle = `rgba(255,253,246,.92)`));
+  if (MV.k < 1.1) {
+    let s = Math.max(12, Math.min(20, 13 + MV.k * 12));
+    i.font = `700 ${s * n}px Rockwell,"Roboto Slab",Georgia,serif`;
+    for (let [t, x, z] of AREAS)
+      (fits(X(x), Z(z), (i.measureText(t).width / 2) * 1.02, s * 0.6 * n),
+        (i.lineWidth = 5 * n),
+        i.strokeText(t, X(x), Z(z)),
+        (i.fillStyle = `#4a6076`),
+        i.fillText(t, X(x), Z(z)));
   }
+  i.font = `600 ${12.5 * n}px "Avenir Next",Avenir,"Segoe UI",sans-serif`;
+  x7.forEach((e, l) => {
+    let x = X(e[1]),
+      y = Z(e[2]),
+      on = MV.sel?.i === l;
+    if (x < -40 || y < -20 || x > c.width + 40 || y > c.height + 20) return;
+    ((i.fillStyle = f7.seen.includes(l) ? `#a8432f` : `#16283c`),
+      (i.lineWidth = 2.5 * n),
+      i.beginPath(),
+      i.arc(x, y, (on ? 7 : 4.5) * n, 0, 7),
+      i.stroke(),
+      i.fill());
+    let w = i.measureText(e[0]).width / 2 + 4 * n;
+    for (let dy of [15, -15])
+      if (on || fits(x, y + dy * n, w, 8 * n)) return ((i.lineWidth = 4 * n), i.strokeText(e[0], x, y + dy * n), i.fillText(e[0], x, y + dy * n));
+  });
+  if (MV.sel && MV.sel.i === void 0)
+    ((i.fillStyle = `#e8620c`), (i.lineWidth = 3 * n), i.beginPath(), i.arc(X(MV.sel.x), Z(MV.sel.z), 7 * n, 0, 7), i.stroke(), i.fill());
+  if (MV.k > 1) {
+    i.font = `500 ${11.5 * n}px "Avenir Next",Avenir,"Segoe UI",sans-serif`;
+    let names = new Set();
+    for (let r of W.allRoads) {
+      let t = W.names[r.n];
+      if (!t || r.k != 1 || names.has(t)) continue;
+      for (let e = 2; e < r.p.length; e += 2) {
+        let [a, b, d, f] = [r.p[e - 2], r.p[e - 1], r.p[e], r.p[e + 1]],
+          x = (a + d) / 2,
+          z = (b + f) / 2;
+        if (Math.abs(x - MV.x) > hw_ || Math.abs(z - MV.z) > hh || Math.hypot(d - a, f - b) * MV.k < 60) continue;
+        let w = i.measureText(t).width / 2;
+        if (!fits(X(x), Z(z), w * 0.8, w * 0.45)) continue;
+        let g = Math.atan2(f - b, d - a);
+        (Math.abs(g) > Math.PI / 2 && (g += Math.PI),
+          i.save(),
+          i.translate(X(x), Z(z)),
+          i.rotate(g),
+          (i.lineWidth = 3.5 * n),
+          i.strokeText(t, 0, 0),
+          (i.fillStyle = `#5b6470`),
+          i.fillText(t, 0, 0),
+          i.restore(),
+          names.add(t));
+        break;
+      }
+    }
+  }
+}
+function mapPick(s) {
+  MV.sel = s;
+  let e = c7(`#mp`);
+  e.classList.toggle(`show`, !!s);
+  if (!s) return mapDraw();
+  ((e.querySelector(`b`).textContent = s.n || `Dropped pin`),
+    (e.querySelector(`p`).textContent = s.t || `Anywhere on the map works. You start from the nearest street or path.`),
+    mapDraw());
+}
+function wC(mode) {
+  let e = c7(`#bigmap`),
+    book = mode === `book`,
+    was = e.classList.contains(`show`);
+  if (was && !(book || mode === `map`)) return void e.classList.remove(`show`);
+  (e.classList.add(`show`),
+    e.classList.toggle(`book`, book),
+    c7(`#tabmap`).setAttribute(`aria-pressed`, !book),
+    c7(`#tabbook`).setAttribute(`aria-pressed`, book));
+  if (book) return stampBook();
+  mapFit();
+  was || ((MV.x = $.x), (MV.z = $.z), (MV.k = Math.max(MV.min * 1.35, 0.42)));
+  mapPick(null);
+}
+function jump(x, z) {
+  let e = tC([x, z]);
+  (window.__g.tele(e[0], e[1], Math.atan2(z - e[1], x - e[0])),
+    ($.walk = !1),
+    ($.mount = null),
+    ($.stuck = 0),
+    blocks.tick($.x, $.z, 0),
+    CS && ((g9 = pb.route($.x, $.z, CS.x, CS.z)), (_9 = aw)));
+}
+{
+  let c = c7(`#bigmap canvas`),
+    at = (e) => {
+      let r = c.getBoundingClientRect();
+      return [(e.clientX - r.left - MV.w / 2) / MV.k + MV.x, (e.clientY - r.top - MV.h / 2) / MV.k + MV.z];
+    },
+    zoom = (f, e) => {
+      let a = e ? at(e) : [MV.x, MV.z],
+        k = Math.max(MV.min, Math.min(3, MV.k * f)),
+        g = MV.k / k;
+      ((MV.x = a[0] + (MV.x - a[0]) * g), (MV.z = a[1] + (MV.z - a[1]) * g), (MV.k = k), mapDraw());
+    };
+  ((c.onpointerdown = (e) => {
+    (c.setPointerCapture(e.pointerId), MV.pts.size || (MV.moved = 0), MV.pts.set(e.pointerId, [e.clientX, e.clientY]));
+  }),
+    (c.onpointermove = (e) => {
+      let p = MV.pts.get(e.pointerId);
+      if (!p) return;
+      let q_ = [e.clientX, e.clientY],
+        o = [...MV.pts].find((t) => t[0] != e.pointerId)?.[1];
+      ((MV.moved += Math.hypot(q_[0] - p[0], q_[1] - p[1])), MV.pts.set(e.pointerId, q_));
+      if (MV.moved < 6) return;
+      let s = o ? 0.5 : 1;
+      ((MV.x -= ((q_[0] - p[0]) / MV.k) * s), (MV.z -= ((q_[1] - p[1]) / MV.k) * s));
+      o
+        ? zoom(Math.hypot(q_[0] - o[0], q_[1] - o[1]) / Math.max(1, Math.hypot(p[0] - o[0], p[1] - o[1])), {
+            clientX: (q_[0] + o[0]) / 2,
+            clientY: (q_[1] + o[1]) / 2,
+          })
+        : mapDraw();
+    }),
+    (c.onpointercancel = c.onpointerup =
+      (e) => {
+        MV.pts.delete(e.pointerId);
+        if (e.type == `pointercancel` || MV.moved >= 6 || MV.pts.size) return;
+        let [x, z] = at(e),
+          b = null,
+          d = 24 / MV.k;
+        x7.forEach((e, i) => {
+          let t = Math.hypot(e[1] - x, e[2] - z);
+          t < d && ((d = t), (b = { n: e[0], x: e[1], z: e[2], t: e[4], i }));
+        });
+        mapPick(b || { x, z });
+      }),
+    c.addEventListener(`wheel`, (e) => (e.preventDefault(), zoom(Math.exp(-e.deltaY * 0.0016), e)), { passive: !1 }),
+    (c7(`#zin`).onclick = () => zoom(1.5)),
+    (c7(`#zout`).onclick = () => zoom(1 / 1.5)),
+    (c7(`#go`).onclick = () => {
+      let s = MV.sel;
+      (wC(), aC(s.n || `your pin`, s.x, s.z));
+    }),
+    (c7(`#jump`).onclick = () => {
+      let s = MV.sel;
+      (wC(), jump(s.x, s.z));
+    }),
+    (c7(`#tabmap`).onclick = () => wC(`map`)),
+    (c7(`#tabbook`).onclick = () => wC(`book`)),
+    addEventListener(`resize`, () => c7(`#bigmap`).classList.contains(`show`) && !c7(`#bigmap`).classList.contains(`book`) && (mapFit(), mapDraw())));
+}
+// ---- stamp book: one ink stamp for every place visited, grouped by neighborhood
+function stampBook() {
+  let g = new Map(AREAS.map((e) => [e[0], []]));
+  x7.forEach((e, i) => {
+    let b = AREAS.reduce((t, n) => (Math.hypot(n[1] - e[1], n[2] - e[2]) < Math.hypot(t[1] - e[1], t[2] - e[2]) ? n : t));
+    g.get(b[0]).push([e, i]);
+  });
+  let h = `<h2>${f7.seen.length} of ${x7.length} stamps</h2><p class="lead">Ride up to a place and it gets stamped. Tap any place to see it on the map.</p>`;
+  for (let [n, l] of g) {
+    if (!l.length) continue;
+    let got = l.filter((e) => f7.seen.includes(e[1])).length;
+    h +=
+      `<h3>${n} <span>${got}/${l.length}</span></h3><div class="stamps">` +
+      l
+        .map(([e, i]) => `<button data-i="${i}" class="${f7.seen.includes(i) ? `got` : ``}" style="--t:${((i * 37) % 13) - 6}deg"><b>${e[0]}</b></button>`)
+        .join(``) +
+      `</div>`;
+  }
+  c7(`#book`).innerHTML = h;
+  c7(`#book`).onclick = (e) => {
+    let t = e.target.closest(`button`);
+    if (!t) return;
+    let i = +t.dataset.i,
+      p = x7[i];
+    (wC(`map`), (MV.x = p[1]), (MV.z = p[2]), (MV.k = 0.9), mapPick({ n: p[0], x: p[1], z: p[2], t: p[4], i }));
+  };
+}
+// ---- photo mode: time stops, the camera is yours
+var PH = {
+  on: !1,
+  toggle() {
+    ((PH.on = !PH.on), document.body.classList.toggle(`photo`, PH.on));
+    if (PH.on) {
+      let d = g7.position.clone().sub(new B($.x, $.cy + 1.1, $.z));
+      ((PH.r = Math.min(9, Math.max(2.2, d.length()))),
+        (PH.a = Math.atan2(d.z, d.x)),
+        (PH.e = Math.asin(Math.max(-0.2, Math.min(1.2, d.y / d.length())))),
+        (PH.f = 46),
+        (PH.y = 1.1),
+        (PH.d = 1));
+      for (let e in iS) iS[e] = 0;
+    } else (c7(`#shot`).classList.remove(`show`), (hS = !0));
+  },
+  frame() {
+    if (!PH.d) return;
+    PH.d = 0;
+    let c = Math.cos(PH.e) * PH.r,
+      x = $.x + Math.cos(PH.a) * c,
+      z = $.z + Math.sin(PH.a) * c,
+      y = Math.max(q(x, z) + 0.25, $.cy + PH.y + Math.sin(PH.e) * PH.r);
+    (g7.position.set(x, y, z),
+      (g7.fov = PH.f),
+      g7.updateProjectionMatrix(),
+      g7.lookAt($.x, $.cy + PH.y, $.z),
+      (m7.shadowMap.needsUpdate = !0),
+      m7.render(h7, g7));
+  },
+  async snap() {
+    let k = _7;
+    ((_7 = Math.max(2, devicePixelRatio || 1)), v7(), (PH.d = 1), PH.frame());
+    let b = await new Promise((e) => p7.toBlob(e, `image/jpeg`, 0.93));
+    ((_7 = k), v7(), (PH.d = 1), n7.blip?.(1800, 0.05, 0.05, `square`));
+    if (!b) return;
+    let i = c7(`#shot img`);
+    (i.src && URL.revokeObjectURL(i.src), (i.src = URL.createObjectURL(b)), (c7(`#shot a`).href = i.src), c7(`#shot`).classList.add(`show`));
+  },
+};
+{
+  let pts = new Map();
+  (p7.addEventListener(`pointerdown`, (e) => PH.on && pts.set(e.pointerId, [e.clientX, e.clientY])),
+    addEventListener(`pointermove`, (e) => {
+      let p = PH.on && pts.get(e.pointerId);
+      if (!p) return;
+      let o = [...pts].find((t) => t[0] != e.pointerId)?.[1];
+      if (o) PH.r = Math.max(1.4, Math.min(24, (PH.r * Math.hypot(p[0] - o[0], p[1] - o[1])) / Math.max(1, Math.hypot(e.clientX - o[0], e.clientY - o[1]))));
+      else ((PH.a += (e.clientX - p[0]) * 0.006), (PH.e = Math.max(-0.12, Math.min(1.35, PH.e + (e.clientY - p[1]) * 0.005))));
+      (pts.set(e.pointerId, [e.clientX, e.clientY]), (PH.d = 1));
+    }));
+  for (let t of [`pointerup`, `pointercancel`]) addEventListener(t, (e) => pts.delete(e.pointerId));
+  (p7.addEventListener(`wheel`, (e) => PH.on && ((PH.r = Math.max(1.4, Math.min(24, PH.r * Math.exp(e.deltaY * 0.001)))), (PH.d = 1)), { passive: !0 }),
+    (c7(`#photob`).onclick = () => PH.toggle()),
+    (c7(`#phx`).onclick = () => PH.toggle()),
+    (c7(`#phgo`).onclick = () => PH.snap()),
+    (c7(`#shotx`).onclick = () => c7(`#shot`).classList.remove(`show`)),
+    (c7(`#phz`).oninput = (e) => ((PH.f = 90 - e.target.value), (PH.d = 1))));
 }
 function TC(e) {
   ((y9 = e), r9.set(e), i9.setNight(l7.night.value), o9.setNight(l7.night.value), (tS.intensity = l7.night.value > 0.5 ? 60 : 0), EC(`t`, e), u9.time(e));
@@ -6650,7 +7142,8 @@ function ew(e) {
     p9.season(t),
     m9.season(t, e),
     l9.set(!!t.bare),
-    a9.setSeason(e, t));
+    a9.setSeason(e, t),
+    fest?.set(e));
   for (let e of n9.ponds)
     (e.material.color.set(t.ice ? 0xcfdde4 : 2902604),
       (e.material.roughness = t.ice ? 0.42 : 0.12),
@@ -6660,6 +7153,16 @@ function ew(e) {
 }
 function tw(e, t) {
   ((f7.who = e), (f7.sex = t), rS(), u9.who(e, t), d7.set(f7));
+}
+function gfx(e, save = !0) {
+  ((reachK = e == `light` ? 0.6 : 1),
+    (gfx.cap = e == `light` ? 0.9 : 1.5),
+    (_7 = Math.min(devicePixelRatio || 1, gfx.cap)),
+    v7(),
+    (blocks.last = [1e9, 1e9]),
+    f9 && f9(1e6, 1e6),
+    EC(`gfx`, e));
+  save && ((f7.gfx = e), d7.set(f7));
 }
 function nw(e) {
   ((f7.units = e), EC(`units`, e), (c7(`#unit`).textContent = e == `kmh` ? `km/h` : `mph`), d7.set(f7), v9 == `ride` && sC());
@@ -7054,6 +7557,7 @@ function lw(e, t = !0) {
     uS(aw, e),
     p9.tick(e, v9 == `ride` ? $ : { x: g7.position.x, z: g7.position.z }, pC),
     scenes(v9 == `ride` ? $ : fw),
+    fest?.tick(e, aw),
     m9.tick(e, $, aw, !1, p9.cars, v9 != `ride` || Math.abs(gS) > 0.25 || window.__free),
     a9.tick(e, $, aw),
     s9.tick(),
@@ -7100,7 +7604,11 @@ function lw(e, t = !0) {
     f9(n.x, n.z, _7 < 0.9 ? 48 : 66),
     _6(n.x, n.z),
     blocks.tick(n.x, n.z, v9 == `ride` ? 5 : 12),
-    t && ((m7.shadowMap.autoUpdate = !1), (m7.shadowMap.needsUpdate = (rw = (rw + 1) % 3) == 0 || hS), m7.render(h7, g7), v9 == `ride` && cw++ % 2 == 0))
+    t &&
+      ((m7.shadowMap.autoUpdate = !1),
+      (m7.shadowMap.needsUpdate = (rw = (rw + 1) % (reachK < 1 ? 6 : 3)) == 0 || hS),
+      m7.render(h7, g7),
+      v9 == `ride` && cw++ % 2 == 0))
   ) {
     c7(`#spd`).textContent = Math.round(Math.abs($.v) * (T7() ? 3.6 : 2.237));
     let e = c7(`#errand .tm`);
@@ -7126,9 +7634,15 @@ function pw(e) {
   requestAnimationFrame(pw);
   let t = (e - iw) / 1e3;
   if (((iw = e), window.__hold)) return;
+  if (PH.on) return PH.frame();
   let n = Math.min(0.05, t || 0.016);
   ((sw += (1 / Math.max(0.001, t) - sw) * 0.04),
-    t < 0.3 && v9 == `ride` && (ow = sw < 36 ? ow + n : 0) > 3 && _7 > 0.65 && ((_7 = Math.max(0.65, _7 * 0.82)), (ow = 0), (sw = 50), v7()),
+    t < 0.3 &&
+      v9 == `ride` &&
+      (ow = sw < 36 ? ow + n : 0) > 3 &&
+      (_7 > 0.65 ? ((_7 = Math.max(0.65, _7 * 0.82)), v7()) : reachK > 0.6 && ((reachK = Math.max(0.6, reachK - 0.2)), (blocks.last = [1e9, 1e9])),
+      (ow = 0),
+      (sw = 50)),
     lw(n));
 }
 function mw() {
@@ -7976,7 +8490,9 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
         m = new gl(
           ux([
             lx(new ox(1.5, 18, 12), `#b8322c`, [0.6, 1.7, 0], [0, 0, 0], [1.7, 1, 0.95]),
-            lx(new ox(1.12, 20, 14), `#17212b`, [2.05, 1.92, 0], [0, 0, -0.12], [1.12, 0.86, 1.12]),
+            lx(new ox(1.515, 26, 14, 0, 6.2832, 0, 0.98).rotateZ(-1.0), `#17212b`, [0.6, 1.7, 0], [0, 0, 0], [1.7, 1, 0.95]),
+            lx(new e8(1.525, 0.035, 5, 14, 0.98), `#8f2620`, [0.6, 1.7, 0], [0, 0, 0.09], [1.7, 1, 0.95]),
+            ...[1, -1].map((e) => lx(new sx(0.95, 0.62, 0.05), `#17212b`, [0.25, 2.05, 1.345 * e], [e * -0.2, 0, 0])),
             lx(new sx(2.7, 0.24, 2.8), `#f4f4f0`, [0.1, 1.35, 0]),
             dx([-1.4, 2, 0], [-7.2, 2.5, 0], 0.42, `#b8322c`, 0.17),
             lx(new sx(1.1, 2, 0.12), `#f4f4f0`, [-7.4, 3.1, 0], [0, 0, 0.5]),
@@ -9066,6 +9582,8 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
     })(h7, matchMedia(`(pointer:coarse)`).matches)),
     m9.extra.push(...s9.crew),
     (scenes = folk(m9)),
+    x7.push(...MORE),
+    (fest = moments(h7)),
     (m9.riders = p9.riders),
     m9.onStep((e, t, n, r, i) => l9.dot(e, t, n, r, i)),
     (pC = [...m9.ps, ...m9.extra]),
@@ -9339,6 +9857,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
     lw(0.016),
     await b7(`Ready`, 100),
     (c7(`#start`).disabled = !1),
+    gfx(f7.gfx || `full`, !1),
     document.body.classList.add(`ready`),
     requestAnimationFrame(pw));
 })().catch((e) => {
@@ -9352,7 +9871,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
     let t = e.target.closest(`button`);
     if (!t || !u9) return;
     let n = t.dataset;
-    n.t ? TC(n.t) : n.season ? ew(n.season) : n.who ? tw(n.who, n.sex) : n.units && nw(n.units);
+    n.t ? TC(n.t) : n.season ? ew(n.season) : n.who ? tw(n.who, n.sex) : n.units ? nw(n.units) : n.gfx && gfx(n.gfx);
   }));
 var hw = (e) => {
   if ((c7(`#sheet`).classList.toggle(`show`, e), e)) {
@@ -9368,22 +9887,9 @@ var hw = (e) => {
   addEventListener(`keydown`, (e) => {
     e.key == `Escape` && hw(!1);
   }),
-  (c7(`#mapb`).onclick = wC),
-  (c7(`#mapx`).onclick = wC),
-  (c7(`#bigmap canvas`).onclick = (e) => {
-    let t = e.target.getBoundingClientRect(),
-      n = ((e.clientX - t.left) / t.width) * S4[0] + W.B.x0,
-      r = ((e.clientY - t.top) / t.height) * S4[1] + W.B.z0,
-      i = S4[0] / t.width,
-      a = null,
-      o = 26 * i;
-    for (let e of x7) {
-      let t = Math.hypot(e[1] - n, e[2] - r);
-      t < o && ((o = t), (a = e));
-    }
-    (wC(), a ? aC(a[0], a[1], a[2]) : aC(`your pin`, n, r));
-  }),
-  (xC.onclick = wC));
+  (c7(`#mapb`).onclick = () => wC()),
+  (c7(`#mapx`).onclick = () => wC()),
+  (xC.onclick = () => wC()));
 {
   let e = c7(`#stick`),
     t = e.firstElementChild,
