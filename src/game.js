@@ -1802,6 +1802,7 @@ function* ground(e, D, put, r, n, t) {
                 E4(s - l * 2.2, c - u * 2.2) == 4 &&
                 n() < (a3(i, a) ? 0.78 : 0.35) &&
                 E4(s, c) == 4 &&
+                !e.b &&
                 (e.w >= 7.4 || t > 0) &&
                 r.parked.push([s, c, Math.atan2(l, u) + (t < 0 && !e.o ? Math.PI : 0)]);
             }
@@ -3253,7 +3254,7 @@ function moments(scene) {
       p = pts(n, 0.62),
       P = p.geometry.attributes.position,
       C = p.geometry.attributes.color,
-      col = [`#ffd27a`, `#ff6a4d`, `#6ab7ff`, `#8dff9a`, `#fff1cf`].map((e) => new V(e));
+      col = [`#ff9d1f`, `#ff2a1a`, `#1f7dff`, `#23e04a`, `#ffc04a`].map((e) => new V(e));
     for (let i = 0; i < n; i++) {
       let h = i / n,
         r = 4.35 * (1 - h) + 0.12,
@@ -3305,7 +3306,7 @@ function moments(scene) {
     // summer nights: fireworks from a barge off the Hatch Shell
     let g = (sets.summer = new lo()),
       N = 900,
-      p = pts(N, 5),
+      p = pts(N, 7.5),
       P = p.geometry.attributes.position.array,
       C = p.geometry.attributes.color.array,
       v = new Float32Array(N * 3),
@@ -3318,12 +3319,12 @@ function moments(scene) {
     g.night = !0;
     g.tick = (dt) => {
       if ((wait -= dt) < 0) {
-        wait = 0.5 + R() * 1.4;
+        wait = 0.35 + R() * 0.9;
         let x = -140 + (R() - 0.5) * 190,
           z = -720 + (R() - 0.5) * 60,
           y = 85 + R() * 55,
           c = cols[(R() * 6) | 0],
-          s = 17 + R() * 13;
+          s = 38 + R() * 30;
         for (let i = 0; i < 150; i++, k = (k + 1) % N) {
           let u = R() * 2 - 1,
             a = R() * 6.283,
@@ -3512,7 +3513,7 @@ function folk(m9) {
         live.delete(k);
       }
     for (let [k, [t, a]] of keep)
-      if (!live.has(k)) {
+      if (!live.has(k) && Math.hypot(a.x - p.x, a.z - p.z) > 5) {
         let l = build(t, a);
         (live.set(k, l), m9.extra.push(...l));
       }
@@ -5118,7 +5119,7 @@ function b8(e, t = 104) {
   for (let t in r) {
     let mt = PROPS[t] ? propMat : n;
     let u = new El(r[t], mt, a * (o.has(t) ? 2 : 1));
-    ((u.castShadow = !l.has(t)), (u.receiveShadow = !0), (u.frustumCulled = !1), u.setColorAt(0, new V(X)), (u.count = 0), e.add(u), (s[t] = u));
+    ((u.castShadow = !l.has(t)), (u.receiveShadow = !0), (u.frustumCulled = !1), u.setColorAt(0, new V(X)), (u.count = 0), e.add(u), (s[t] = u), (u.name = `ppl:` + t));
     let d = new El(i[t], mt, u.instanceMatrix.count);
     ((d.castShadow = !1), (d.receiveShadow = !0), (d.frustumCulled = !1), d.setColorAt(0, new V(X)), (d.count = 0), e.add(d), (c[t] = d));
   }
@@ -5330,7 +5331,7 @@ function b8(e, t = 104) {
         }
         v = e + u8 + (l ? Math.abs(Math.sin(a)) * 0.05 * l : 0);
       }
-      let D = d ? 1 : e.s,
+      let D = e.job == `bike` ? 1 : e.s,
         O = Math.sin(a) * 0.13 * o * !d,
         k = (d ? e.lean || 0 : Math.cos(a) * 0.022 * o) + f * Math.sin(re * 0.5 + (e.i || 0)) * 0.018,
         A = e.y ?? _2(e.x, e.z);
@@ -9924,6 +9925,9 @@ var hw = (e) => {
 window.__g = {
   W,
   hAt: _2,
+  get fest() {
+    return fest;
+  },
   mAt: m4,
   CITY: u2,
   blocks,
