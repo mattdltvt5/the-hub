@@ -11,7 +11,8 @@ const V = THREE.Color,
   gl = THREE.Mesh,
   ws = THREE.BufferAttribute,
   hf = THREE.MeshStandardMaterial,
-  ni = THREE.KeepStencilOp,
+  ni = THREE.IncrementStencilOp,
+  ti = THREE.ReplaceStencilOp,
   Tc = THREE.MeshBasicMaterial,
   ia = THREE.DataArrayTexture,
   wt = THREE.RGBAFormat,
@@ -64,6 +65,11 @@ const e = (e, t, n) => () => {
   } catch (x) {
     throw ((n = [x]), x);
   }
+};
+const t = (o) => {
+  const n = {};
+  for (const r in o) Object.defineProperty(n, r, { get: o[r], enumerable: !0 });
+  return n;
 };
 const _m = () => {},
   gv = () => {},
