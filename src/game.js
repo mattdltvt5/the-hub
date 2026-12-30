@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import W from "./data.js";
+import { car, paint as carPaint, SIZE, PROPS, RIDES, small } from "./vehicles.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
   nt = THREE.RepeatWrapping,
@@ -3010,11 +3011,11 @@ function l6() {
       J(new e(2.2, 0.5, 2.3), n, [3, 2.72, 0]),
       J(new e(0.06, 0.95, 2.1), `#10161c`, [4.21, 2.05, 0]),
       J(new e(5.9, 1.75, 2.4), t, [-1.15, 1.45, 0]),
-      J(new e(1.1, 1.55, 2.44), r, [1.35, 1.55, 0]),
-      J(new e(5.4, 0.3, 2), `#54595e`, [-1.3, 2.42, 0]),
-      J(new e(8.4, 0.24, 2.43), n, [0, 1.12, 0]),
-      J(new e(8.4, 0.05, 2.44), `#e2b33a`, [0, 1.3, 0]),
-      J(new e(0.35, 0.5, 2.46), r, [4.3, 0.62, 0]),
+      J(new e(1.1, 1.55, 2.46), r, [1.35, 1.55, 0]),
+      J(new e(5.4, 0.3, 2), `#54595e`, [-1.3, 2.46, 0]),
+      J(new e(8.43, 0.24, 2.5), n, [0, 1.12, 0]),
+      J(new e(8.45, 0.05, 2.53), `#e2b33a`, [0, 1.3, 0]),
+      J(new e(0.35, 0.5, 2.56), r, [4.33, 0.62, 0]),
       J(new e(0.3, 0.22, 1.9), `#2a2f35`, [3.4, 3.06, 0]),
       J(new e(8.3, 0.3, 2.1), `#17191b`, [-0.05, 0.52, 0]),
     ];
@@ -3024,7 +3025,7 @@ function l6() {
       J(new e(0.85, 0.7, 0.04), `#10161c`, [2.4, 2.05, t * 1.2]),
       Y([-3.9, 2.75, 0.75 * t], [1.1, 2.75, 0.75 * t], 0.045, r),
     );
-    for (let n = 0; n < 3; n++) i.push(J(new e(1.25, 0.95, 0.03), `#d9dcdf`, [-3.1 + n * 1.4, 1.75, t * 1.205]));
+    for (let n = 0; n < 3; n++) i.push(J(new e(1.25, 0.95, 0.03), `#d9dcdf`, [-3.1 + n * 1.4, 1.79, t * 1.215]));
     for (let e of [3, -2.3])
       i.push(
         J(new ad(0.52, 0.52, 0.32, 18), `#141517`, [e, 0.52, t * 1.02], [Math.PI / 2, 0, 0]),
@@ -3182,7 +3183,106 @@ function spread(list, add) {
   }
   for (let [k, l] of m) add(k, l);
 }
-var PARK = [0, 1];
+var benches = new Map(),
+  scenes = () => {};
+// people who stay put: resting on benches, chatting on corners, taking pictures of the sights
+function folk(m9) {
+  let live = new Map(),
+    last = [1e9, 1e9],
+    hash = (x, z) => {
+      let n = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+      return n - Math.floor(n);
+    },
+    walk = bucket(x6.filter((e) => !e.x && !(e.k & (1024 | 2048)) && e.l > 7)),
+    make = (x, z, h, act, k, more = {}) => {
+      let e = {
+        x,
+        z,
+        h,
+        act,
+        s: 0.92 + hash(k, 3) * 0.14,
+        i: (hash(k, 7) * 9000) | 0,
+        seed: 500,
+        job: null,
+        dog: -1,
+        amp: 0,
+        ph: 0,
+        m: 0,
+        sp: 0,
+        e: 1,
+        ...more,
+      };
+      return (m9.dress(e), e);
+    },
+    build = (type, a) => {
+      let k = hash(a.x, a.z) * 1e4;
+      if (type == 0) {
+        let o = [],
+          n = k % 1 < 0.45 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          let l = n == 1 ? (k % 1 < 0.7 ? 0.42 : -0.42) : i ? 0.42 : -0.42;
+          let e = make(a.x - Math.sin(a.a) * l, a.z + Math.cos(a.a) * l, a.a, `sit`, k + i * 17);
+          (n == 2 && ((e.gaze = i ? 0.7 : -0.7), (e.look.held = null)), o.push(e));
+        }
+        return o;
+      }
+      let g = type == 1 ? (k % 1 < 0.3 ? 3 : 2) : 2,
+        o = [];
+      for (let i = 0; i < g; i++) {
+        let t = a.a + (i / g) * 6.283,
+          r = type == 1 ? (g == 3 ? 0.62 : 0.5) : 1.5;
+        o.push(make(a.x + Math.cos(t) * r, a.z + Math.sin(t) * r, t + Math.PI, type == 1 ? `talk` : i ? `photo` : k % 1 < 0.5 ? `wave` : `talk`, k + i * 31));
+      }
+      return o;
+    };
+  return (p) => {
+    if (Math.hypot(p.x - last[0], p.z - last[1]) < 12) return;
+    last = [p.x, p.z];
+    let want = new Map(),
+      add = (type, a, d) => want.set(type + `:` + a.x.toFixed(1) + `,` + a.z.toFixed(1), [type, a, d]);
+    for (let l of benches.values())
+      for (let e of l) {
+        let d = Math.hypot(e.x - p.x, e.z - p.z);
+        d < 120 && hash(e.x, e.z) < 0.38 && add(0, e, d);
+      }
+    let I = Math.floor(p.x / NB),
+      J_ = Math.floor(p.z / NB);
+    for (let i = I - 1; i <= I + 1; i++)
+      for (let j = J_ - 1; j <= J_ + 1; j++)
+        for (let e of walk.get(i * 4096 + j) || []) {
+          let k = hash(e.a * 1.7, e.b * 0.9);
+          if (k > 0.075) continue;
+          let [a, b] = tb(e.a),
+            [c, d] = tb(e.b),
+            o = (e.w || 3) / 2 + 0.1,
+            x = (a + c) / 2 - ((d - b) / e.l) * o * (k > 0.04 ? 1 : -1),
+            z = (b + d) / 2 + ((c - a) / e.l) * o * (k > 0.04 ? 1 : -1),
+            D = Math.hypot(x - p.x, z - p.z);
+          D < 110 && m4(x, z) > 1.1 && ![T4.BLDG, T4.WATER, T4.ROAD].includes(E4(x, z)) && add(1, { x, z, a: k * 80 }, D);
+        }
+    for (let e of x7) {
+      if (Math.abs(e[1] - p.x) > 170 || Math.abs(e[2] - p.z) > 170) continue;
+      let n = pb.snap(e[1] + Math.cos(e[1]) * e[3] * 0.7, e[2] + Math.sin(e[1]) * e[3] * 0.7),
+        x = W.nodes[n * 2] + 1.6,
+        z = W.nodes[n * 2 + 1] + 1.2;
+      m4(x, z) > 1.8 && ![T4.BLDG, T4.WATER, T4.ROAD].includes(E4(x, z)) && add(2, { x, z, a: Math.atan2(e[2] - z, e[1] - x) }, Math.hypot(x - p.x, z - p.z));
+    }
+    let keep = [...want].sort((e, t) => e[1][2] - t[1][2]).slice(0, 26),
+      ks = new Set(keep.map((e) => e[0]));
+    for (let [k, l] of live)
+      if (!ks.has(k)) {
+        for (let e of l) m9.extra.splice(m9.extra.indexOf(e), 1);
+        live.delete(k);
+      }
+    for (let [k, [t, a]] of keep)
+      if (!live.has(k)) {
+        let l = build(t, a);
+        (live.set(k, l), m9.extra.push(...l));
+      }
+  };
+}
+var PARK = [`sedan`, `suv`, `hatch`, `pickup`],
+  PARK_MIX = [0, 1, 2, 0, 1, 3, 2, 0, 1, 1];
 var reachK = 1, // 1 = full view distance; Lighter graphics lowers it
   kits = new Map(),
   kit = (k, f) => {
@@ -3551,22 +3651,22 @@ function y6() {
 function b6(e, t, n) {
   let r = new hf({ vertexColors: !0, roughness: 0.6, metalness: 0.1 }),
     i = new hf({ vertexColors: !0, roughness: 0.5, metalness: 0.35 }),
-    a = new hf({ vertexColors: !0, roughness: 0.32, metalness: 0.2 }),
+    a = carPaint(),
     o = Sy(12),
     s = [`#c9ccd0`, `#1d2024`, `#7d8389`, `#f0f0ec`, `#2c4568`, `#7a1f22`, `#3f4a42`, `#a39a88`, `#4d5359`],
     c = (e, t) => t.position.set(e[0], _2(e[0], e[1]), e[1]),
     parked = PARK.map((k, n) =>
       v6(
         e,
-        S3(k),
-        o6(k),
+        car(k),
+        car(k, !0),
         a,
         [],
         (e, t) => (d2(t, e[0], e[1], Math.atan2(Math.cos(e[2]), Math.sin(e[2])), m4(e[0], e[1]) < 0 ? -T2 : 0), s[(o() * 9) | 0]),
-        42,
+        38,
         260,
-        60,
-        600,
+        36,
+        500,
       ),
     ),
     lampL = v6(e, C3(), J(new ad(0.06, 0.09, 3.5, 4), `#1f2a26`, [0, 1.75, 0]), r, [], c, 60, 360, 120, 1500),
@@ -3584,7 +3684,7 @@ function b6(e, t, n) {
     put = (e, k, t, docks, roads) => {
       let own = e !== h7;
       PARK.forEach((_, n) => {
-        let r = t.parked.filter((e, t) => t % PARK.length == n);
+        let r = t.parked.filter((e) => PARK_MIX[((((e[0] * 3.7 + e[1] * 1.9) % 10) + 10) % 10) | 0] == n);
         if (own) parked[n].add(k, r);
         else spread(r, (k, l) => parked[n].add(k, l));
       });
@@ -4151,10 +4251,22 @@ var db = (e, t) => {
 var xb = [...bb.values()].flat();
 function Sb(e, t, n = 58) {
   let r = new hf({ vertexColors: !0, roughness: 0.25, metalness: 0.25 }),
-    i = [S3(0), S3(1), S3(2), a6(), c6(), l6()].map((t, i) => {
-      let a = new El(t, r, n);
-      return ((a.castShadow = a.receiveShadow = !0), (a.frustumCulled = !1), (a.count = 0), a.setColorAt(0, p6), e.add(a), a);
-    }),
+    kinds = [`sedan`, `suv`, `van`, `police`, `duck`, `fire`, `hatch`, `pickup`, `taxi`, `truck`, `bus`],
+    len = kinds.map((e) => SIZE[e]?.[0] ?? (e == `duck` ? 3.6 : 4.3)),
+    gloss = carPaint(),
+    mix = [0, 1, 6, 8, 0, 1, 7, 2, 1, 10, 0, 6, 8, 1, 9, 0, 6, 1, 0, 2, 1, 8, 7, 6, 1, 0, 9],
+    fars = kinds.map((k) => (SIZE[k] ? car(k, !0) : null)),
+    mk = (t, m, sh) => {
+      let a = new El(t, m, n);
+      return ((a.castShadow = sh), (a.receiveShadow = !0), (a.frustumCulled = !1), (a.count = 0), a.setColorAt(0, p6), e.add(a), a);
+    },
+    iFar = fars.map((g) => g && mk(g, gloss, !1)),
+    i = kinds
+      .map((k) => (k == `duck` ? c6() : k == `fire` ? l6() : car(k)))
+      .map((t, i) => {
+        let a = new El(t, i == 4 || i == 5 ? r : gloss, n);
+        return ((a.castShadow = a.receiveShadow = !0), (a.frustumCulled = !1), (a.count = 0), a.setColorAt(0, p6), e.add(a), a);
+      }),
     a = [],
     o = [`#e8e8e4`, `#17191c`, `#8b9196`, `#2f4a70`, `#7c2025`, `#b9b3a4`, `#f2f2ee`, `#34403a`],
     sB = bucket(E6.filter((e) => e.l > 12 && !(e.k & 8192))),
@@ -4175,33 +4287,74 @@ function Sb(e, t, n = 58) {
       e.e = null;
     };
   for (let e = 0; e < n; e++) {
-    let t = e == 3 || e == 20 || e == 41 || e == n - 1 ? 3 : e == 6 || e == 33 ? 4 : e == 12 ? 5 : e % 7 == 0 ? 2 : +(e % 3 == 0);
+    let t = e == 20 || e == 41 || e == n - 1 ? 3 : e == 6 || e == 33 ? 4 : e == 12 ? 5 : mix[e % mix.length];
     a.push({
       i: e,
       t,
       park: e == n - 1,
-      col: new V(t >= 3 ? `#ffffff` : t == 2 ? `#f2f2ee` : o[e % 8]),
+      col: new V(
+        t == 9
+          ? [`#5a3a20`, `#2f4a70`, `#e8e8e4`][e % 3]
+          : t == 8
+            ? [`#f4f4f0`, `#f3c33c`, `#2e6f5e`][e % 3]
+            : (t >= 3 && t < 6) || t == 10
+              ? `#ffffff`
+              : t == 2
+                ? [`#f2f2ee`, `#e9ebec`, `#2f4a70`][e % 3]
+                : o[(e * 5 + (e >> 3)) % 8],
+      ),
+      hl: len[t],
       dy: 0,
-      max: e == n - 1 ? 2.4 : t >= 4 ? 6 : 6.5 + Math.random() * 3,
+      max: e == n - 1 ? 2.4 : t == 4 || t == 5 || t > 8 ? 6 : 6.5 + Math.random() * 3,
     });
   }
   let d = [`#2e6f5e`, `#d8d4c8`, `#a63a2c`, `#2b2f35`, `#d9a037`, `#5d7fa3`, `#7b4d86`, `#3c4a2f`].map((e) => new V(e)),
-    f = new El(u6(), r, 16),
-    p = [...Array(14)].map((e, t) => ({
+    rk = [
+      `bike`,
+      `bike`,
+      `escooter`,
+      `cargo`,
+      `bike`,
+      `courier`,
+      `moped`,
+      `bike`,
+      `escooter`,
+      `bike`,
+      `courier`,
+      `board`,
+      `bike`,
+      `cargo`,
+      `moped`,
+      `bike`,
+      `escooter`,
+      `courier`,
+      `bike`,
+      `bike`,
+      `moped`,
+      `escooter`,
+    ],
+    fleet = { bike: u6(), courier: u6(), board: small(PROPS.board), escooter: small(RIDES.escooter), moped: small(RIDES.moped), cargo: small(RIDES.cargo) },
+    f = {},
+    p = rk.map((k, t) => ({
       i: t + 300,
       n: t,
       job: `bike`,
+      kind: k,
+      ride: k == `escooter` || k == `moped` || k == `board` ? k : null,
       s: 1,
       on: !1,
       ph: Math.random() * 6,
       v: 0,
-      max: 3.6 + Math.random() * 2,
+      max: k == `moped` ? 7.5 : k == `escooter` ? 5.4 : k == `cargo` ? 3.9 : k == `courier` ? 5.8 : k == `board` ? 4.2 : 3.6 + Math.random() * 2,
       e: null,
       lean: 0,
       pitch: 0,
       tr: [{}, {}],
     }));
-  ((f.castShadow = !0), (f.frustumCulled = !1), f.setColorAt(0, p6), e.add(f));
+  for (let k in fleet) {
+    let m = (f[k] = new El(fleet[k], k == `bike` || k == `courier` ? r : gloss, 12));
+    ((m.castShadow = !0), (m.frustumCulled = !1), m.setColorAt(0, p6), e.add(m));
+  }
   let m = bucket(E6.filter((e) => e.l > 10 && e.k & 8 && e.k & 96)),
     h = (e, t, n) => {
       e.on = !1;
@@ -4218,7 +4371,7 @@ function Sb(e, t, n = 58) {
       }
     },
     g = (e, t, n) => {
-      if (l && e.n > 4) {
+      if (l && e.n % 3) {
         e.on = !1;
         return;
       }
@@ -4251,7 +4404,7 @@ function Sb(e, t, n = 58) {
       if (e.w < 5) {
         for (let t of a)
           if (t.e && Math.abs(t.x - e.x) < 14 && Math.abs(t.z - e.z) < 14)
-            for (let e of [-1.6, 1.6]) m(t.x + Math.cos(t.h) * e, t.z + Math.sin(t.h) * e, 1.1, 2.4);
+            for (let e of [-0.7, 0, 0.7]) m(t.x + Math.cos(t.h) * e * t.hl, t.z + Math.sin(t.h) * e * t.hl, 1.1, 2.4);
       }
       for (let t of p) t !== e && t.on && m(t.x, t.z, 0.7, 2.4);
       if ((m(t.x, t.z, 0.9, 2.6), (e.w = e.v < 0.25 ? e.w + n : 0), e.w > 25)) {
@@ -4274,8 +4427,8 @@ function Sb(e, t, n = 58) {
         f6.rotation.set(e.lean, -e.h, e.pitch, `YXZ`),
         f6.scale.set(1, 1, 1),
         f6.updateMatrix(),
-        f.setMatrixAt(f.count, f6.matrix),
-        f.setColorAt(f.count++, d[e.n % 8]));
+        f[e.kind].setMatrixAt(f[e.kind].count, f6.matrix),
+        f[e.kind].setColorAt(f[e.kind].count++, d[(e.n * 3) % 8]));
     },
     _ = (t, n) => {
       let r = new pc();
@@ -4300,7 +4453,7 @@ function Sb(e, t, n = 58) {
       (a.forEach((t) => u(t, e, !0)), p.forEach((t) => h(t, e, !0)));
     },
     tick(e, n, r = []) {
-      ((sb += e), i.forEach((e) => (e.count = 0)), S.fill(-999));
+      ((sb += e), i.forEach((e) => (e.count = 0)), iFar.forEach((e) => e && (e.count = 0)), S.fill(-999));
       let o = 0,
         s = r.filter((e) => e.x !== void 0 && e.road);
       (a.forEach((t, c) => {
@@ -4320,7 +4473,7 @@ function Sb(e, t, n = 58) {
         g *= b > 0.22 ? 0.5 : 1;
         let x = Math.cos(t.h),
           w = Math.sin(t.h),
-          T = t.t == 5 ? 4.5 : t.t == 4 ? 3.3 : 2.3,
+          T = t.hl,
           E = 0,
           D = !1,
           O = (e, n, r, i) => {
@@ -4349,23 +4502,25 @@ function Sb(e, t, n = 58) {
               e.e &&
               Math.abs(e.x - t.x) < 16 &&
               Math.abs(e.z - t.z) < 16 &&
-              O(e.x, e.z, 1.75, T + 3.6 + (e.t == 4 ? 1 : e.t == 5 ? 2.2 : 0)) &&
+              O(e.x, e.z, 1.75, T + 1.3 + e.hl) &&
               e.red &&
               e.red < 12 &&
               E != 1 &&
               (E = e.red + 1);
         for (let e of t.park ? r : s) e.x !== void 0 && Math.abs(e.x - t.x) < 16 && Math.abs(e.z - t.z) < 16 && O(e.x, e.z, 1.6, T + 1.4);
         if (t.wait < 4) for (let e of p) e.on && Math.abs(e.x - t.x) < 16 && Math.abs(e.z - t.z) < 16 && O(e.x, e.z, 1.25, T + 1.9);
-        ((D = O(n.x, n.z, 1.7, T + 1.6)), (t.red = E), (t.wait = t.v < 0.3 && !E ? t.wait + e : Math.max(0, t.wait - e * 2)));
+        ((D = O(n.x, n.z, 1.7, T + 1.7)), (t.red = E), (t.wait = t.v < 0.3 && !E ? t.wait + e : Math.max(0, t.wait - e * 2)));
         {
           let e = Math.hypot(t.x - n.x, t.z - n.z);
           if ((e < 6 && D && t.wait > 3 && Math.abs(n.v || 0) < 0.8) || (t.wait > 14 && e > 45) || t.wait > 30) return (u(t, n), t.e ? void 0 : d());
         }
         ((t.v = Math.max(0, t.v + Math.max(-9 * e, Math.min(3 * e, g - t.v)))), (t.s += t.v * e));
-        let A = _b(t, Math.max(t.q[0][2], t.s - 1.35)),
-          j = _b(t, t.s + 1.35);
+        let A = _b(t, Math.max(t.q[0][2], t.s - t.hl * 0.6)),
+          j = _b(t, t.s + t.hl * 0.6);
         ((t.x = (A[0] + j[0]) / 2), (t.z = (A[1] + j[1]) / 2), Math.hypot(j[0] - A[0], j[1] - A[1]) > 0.5 && (t.h = Math.atan2(j[1] - A[1], j[0] - A[0])));
-        let M = i[t.t == 4 && l ? 2 : t.t];
+        let near_ = Math.hypot(t.x - n.x, t.z - n.z),
+          ty = t.t == 4 && l ? 2 : t.t,
+          M = near_ > 75 && iFar[ty] ? iFar[ty] : i[ty];
         ((t.dy += ((m4(t.x, t.z) < 0 ? -T2 : 0) - t.dy) * Math.min(1, e * 12)),
           d2(f6, t.x, t.z, t.h, 0.02 + t.dy),
           f6.scale.set(1, 1, 1),
@@ -4375,7 +4530,7 @@ function Sb(e, t, n = 58) {
           M.count++);
         let ee = q(t.x, t.z);
         for (let e = 0; e < 4; e++) {
-          let n = e < 2 ? 2.35 : -2.35,
+          let n = e < 2 ? t.hl : -t.hl,
             r = e % 2 ? 0.62 : -0.62,
             i = t.x + Math.cos(t.h) * n - Math.sin(t.h) * r,
             a = t.z + Math.sin(t.h) * n + Math.cos(t.h) * r;
@@ -4383,21 +4538,21 @@ function Sb(e, t, n = 58) {
         }
         if (t.t == 5 && o < 8)
           for (let e of [-0.7, 0.7]) {
-            let n = Math.sin(sb * 9 + (e > 0 ? 3.14 : 0)) > 0 ? 1 : 0.08;
+            let n = 0.1 + 0.9 * Math.max(0, Math.sin(sb * 5 + (e > 0 ? 3.14 : 0))) ** 2;
             (S.set([t.x + x * 3.4 - w * e, ee + 3.1, t.z + w * 3.4 + x * e], o * 3), C.set([n, 0.12 * n, 0.1 * n], o * 3), o++);
           }
         if (t.t == 3 && (t.park || c == 20) && o < 8)
           for (let e of [-0.42, 0.42]) {
-            let n = Math.sin(sb * 11 + (e > 0 ? 3.14 : 0)) > 0 ? 1 : 0.05;
+            let n = 0.06 + 0.94 * Math.max(0, Math.sin(sb * 6 + (e > 0 ? 3.14 : 0))) ** 2;
             (S.set([t.x - x * 0.25 - w * e, ee + 1.86, t.z - w * 0.25 + x * e], o * 3),
               C.set(e > 0 ? [0.1 * n, 0.35 * n, +n] : [+n, 0.1 * n, 0.12 * n], o * 3),
               o++);
           }
       }),
-        (f.count = 0));
+        Object.values(f).forEach((e) => (e.count = 0)));
       for (let t of p) g(t, n, e);
-      f.instanceMatrix.needsUpdate = f.instanceColor.needsUpdate = !0;
-      for (let e of i) ((e.instanceMatrix.needsUpdate = !0), (e.instanceColor.needsUpdate = !0));
+      for (let e of Object.values(f)) ((e.visible = e.count > 0), (e.instanceMatrix.needsUpdate = e.instanceColor.needsUpdate = !0));
+      for (let e of [...i, ...iFar]) e && ((e.visible = e.count > 0), (e.instanceMatrix.needsUpdate = !0), (e.instanceColor.needsUpdate = !0));
       v.visible = t.night.value > 0.5;
       for (let e of [v, x]) ((e.geometry.attributes.position.needsUpdate = !0), (e.geometry.attributes.color.needsUpdate = !0));
     },
@@ -4563,14 +4718,18 @@ var Cb = !1,
         Z(new Eb(0.046, 0.054, 0.13, 10), `#eee`, [0, -0.06, 0]),
         r8([0.008, 0.095, 0], 0.098, X, [1, 1.2, 0.86], 14),
         r8([0.03, 0.035, 0], 0.066, X, [1, 0.8, 0.92]),
-        r8([0.106, 0.082, 0], 0.015, `#f3e6e0`, [1.1, 1.25, 0.9], 6),
+        r8([0.105, 0.088, 0], 0.0155, `#f0dfd6`, [1.1, 1.35, 0.9], 8),
+        r8([0.085, 0.066, 0.045], 0.022, `#fbe3da`, [0.4, 0.8, 1], 8),
+        r8([0.085, 0.066, -0.045], 0.022, `#fbe3da`, [0.4, 0.8, 1], 8),
         r8([0, 0.088, 0.086], 0.019, `#f0e0d8`, [0.7, 1.15, 0.45], 6),
         r8([0, 0.088, -0.086], 0.019, `#f0e0d8`, [0.7, 1.15, 0.45], 6),
         ...[1, -1].flatMap((e) => [
-          r8([0.094, 0.112, 0.034 * e], 0.0115, `#33241c`, [0.5, 1, 1], 6),
-          Z(new t8(0.008, 0.007, 0.032), `#4a3a30`, [0.099, 0.138, 0.035 * e]),
+          r8([0.0925, 0.112, 0.034 * e], 0.0145, `#eef2f8`, [0.42, 0.85, 1.12], 10),
+          r8([0.0985, 0.112, 0.0335 * e], 0.0078, `#16181d`, [0.45, 1.05, 1], 8),
+          Z(new t8(0.008, 0.007, 0.036), `#4a3a30`, [0.098, 0.139, 0.035 * e], [e * 0.16, 0, 0]),
+          Z(new t8(0.006, 0.0065, 0.02), `#a5584c`, [0.0905, 0.0385, 0.0165 * e], [e * -0.45, 0, 0]),
         ]),
-        Z(new t8(0.006, 0.007, 0.036), `#a5584c`, [0.094, 0.034, 0]),
+        Z(new t8(0.006, 0.008, 0.022), `#a5584c`, [0.0935, 0.0345, 0]),
       ]),
       short: s8([r8([-0.018, 0.118, 0], 0.104, X, [1.02, 1.08, 0.94], 12), Z(new t8(0.05, 0.03, 0.15), X, [0.062, 0.19, 0], [0, 0, -0.5])]),
       bob: s8([
@@ -4670,21 +4829,7 @@ var Cb = !1,
         Z(new e8(0.143, 0.02, 5, 18), `#e9e23a`, [0, 0.24, 0], [Math.PI / 2, 0, 0], [1, 1.4, 0.9]),
         Z(new e8(0.2, 0.02, 5, 18), `#e9e23a`, [0, -0.4, 0], [Math.PI / 2, 0, 0], [1, 1.36, 0.9]),
       ]),
-      stroller: s8([
-        Z(new Eb(0.24, 0.2, 0.42, 12, 1, !1, 0, Math.PI), X, [0.86, 0.62, 0], [Math.PI / 2, 0, Math.PI], [1, 1, 1]),
-        Z(new Tb(0.25, 14, 8, 0, n8, 0, 1.4), `#dcdcdc`, [0.74, 0.78, 0], [0, 0, 0.7], [1, 1, 0.85]),
-        a8([0.42, 1.02, 0.2], [0.7, 0.55, 0.2], 0.014, `#6a6f75`, 0.014, 5),
-        a8([0.42, 1.02, -0.2], [0.7, 0.55, -0.2], 0.014, `#6a6f75`, 0.014, 5),
-        a8([0.42, 1.02, -0.2], [0.42, 1.02, 0.2], 0.016, `#33373c`, 0.016, 6),
-        ...[
-          [0.62, 0.2],
-          [0.62, -0.2],
-          [1.08, 0.16],
-          [1.08, -0.16],
-        ].flatMap(([e, t]) => [Z(new e8(0.1, 0.018, 5, 14), `#2b2e32`, [e, 0.115, t]), a8([e, 0.115, t], [0.85, 0.5, t * 0.8], 0.011, `#6a6f75`, 0.011, 4)]),
-        r8([0.8, 0.84, 0], 0.075, `#d9a27e`),
-        Z(new Tb(0.08, 10, 6, 0, n8, 0, 1.5), `#f2d25a`, [0.79, 0.86, 0]),
-      ]),
+      ...Object.fromEntries(Object.entries(PROPS).map(([k, f]) => [k, small(f)])),
     };
   },
   g8 = [`#f0c8a8`, `#e3b08a`, `#c98f68`, `#a56c47`, `#7c4e33`, `#583625`],
@@ -4693,17 +4838,27 @@ var Cb = !1,
   y8 = [`#2f3d52`, `#7a3b2e`, `#3f5a4a`, `#c9a24a`, `#25282d`, `#8a7a66`, `#5b4a78`, `#b7472f`];
 function b8(e, t = 104) {
   let n = new hf({ vertexColors: !0, roughness: 0.82 }),
-    r = h8(),
+    r =
+      ((n.onBeforeCompile = (e) => {
+        // cool greys and whites keep their own colour: metal, rubber, eyes
+        e.vertexShader = e.vertexShader.replace(
+          `#include <color_vertex>`,
+          `#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nif(color.b>color.r*1.03)vColor.rgb=color.rgb;\n#endif`,
+        );
+      }),
+      h8()),
     i = ((Cb = !0), h8()),
     a = t + 80,
     o = new Set([`thigh`, `shorts`, `shin`, `shoe`, `uarm`, `farm`, `hand`]),
     s = {},
     c = {},
     l = new Set([`glasses`, `phone`, `cup`, `bands`]);
+  let propMat = carPaint({ roughness: 0.7, metalness: 0.05 });
   for (let t in r) {
-    let u = new El(r[t], n, a * (o.has(t) ? 2 : 1));
+    let mt = PROPS[t] ? propMat : n;
+    let u = new El(r[t], mt, a * (o.has(t) ? 2 : 1));
     ((u.castShadow = !l.has(t)), (u.receiveShadow = !0), (u.frustumCulled = !1), u.setColorAt(0, new V(X)), (u.count = 0), e.add(u), (s[t] = u));
-    let d = new El(i[t], n, u.instanceMatrix.count);
+    let d = new El(i[t], mt, u.instanceMatrix.count);
     ((d.castShadow = !1), (d.receiveShadow = !0), (d.frustumCulled = !1), d.setColorAt(0, new V(X)), (d.count = 0), e.add(d), (c[t] = d));
   }
   Cb = !1;
@@ -4804,7 +4959,18 @@ function b8(e, t = 104) {
           r.torso == `coat` && (r.torso = `jacket`),
           r.hair == `curly` || r.hair == `bun`) &&
           (r.hair = `short`),
-        o == `push` && ((r.held = null), (r.acc = [`stroller`]), (r.bareL = !1)),
+        o == `push` && ((r.held = null), (r.acc = [n(31) < 0.62 ? `stroller` : `twin`]), (r.bareL = !1)),
+        e.pram && ((r.held = null), (r.acc = [`jogger`])),
+        e.ride == `kick` &&
+          ((r.held = null), (r.acc = [`kick`]), (r.skirt = !1), (r.hat = `helmet`), (r.hair = r.hair == `curly` || r.hair == `bun` ? `short` : r.hair)),
+        o == `board` && ((r.held = null), (r.acc = [`board`]), (r.skirt = !1), (r.torso = `hoodie`), n(31) < 0.5 && ((r.hat = `helmet`), (r.hair = `short`))),
+        o == `chair` && ((r.held = null), (r.acc = [`chair`]), (r.skirt = !1), r.torso == `coat` && (r.torso = `jacket`)),
+        o == `cane` && ((r.held = `cane`), (r.hc = `#d3d0ca`), (r.hunch = 0.17), (r.skirt = !1)),
+        o == `case` && ((r.held = `case`), (r.a3 = v(y8, n(31)))),
+        e.kind == `courier` && ((r.acc = [`cube`]), (r.ac = v([`#e4573d`, `#2f9b6a`, `#2f7fd0`, `#f0a02c`], n(31)))),
+        (e.kind == `escooter` || e.kind == `board`) && n(31) < 0.45 && (r.hat = null),
+        e.act && (r.skirt = !1),
+        e.act == `photo` && (r.held = `phone`),
         o == `fire` &&
           ((r.torso = `coat`),
           (r.coat = `#b79a63`),
@@ -4848,9 +5014,13 @@ function b8(e, t = 104) {
       if (!r) return;
       let i = t * t + n * n > 1500,
         a = e.ph || 0,
-        o = e.job == `bike` ? 1 : Math.min(1.15, (e.amp ?? 0.5) * 2),
+        ride = e.ride || (e.act == `sit` ? `sit` : null),
+        o = ride ? 0 : e.job == `bike` ? 1 : Math.min(1.15, (e.amp ?? 0.5) * 2),
         l = e.job == `run` ? o : 0,
-        d = e.job == `bike`,
+        d = e.job == `bike` && !ride,
+        turn = ride == `board` ? 1.2 : 0,
+        roll = 0,
+        grip = null,
         f = 1 - Math.min(1, o);
       u = i ? c : s;
       let m = (l ? 0.42 + 0.22 * l : 0.42 * r.sway) * o,
@@ -4869,6 +5039,23 @@ function b8(e, t = 104) {
             i = Math.acos(Math.min(0.845, Math.hypot(n, r)) / 0.85);
           ((h[e] = Math.atan2(n, -r) + i), (g[e] = 2 * i), (_[e] = 0.1));
         }
+      } else if (ride) {
+        let w = Math.sin(a),
+          mv = Math.min(1, (e.v || 0) / 1.2);
+        if (ride == `kick`) {
+          let push = Math.min(1, (e.m || 0) * 1.2);
+          ((v = 1.02),
+            (y = -0.03),
+            (b = 0.12 + push * 0.12),
+            (h = [0.12, -0.1 + w * 0.55 * push]),
+            (g = [0.2, 0.15 + push * Math.max(0, Math.cos(a)) * 0.7]),
+            (grip = [0.24, 1.02]));
+        } else if (ride == `escooter`) ((v = 1.11), (y = -0.1), (b = 0.05), (h = [0.24, -0.14]), (g = [0.12, 0.12]), (grip = [0.36, 1.13]));
+        else if (ride == `moped`) ((v = 0.9), (y = -0.3), (b = 0.08), (h = [1.3, 1.3]), (g = [1.05, 1.05]), (grip = [0.22, 1.08]));
+        else if (ride == `chair`) ((v = 0.57), (y = -0.1), (b = 0.06 + Math.max(0, w) * 0.1 * mv), (h = [1.5, 1.5]), (g = [1.25, 1.25]));
+        else if (ride == `sit`) ((v = 0.55), (y = -0.02), (b = -0.06 + r.hunch), (h = [1.47, 1.4]), (g = [1.42, 1.5 + 0.12 * Math.sin((e.i || 0) * 3)]));
+        else ((v = 0.96), (roll = 0.27), (h = [0.2, 0.2]), (g = [0.4, 0.4]), (b = 0.2));
+        _ = [g[0] - h[0], g[1] - h[1]];
       } else {
         let e = 0;
         for (let t of [0, 1]) {
@@ -4886,15 +5073,17 @@ function b8(e, t = 104) {
         O = Math.sin(a) * 0.13 * o * !d,
         k = (d ? e.lean || 0 : Math.cos(a) * 0.022 * o) + f * Math.sin(re * 0.5 + (e.i || 0)) * 0.018,
         A = e.y ?? _2(e.x, e.z);
-      if ((j(x, e.x, A, e.z, 0, -e.h, 0, D, D, D), d && (j(E, 0, 0, 0, k, 0, e.pitch || 0), x.multiply(E)), !e.guide)) {
+      if ((j(x, e.x, A, e.z, 0, -e.h, 0, D, D, D), (d || e.job == `bike`) && (j(E, 0, 0, 0, k, 0, e.pitch || 0), x.multiply(E)), !e.guide)) {
+        for (let t of r.acc) PROPS[t] && t != `cube` && p(t, x, r.ac);
+        (r.held == `case` && p(`case`, x, r.a3), turn && x.multiply(j(E, 0, 0, 0, 0, turn, 0)));
         (C.copy(x).multiply(j(E, y, v, 0, d ? 0 : k, -O, -b)),
           S.copy(C).multiply(j(E, 0, 0, 0, 0, 0, 0, r.deep * (1 + f * Math.sin(re * 1.7 + (e.i || 0)) * 0.012), 1, r.wide)),
           p(r.torso, S, r.coat));
-        for (let e of r.acc) (e == `pack` || e == `satchel` || e == `scarf` || e == `bands`) && p(e, S, e == `scarf` ? r.a2 : e == `bands` ? X : r.ac);
-        (r.acc[0] == `stroller` && p(`stroller`, x, r.ac),
-          r.skirt && (w.copy(x).multiply(j(E, y, v, 0, 0, 0, (h[0] + h[1]) * 0.3, 1, 1, 1)), p(`skirt`, w, r.a2)));
-        let t = e.job == `bike` ? 0 : r.held == `phone` ? -0.42 : (e.nod || 0) * 0.1,
-          n = (e.gaze || 0) + f * Math.sin(re * 0.37 + (e.i || 0) * 2.1) * 0.5;
+        for (let e of r.acc)
+          (e == `pack` || e == `satchel` || e == `scarf` || e == `bands` || e == `cube`) && p(e, S, e == `scarf` ? r.a2 : e == `bands` ? X : r.ac);
+        r.skirt && (w.copy(x).multiply(j(E, y, v, 0, 0, 0, (h[0] + h[1]) * 0.3, 1, 1, 1)), p(`skirt`, w, r.a2));
+        let t = e.job == `bike` ? 0 : e.act == `photo` ? 0.02 : r.held == `phone` ? -0.42 : (e.nod || 0) * 0.1,
+          n = turn + (e.gaze || 0) + f * Math.sin(re * 0.37 + (e.i || 0) * 2.1) * 0.5;
         if (
           (w.copy(C).multiply(j(E, 0, 0.575, 0, 0, -n + O, b * 0.85 + t)),
           e.kid && w.multiply(j(E, 0, 0, 0, 0, 0, 0, 1.18, 1.18, 1.18)),
@@ -4909,7 +5098,7 @@ function b8(e, t = 104) {
       for (let t of [0, 1]) {
         let n = t ? -1 : 1;
         if (
-          (w.copy(x).multiply(j(E, y, v, 0.078 * n * r.leg, 0, 0, h[t], r.leg, 1, r.leg)),
+          (w.copy(x).multiply(j(E, y, v, 0.078 * n * r.leg, -roll * n, 0, h[t], r.leg, 1, r.leg)),
           e.guide
             ? p(`thigh`, w, e.legc)
             : r.bareL && !r.skirt
@@ -4934,24 +5123,44 @@ function b8(e, t = 104) {
             a = 1.09 - r,
             o = Math.acos(Math.min(0.5249999999999999, Math.hypot(i, a)) / 0.5349999999999999);
           ((s = Math.atan2(i, -a) - o * 0.9), (c = 1.8 * o), (u = 0.16));
-        } else
-          r.held == `phone` && !t
-            ? ((s = 0.62), (c = 1.5))
-            : r.held == `cup` && !t
-              ? ((s = 0.25 + s * 0.2), (c = 1.45))
-              : r.held == `tote` && t
-                ? ((s *= 0.35), (c = 0.1))
-                : e.job == `push`
-                  ? ((s = 0.62), (c = 0.42))
-                  : e.dog >= 0 && !t
-                    ? ((s = 0.3 + s * 0.25), (c = 0.55))
-                    : e.hold && e.hold == n && ((s = 0.15), (c = 0.1), (u = 0.42));
+        } else if (grip) {
+          let e = y + Math.sin(b) * m8,
+            t = v + Math.cos(b) * m8,
+            n = grip[0] - e,
+            r = grip[1] - t,
+            i = Math.acos(Math.min(0.53, Math.hypot(n, r)) / 0.535);
+          ((s = Math.atan2(n, -r) - i * 0.9), (c = 1.8 * i), (u = 0.12));
+        } else if (ride == `chair`) ((s = 0.05 + Math.sin(a) * 0.45 * (e.m || 0)), (c = 0.75), (u = 0.22));
+        else if (ride == `board`) ((s = 0.1 + 0.1 * n), (c = 0.3), (u = 0.55));
+        else if (e.act == `photo`) ((s = 1.25 - t * 0.12), (c = 0.62), (u = -0.16));
+        else if (e.act == `wave` && t) ((s = 2.75 + 0.12 * Math.sin(re * 5)), (c = 0.35), (u = 0.25 + 0.2 * Math.sin(re * 5)));
+        else if (e.act == `talk` && !r.held) {
+          let q = Math.max(0, Math.sin(re * 0.45 + (e.i || 0) * 2.4 + t * 0.9));
+          ((s = 0.05 + q * (0.5 + 0.22 * Math.sin(re * 3.1 + t))), (c = 0.2 + q * (1.25 + 0.3 * Math.sin(re * 2.3 + t * 2))), (u = 0.12 + q * 0.12));
+        } else if (ride == `sit` && !(r.held == `phone` && !t) && !(r.held == `cup` && !t)) ((s = 0.5), (c = 0.75), (u = 0.05));
+        else
+          r.held == `cane` && !t
+            ? ((s = 0.2 + s * 0.3), (c = 0.08))
+            : r.held == `case` && t
+              ? ((s = -0.42), (c = 0.12), (u = 0.12))
+              : r.held == `phone` && !t
+                ? ((s = 0.62), (c = 1.5))
+                : r.held == `cup` && !t
+                  ? ((s = 0.25 + s * 0.2), (c = 1.45))
+                  : r.held == `tote` && t
+                    ? ((s *= 0.35), (c = 0.1))
+                    : e.job == `push` || e.pram
+                      ? ((s = 0.5 + s * 0.05), (c = 0.62))
+                      : e.dog >= 0 && !t
+                        ? ((s = 0.3 + s * 0.25), (c = 0.55))
+                        : e.hold && e.hold == n && ((s = 0.15), (c = 0.1), (u = 0.42));
         (w.copy(C).multiply(j(E, 0, 0.43999999999999995, 0.185 * n * r.wide, -u * n, 0, s + b, r.arm, 1, r.arm)),
           p(`uarm`, w, r.coat),
           w.multiply(j(E, 0, -0.285, 0, u * n * 0.6, 0, c)),
           p(`farm`, w, r.bareA ? r.skin : r.coat),
           i ||
-            (p(`hand`, w, r.gloves || r.skin), r.held && (r.held == `tote`) == !!t && p(r.held, w, r.held == `cup` ? `#f4f1ea` : r.held == `tote` ? r.ac : X)));
+            (p(`hand`, w, r.gloves || r.skin),
+            r.held && (r.held == `tote`) == !!t && r.held != `case` && p(r.held, w, r.held == `cup` ? `#f4f1ea` : r.held == `tote` ? r.ac : X)));
       }
     },
     ie = W.statues.find((e) => /Washington/.test(e.n)),
@@ -4975,18 +5184,46 @@ function b8(e, t = 104) {
     seB = bucket(se),
     P = bucket(se.filter((e) => (e.k & 12) == 12 || (e.a >= W.nCore && e.l > 12))),
     F = [...Array(t)].map((e, t) => {
-      let n = t % 10 == 3 ? `run` : t % 26 == 5 ? `push` : null,
-        r = t % 6 == 4 && t > 0 ? t - 1 : -1;
+      let n =
+          t % 10 == 3
+            ? `run`
+            : t % 13 == 5
+              ? `push`
+              : t % 26 == 9
+                ? `kick`
+                : t % 26 == 21
+                  ? `board`
+                  : t % 52 == 14
+                    ? `chair`
+                    : t % 26 == 1
+                      ? `cane`
+                      : t % 13 == 11
+                        ? `case`
+                        : null,
+        r = t % 6 == 4 && t > 0 && t % 26 != 4 ? t - 1 : -1;
       return {
         i: t,
         job: r >= 0 ? null : n,
         mate: r,
         kid: r >= 0 && t % 18 == 4,
-        v: n == `run` ? 2.6 + Math.random() * 0.8 : 1.05 + Math.random() * 0.45,
+        pram: t % 40 == 13,
+        ride: r >= 0 ? (t % 36 == 22 ? `kick` : null) : n == `kick` || n == `board` || n == `chair` ? n : null,
+        v:
+          n == `run`
+            ? 2.6 + Math.random() * 0.8
+            : n == `board`
+              ? 3.3
+              : n == `kick`
+                ? 2.4
+                : n == `cane`
+                  ? 0.75
+                  : n == `chair`
+                    ? 1.3
+                    : 1.05 + Math.random() * 0.45,
         s: 0.91 + Math.random() * 0.16,
         o: Math.random() - 0.5,
         ph: Math.random() * 6,
-        dog: t % 8 == 0 ? ((t / 8) % 4) | 0 : -1,
+        dog: t % 8 == 0 && !n ? ((t / 8) % 4) | 0 : -1,
         e: null,
         sp: 0,
         lat: 0,
@@ -4997,13 +5234,17 @@ function b8(e, t = 104) {
       };
     });
   for (let e of F)
-    if ((e.kid && (e.s = 0.66 + Math.random() * 0.1), e.mate >= 0)) {
+    if ((e.kid && (e.s = 0.66 + Math.random() * 0.1), e.job == `kick` && (e.s = 0.82), e.mate >= 0)) {
       e.dog = -1;
       let t = F[e.mate];
-      ((t.job = t.job == `run` ? null : t.job), t.job || (t.v = 1.1 + Math.random() * 0.2), e.kid && (e.hold = -1));
+      ((t.job = t.job == `run` ? null : t.job),
+        t.ride && (t.ride = t.job = null),
+        (t.job && t.job != `kick`) || (t.v = 1.1 + Math.random() * 0.2),
+        e.ride && ((e.kid = !0), (e.s = 0.7)),
+        e.kid && !e.ride && (e.hold = -1));
     }
   let ce = (e, t, n) => {
-      let r = e.job == `run` ? P : seB;
+      let r = e.job == `run` || e.job == `board` ? P : seB;
       for (let i = 0; i < 25; i++) {
         let i = pick(r, t, 150);
         if (!i) break;
@@ -5021,7 +5262,9 @@ function b8(e, t = 104) {
     de = (e, t, n) => {
       let r = e.look,
         i = e.job == `run`;
-      ((e.ph += ((t * n) / e.s) * (i ? 2.5 : 4.5 / r.sway)), (e.m += (Math.min(1, t / (i ? 2.4 : 0.95)) - e.m) * Math.min(1, n * 5)), (e.amp = e.m * 0.5));
+      ((e.ph += ((t * n) / e.s) * (e.ride ? 1.5 : i ? 2.5 : 4.5 / r.sway)),
+        (e.m += (Math.min(1, t / (i ? 2.4 : 0.95)) - e.m) * Math.min(1, n * 5)),
+        (e.amp = e.m * 0.5));
     },
     fe = (e, t) => tb(e.a == t ? e.b : e.a),
     pe = (e, t, n, r, i) => {
@@ -5559,19 +5802,27 @@ function n5(e, { who: t = `adult`, g: n = `f`, season: r = `fall` } = {}) {
   return (
     i.add(E),
     (i.headMesh = a.head),
-    (i.pose = (e, n, r, i = 0, o = 0) => {
-      let c = 1.02 + i * 0.09,
-        l = (s ? 0.16 : t == `parent` ? 0.2 : 0.3) + r * 0.24;
-      (a.torso.position.set(-0.17, c, 0), a.torso.rotation.set(0, 0, -l));
-      let u = (e) => new vx(-0.17 + Math.sin(l) * e, c + Math.cos(l) * e, 0);
+    (i.pose = (e, n, r, i = 0, o = 0, P = {}) => {
+      let wk = P.wk || 0,
+        ft = (P.ft || 0) * (1 - wk),
+        ph = P.wph || 0,
+        mix = (e, t, n) => e + (t - e) * n,
+        c = mix(mix(1.02 + i * 0.09, 0.9, ft), 0.87 + Math.abs(Math.cos(ph)) * 0.02, wk),
+        bx_ = mix(mix(-0.17, 0.0, ft), -0.12, wk),
+        bz = -0.44 * wk - 0.05 * ft,
+        l = mix(mix((s ? 0.16 : t == `parent` ? 0.2 : 0.3) + r * 0.24, 0.1, ft), 0.14, wk);
+      (a.torso.position.set(bx_, c, bz), a.torso.rotation.set(0, 0, -l));
+      let u = (e) => new vx(bx_ + Math.sin(l) * e, c + Math.cos(l) * e, bz);
       (a.head.position.copy(u(0.6)), a.head.rotation.set(0, -n * 0.6 + o, -0.05));
       for (let [t, r, i] of [
         [`R`, 1, 0],
         [`L`, -1, Math.PI],
       ]) {
-        M.set(-0.17, +c, 0.085 * r);
+        M.set(bx_, +c, bz + 0.085 * r);
         let o = e + i;
         (ee.set(0.02 + Math.cos(o) * 0.165, 0.3 + Math.sin(o) * 0.165 + 0.1, 0.15 * r),
+          r < 0 && ee.lerp(j.set(0.06, 0.085, -0.33), ft),
+          wk > 0.01 && ee.lerp(j.set(bx_ + 0.02 + 0.27 * Math.sin(ph + i), 0.085 + 0.1 * Math.max(0, Math.cos(ph + i)), bz + 0.1 * r), wk),
           A(M, ee, 0.44, 0.44, new vx(1, 0.25, 0.05 * r), j),
           k(a[`th` + t], M, j),
           k(a[`sh` + t], j, ee),
@@ -5579,11 +5830,12 @@ function n5(e, { who: t = `adult`, g: n = `f`, season: r = `fall` } = {}) {
           a[`ft` + t].position.copy(ee).add(new vx(0.02, -0.05, 0)),
           (a[`ft` + t].rotation.z = -0.1 + Math.cos(o) * 0.15));
         let s = u(0.46);
-        s.z = 0.185 * r * te;
+        s.z = bz + 0.185 * r * te;
         let l = Math.cos(-n),
           d = Math.sin(-n),
           f = 0.31 * r,
           p = new vx(0.4 + -0.3 * l + f * d, 1.09, 0.3 * d + f * l);
+        r > 0 && wk && p.lerp(ee.clone().set(-0.16, 1.02, -0.04), wk);
         (A(s, p, 0.29, 0.27, new vx(-0.3, -1, 0.5 * r), j),
           k(a[`ua` + t], s, j),
           k(a[`fa` + t], j, p),
@@ -6125,19 +6377,31 @@ function uS(e, t = 0.016) {
     r = Math.sin($.h) * 0.54,
     i = hS ? 1 : 1 - Math.exp(-t * (7 + Math.abs($.v) * 2.2)),
     a = Math.max(0, $.y - ($.gy ?? $.y));
-  (($.oF = ($.oF || 0) + (cS($.x + n, $.z + r) - ($.oF || 0)) * i), ($.oB = ($.oB || 0) + (cS($.x - n, $.z - r) - ($.oB || 0)) * i));
+  // a wheel rides up on an edge before its axle gets there
+  let ux = Math.cos($.h) * ($.v < 0 ? -1 : 1),
+    uz = Math.sin($.h) * ($.v < 0 ? -1 : 1),
+    roll = (x, z, old) => {
+      let b = cS(x, z);
+      for (let d of [0.08, 0.15, 0.21, 0.26]) b = Math.max(b, cS(x + ux * d, z + uz * d) - 0.33 + Math.sqrt(0.1089 - d * d));
+      return old + (b - old) * (b > old ? Math.max(i, 1 - Math.exp(-t * (14 + Math.abs($.v) * 9))) : i);
+    };
+  (($.oF = roll($.x + n, $.z + r, $.oF || 0)), ($.oB = roll($.x - n, $.z - r, $.oB || 0)));
   let o = lS($.x + n, $.z + r) + $.oF,
     s = lS($.x - n, $.z - r) + $.oB,
     c = (o + s) / 2 + a;
   (($.vy_ = c),
     ($.cy = hS || $.cy === void 0 ? c : $.cy + (c - $.cy) * (1 - Math.exp(-t * 5.5))),
-    b9.position.set($.x, c + ($.bob || 0) + ($.sus || 0), $.z),
+    b9.position.set($.x, c + ($.bob || 0) + ($.sus || 0) + ($.lift || 0) * 0.54, $.z),
     b9.rotation.set(0, -$.h, 0),
-    x9.rotation.set($.lean + ($.wob || 0), 0, Math.atan2(o - s, 1.08) + ($.sus || 0) * 0.5 + Math.min(0.12, a * 0.5)),
+    x9.rotation.set(
+      $.lean + ($.wob || 0) - ($.ft || 0) * 0.07 * (1 - ($.wk || 0)),
+      0,
+      Math.atan2(o - s, 1.08) + ($.sus || 0) * 0.5 + Math.min(0.12, a * 0.5) + ($.lift || 0),
+    ),
     (S9.rotation.y = -$.st),
     (w9.rotation.z = T9.rotation.z = -($.w || 0)),
     (E9.rotation.z = $.ck),
-    C9.pose($.ck, $.st, Math.min(1, Math.abs($.v) / 11), iS.sp && $.pedal ? 1 : 0));
+    C9.pose($.ck, $.st, Math.min(1, Math.abs($.v) / 11), iS.sp && $.pedal ? 1 : 0, gS && Math.abs($.v) < 0.5 ? 0 : 0, $));
 }
 var dS = 0,
   fS = new B(),
@@ -6406,6 +6670,100 @@ var rw = 0,
   ow = 0,
   sw = 60,
   cw = 0;
+// The wheels meet a curb one at a time. With some speed the rider lifts the front wheel and lets the back one bump
+// up; from a standstill they put a foot down, lift the front up, roll on, and hitch the back wheel after it.
+// A glancing hit scrapes along the edge. Returns true when the bike is held for this step.
+function curb(ox, oz, dt, keys) {
+  let dir = $.v < 0 ? -1 : 1,
+    c = Math.cos($.h),
+    s = Math.sin($.h),
+    A = 0.54 * dir,
+    dx = $.x - ox,
+    dz = $.z - oz,
+    m = $.mount,
+    hop = $.y - ($.gy ?? $.y),
+    h = (a) => _2($.x + c * a, $.z + s * a),
+    f0 = _2(ox + c * A, oz + s * A),
+    f1 = h(A),
+    b0 = _2(ox - c * A, oz - s * A),
+    b1 = h(-A),
+    up = f1 - f0 - hop,
+    upB = b1 - b0 - hop,
+    flat = (x, z) => _2(x, z) - q(x, z) < 0.01;
+  if (up > 0.26 && up < 1.2 && flat($.x + c * A, $.z + s * A)) up = 0.17;
+  if (m) {
+    m.t += dt;
+    if (keys.back && m.step) return (($.mount = null), !1);
+    if (m.t > 3.5) $.mount = null;
+    if (m.step && !m.front) {
+      // foot down, then the front wheel goes up
+      if (!keys.go) m.t = Math.min(m.t, 0.3);
+      $.lift = Math.max(0, Math.min(0.17, (m.t - 0.35) * 0.6));
+      if (m.t < 0.72) return (($.x = ox), ($.z = oz), ($.v = 0), !0);
+      $.v = 0.95;
+      up > 0.07 && ((m.front = m.t), n7.thump(0.2));
+      return !1;
+    }
+    if (m.step) {
+      $.lift *= Math.exp(-dt * 7);
+      if (upB > 0.07)
+        return (
+          (m.hold = (m.hold || 0) + dt),
+          m.hold < 0.32 ? (($.x = ox), ($.z = oz), ($.v = 0), !0) : (($.v = 1.3), ($.kick = 0.05), n7.thump(0.25), ($.mount = null), !1)
+        );
+      return (keys.go && ($.v = Math.max($.v, 0.95)), !1);
+    }
+    if (upB > 0.07)
+      (($.kick = 0.045 + Math.min(0.05, Math.abs($.v) * 0.008)), ($.v *= 0.93), n7.thump(0.35 + Math.min(0.4, Math.abs($.v) * 0.06)), ($.mount = null));
+  }
+  if (!m && up > 0.07 && flat($.x + c * A, $.z + s * A)) {
+    // which way does the edge face?
+    let gx = 0,
+      gz = 0;
+    for (let i = 0; i < 12; i++) {
+      let a = (i / 12) * 6.283,
+        H = _2($.x + c * A + Math.cos(a) * 0.3, $.z + s * A + Math.sin(a) * 0.3);
+      ((gx += Math.cos(a) * H), (gz += Math.sin(a) * H));
+    }
+    let gl_ = Math.hypot(gx, gz) || 1,
+      into = ((c * gx + s * gz) / gl_) * dir,
+      sp = Math.abs($.v);
+    if (into < 0.34 && into > -0.2 && sp > 0.6 && ($.rub = ($.rub || 0) + dt) < 0.45) {
+      let side = Math.sign(c * gz - s * gx) * dir;
+      (($.x = ox + dx * 0.9 - (gx / gl_) * 0.012), ($.z = oz + dz * 0.9 - (gz / gl_) * 0.012), ($.h -= side * dt * 1.6), ($.v *= 1 - dt * 0.9));
+      $.rub < dt * 2 && n7.thump(0.25);
+      return !1;
+    }
+    $.rub = 0;
+    if (sp < 2.3)
+      return (
+        ($.x = ox),
+        ($.z = oz),
+        ($.v = 0),
+        sp > 0.9 && n7.thump(0.3),
+        keys.go && dir > 0
+          ? ($.mount = { t: 0, step: !0 })
+          : dir < 0 && keys.back && (($.push = ($.push || 0) + dt) > 0.4 ? (($.push = 0), ($.x += dx * 3), ($.z += dz * 3)) : 0),
+        !0
+      );
+    (($.mount = { t: 0 }),
+      ($.v *= 0.8 + 0.1 * Math.min(1, into)),
+      ($.kick = 0.02),
+      n7.thump(0.25 + Math.min(0.5, sp * 0.06)),
+      ($.shake = Math.max($.shake, 0.012)));
+  } else if (!up || up < 0.02) $.rub = Math.max(0, ($.rub || 0) - dt * 0.5);
+  // off the edge: front wheel drops, then the back
+  if (f1 - f0 < -0.07 && hop < 0.05) (($.kick = -0.022), n7.thump(0.18), ($.mount = null));
+  if (b1 - b0 < -0.07 && hop < 0.05) (($.kick = -0.03), n7.thump(0.26));
+  // see a curb coming with some speed: weight back, front wheel light
+  if (!m?.step) {
+    let near = 0;
+    if ($.v > 2.3 && hop < 0.05) for (let a = 0.2; a < 0.75; a += 0.18) h(A + a) - f1 > 0.07 && flat($.x + c * (A + a), $.z + s * (A + a)) && (near = 1);
+    let want = near ? 0.13 : 0;
+    $.lift = ($.lift || 0) + (want - ($.lift || 0)) * Math.min(1, dt * (near ? 16 : 7));
+  }
+  return !1;
+}
 function lw(e, t = !0) {
   ((aw += e),
     (l7.time.value = aw),
@@ -6421,7 +6779,8 @@ function lw(e, t = !0) {
             s = Math.max(-0.3, Math.min(0.3, o / 1.4));
           $.gr = ($.gr || 0) + (s - ($.gr || 0)) * Math.min(1, e * 6);
           let c = { kid: 0.88, older: 0.88, parent: 0.94, adult: 1 }[f7.who],
-            l = (r ? 11.5 : 7.6) * c * (a ? 0.62 : 1) * (1 - Math.max(-0.6, Math.min(0.55, $.gr * 4.2))),
+            S_ = { go: t, back: n },
+            l = ($.walk ? 1.25 : r ? 11.5 : 7.6) * c * (a && !$.walk ? 0.62 : 1) * (1 - Math.max(-0.6, Math.min(0.55, $.gr * 4.2))),
             u = t ? (r ? 4.6 : 3.4) * Math.max(0, 1 - $.v / l) : 0;
           (($.v += u * e),
             $.y <= $.gy + 0.05 && (t || Math.abs($.v) > 0.25) && !n && ($.v -= 9.8 * $.gr * ($.gr > 0 ? 0.45 : 0.6) * e),
@@ -6445,22 +6804,19 @@ function lw(e, t = !0) {
               n = $.z,
               r = _2(t, n);
             (($.x += (Math.cos($.h) * $.v * e) / h), ($.z += (Math.sin($.h) * $.v * e) / h));
-            let i = _2($.x, $.z) - r,
-              a = $.y - r;
-            if (i > 0.07 && a < i - 0.03 && _2($.x, $.z) - q($.x, $.z) < 0.01) {
-              if (((g = !0), Math.abs($.v) < 2.4 && ($.curb || 0) < 0.5)) {
-                (($.x = t), ($.z = n), Math.abs($.v) > 0.9 && n7.thump(0.35), ($.v = 0));
-                break;
+            if (curb(t, n, e / h, S_)) {
+              g = !0;
+              break;
+            }
+            let o = m2($, $.walk ? 0.3 : 0.5, $.y - r);
+            for (let e of m9.extra)
+              if (e.act && Math.abs(e.x - $.x) < 1 && Math.abs(e.z - $.z) < 1) {
+                let t = $.x - e.x,
+                  n = $.z - e.z,
+                  r = Math.hypot(t, n);
+                r < 0.8 && r > 0.01 && (($.x += (t / r) * (0.8 - r)), ($.z += (n / r) * (0.8 - r)), (o = { nx: t / r, nz: n / r, kind: 5 }));
               }
-              let e = Math.min(1, Math.abs($.v) / 6);
-              (($.v *= 0.62),
-                ($.v = Math.sign($.v || 1) * Math.max(1.1, Math.abs($.v))),
-                ($.kick = 0.05 + e * 0.05),
-                ($.curb = 0),
-                n7.thump(0.4 + e * 0.5),
-                ($.shake = Math.max($.shake, 0.03 * e)));
-            } else i < -0.07 && a < 0.05 && (($.kick = -0.035), n7.thump(0.25));
-            let o = m2($, 0.5, $.y - r);
+            o && ($.touch = 1);
             for (let e of p9.riders)
               if (e.on && Math.abs(e.x - $.x) < 2 && Math.abs(e.z - $.z) < 2) {
                 let t = $.x - e.x,
@@ -6469,9 +6825,10 @@ function lw(e, t = !0) {
                 r < 0.95 && r > 0.01 && (($.x += (t / r) * (0.95 - r)), ($.z += (n / r) * (0.95 - r)), (o = { nx: t / r, nz: n / r, kind: 5 }));
               }
             for (let e of p9.cars)
-              if (!(!e.e || Math.abs(e.x - $.x) > 6 || Math.abs(e.z - $.z) > 6))
-                for (let t of [-1.3, 0, 1.3]) {
-                  let n = $.x - e.x - Math.cos(e.h) * t,
+              if (!(!e.e || Math.abs(e.x - $.x) > 7 || Math.abs(e.z - $.z) > 7))
+                for (let k = -2; k < 3; k++) {
+                  let t = (k * (e.hl - 0.95)) / 2,
+                    n = $.x - e.x - Math.cos(e.h) * t,
                     r = $.z - e.z - Math.sin(e.h) * t,
                     i = Math.hypot(n, r);
                   i < 1.45 && i > 0.01 && (($.x += (n / i) * (1.45 - i)), ($.z += (r / i) * (1.45 - i)), (o = { nx: n / i, nz: r / i, kind: 4 }));
@@ -6487,8 +6844,19 @@ function lw(e, t = !0) {
               break;
             }
           }
-          (($.curb = g && (t || n) ? ($.curb || 0) + e : 0),
-            ($.x = Math.max(MAP.x0 + 12, Math.min(MAP.x0 + MAP.w - 12, $.x))),
+          // held up against something: get off and walk the bike through, back on once there is room
+          $.stuck = $.touch && t && Math.abs($.v) < 1.3 ? ($.stuck || 0) + e : Math.max(0, ($.stuck || 0) - e * 0.7);
+          if (!$.walk && $.stuck > 0.55) (($.walk = !0), ($.free = 0));
+          else if ($.walk) {
+            let r = m2({ x: $.x, z: $.z }, 0.56, 0);
+            (($.free = r || $.touch ? 0 : $.free + e), $.free > 0.7 && (($.walk = !1), ($.stuck = 0)));
+          }
+          $.touch = 0;
+          let still = $.y <= $.gy + 0.05 && !$.walk && (($.mount && $.mount.step && $.mount.t < 1.2) || (Math.abs($.v) < 0.45 && !t));
+          (($.ft = ($.ft || 0) + (+still - ($.ft || 0)) * Math.min(1, e * (still ? 6 : 9))),
+            ($.wk = ($.wk || 0) + (+!!$.walk - ($.wk || 0)) * Math.min(1, e * 5)),
+            ($.wph = ($.wph || 0) + $.v * e * 4.2));
+          (($.x = Math.max(MAP.x0 + 12, Math.min(MAP.x0 + MAP.w - 12, $.x))),
             ($.z = Math.max(MAP.z0 + 12, Math.min(MAP.z0 + MAP.h - 12, $.z))),
             $.gy,
             ($.gy = _2($.x, $.z)),
@@ -6498,8 +6866,8 @@ function lw(e, t = !0) {
             ($.pitch += (Math.atan(s) - $.pitch) * Math.min(1, e * 8)));
           let _ = t && $.v >= 0;
           (($.w = ($.w || 0) + ($.v * e) / 0.33),
-            _ && ($.ck -= Math.min(9.5, 2 + $.v * 0.85) * e),
-            ($.pedal = _),
+            _ && !$.walk && !$.mount?.step && ($.ck -= Math.min(9.5, 2 + $.v * 0.85) * e),
+            ($.pedal = _ && !$.walk),
             n7.ride(Math.abs($.v), !_, e),
             ($.dist = ($.dist || 0) + Math.abs($.v) * e));
           let v = i == T4.GRASS ? 0.0105 : i == T4.ROAD ? 0.0018 : i == T4.PATH ? 0.0032 : 0.0026,
@@ -6685,6 +7053,7 @@ function lw(e, t = !0) {
         })(aw, e),
     uS(aw, e),
     p9.tick(e, v9 == `ride` ? $ : { x: g7.position.x, z: g7.position.z }, pC),
+    scenes(v9 == `ride` ? $ : fw),
     m9.tick(e, $, aw, !1, p9.cars, v9 != `ride` || Math.abs(gS) > 0.25 || window.__free),
     a9.tick(e, $, aw),
     s9.tick(),
@@ -7488,6 +7857,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           });
           (E.computeBoundingSphere(), e.add(E), sigs.push({ w, E, key }), (phase = ``));
         }
+        benches.set(key, p);
         return { bench: p, C };
       };
       let sigMat = new Tc({ toneMapped: !1 }),
@@ -7531,6 +7901,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
         put: furnish,
         drop(k) {
           for (let e in lod) lod[e].drop(k);
+          benches.delete(k);
           sigs = sigs.filter((e) => e.key != k);
         },
         tick() {
@@ -8694,6 +9065,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
       };
     })(h7, matchMedia(`(pointer:coarse)`).matches)),
     m9.extra.push(...s9.crew),
+    (scenes = folk(m9)),
     (m9.riders = p9.riders),
     m9.onStep((e, t, n, r, i) => l9.dot(e, t, n, r, i)),
     (pC = [...m9.ps, ...m9.extra]),
@@ -9045,6 +9417,8 @@ var hw = (e) => {
 }
 window.__g = {
   W,
+  hAt: _2,
+  mAt: m4,
   CITY: u2,
   blocks,
   get cars_() {
