@@ -1,5 +1,5 @@
-import * as THREE from 'three';
-import W from '../data/world.json';
+import * as THREE from "three";
+import W from "./data.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
   nt = THREE.RepeatWrapping,
@@ -75,7 +75,8 @@ const _m = () => {},
   gv = () => {},
   py = () => {};
 function my(e, t, n, r, i = 3) {
-  for (let a = 0; a < n; a++) ((e.fillStyle = `rgba(${t() < 0.5 ? `0,0,0` : `255,255,255`},${t() * r})`), e.fillRect(t() * G, t() * G, 1 + t() * i, 1 + t() * i));
+  for (let a = 0; a < n; a++)
+    ((e.fillStyle = `rgba(${t() < 0.5 ? `0,0,0` : `255,255,255`},${t() * r})`), e.fillRect(t() * G, t() * G, 1 + t() * i, 1 + t() * i));
 }
 function hy(e, t, n, r) {
   for (let i = 0; i < n; i++) {
@@ -116,7 +117,11 @@ function vy(e, t, n, r, i, a, o, s) {
     p = (e, t) => {
       (e.beginPath(),
         u
-          ? (e.moveTo(r - t, i + o + t), e.lineTo(r - t, i + a / 2), e.arc(r + a / 2, i + a / 2, a / 2 + t, Math.PI, 0), e.lineTo(r + a + t, i + o + t), e.closePath())
+          ? (e.moveTo(r - t, i + o + t),
+            e.lineTo(r - t, i + a / 2),
+            e.arc(r + a / 2, i + a / 2, a / 2 + t, Math.PI, 0),
+            e.lineTo(r + a + t, i + o + t),
+            e.closePath())
           : e.rect(r - t, i - t, a + 2 * t, o + 2 * t));
     };
   (c &&
@@ -277,13 +282,15 @@ var Sy,
       (wy = [
         (e, t, n) => {
           (_y(e, n, `#8a5f49`, 64, 170), my(e, n, 9e3, 0.07));
-          for (let r = 0; r < 2; r++) for (let i = 0; i < 2; i++) vy(e, t, n, i * 512 + 156, r * 512 + 120, 200, 310, { trim: `#79513e`, arch: 0, frame: `#2b211c` });
+          for (let r = 0; r < 2; r++)
+            for (let i = 0; i < 2; i++) vy(e, t, n, i * 512 + 156, r * 512 + 120, 200, 310, { trim: `#79513e`, arch: 0, frame: `#2b211c` });
           ((e.fillStyle = `#74503d`), e.fillRect(0, 500, G, 18), e.fillRect(0, 1008, G, 16));
         },
         (e, t, n) => {
           (gy(e, n, `#99503b`), my(e, n, 5e3, 0.06));
           for (let r = 0; r < 2; r++)
-            for (let i = 0; i < 2; i++) vy(e, t, n, i * 512 + 158, r * 512 + 120, 196, 310, { trim: `#c7b69c`, frame: i % 2 ? `#26231f` : `#ddd6c8`, panes: 2 });
+            for (let i = 0; i < 2; i++)
+              vy(e, t, n, i * 512 + 158, r * 512 + 120, 196, 310, { trim: `#c7b69c`, frame: i % 2 ? `#26231f` : `#ddd6c8`, panes: 2 });
         },
         (e, t, n) => {
           (_y(e, n, `#cbbda3`, 84, 256, `rgba(70,55,35,.25)`), my(e, n, 8e3, 0.05));
@@ -435,7 +442,9 @@ var Sy,
           for (let r = 0; r < 4; r++)
             for (let i = 0; i < 4; i++) {
               let a = n() * 12;
-              ((e.fillStyle = `rgb(${112 + a},${146 + a},${170 + a})`), e.fillRect(i * 256 + 4, r * 256 + 4, 249, 249), t.fillRect(i * 256 + 4, r * 256 + 4, 249, 249));
+              ((e.fillStyle = `rgb(${112 + a},${146 + a},${170 + a})`),
+                e.fillRect(i * 256 + 4, r * 256 + 4, 249, 249),
+                t.fillRect(i * 256 + 4, r * 256 + 4, 249, 249));
             }
         },
         (e, t, n) => {
@@ -460,7 +469,10 @@ var Sy,
       (Ey = {
         asphalt: () =>
           xy(512, (e, t, n) => {
-            ((e.fillStyle = `#55555a`), e.fillRect(0, 0, t, t), Ty(e, t, n, 26e3, [`#4a4a4f`, `#626268`, `#6e6e73`, `#414146`]), (e.strokeStyle = `rgba(30,30,32,.6)`));
+            ((e.fillStyle = `#55555a`),
+              e.fillRect(0, 0, t, t),
+              Ty(e, t, n, 26e3, [`#4a4a4f`, `#626268`, `#6e6e73`, `#414146`]),
+              (e.strokeStyle = `rgba(30,30,32,.6)`));
             for (let r = 0; r < 5; r++) {
               ((e.lineWidth = 1 + n() * 2), e.beginPath());
               let r = n() * t,
@@ -474,7 +486,8 @@ var Sy,
           xy(512, (e, t, n) => {
             ((e.fillStyle = `#aaa292`), e.fillRect(0, 0, t, t));
             for (let t = 0; t < 2; t++)
-              for (let r = 0; r < 2; r++) ((e.fillStyle = `rgba(${n() < 0.5 ? `40,30,20` : `255,245,225`},${n() * 0.09})`), e.fillRect(t * 256, r * 256, 256, 256));
+              for (let r = 0; r < 2; r++)
+                ((e.fillStyle = `rgba(${n() < 0.5 ? `40,30,20` : `255,245,225`},${n() * 0.09})`), e.fillRect(t * 256, r * 256, 256, 256));
             (Ty(e, t, n, 15e3, [`#9c9484`, `#b6ae9d`, `#a49c8b`]), (e.fillStyle = `#8d8575`));
             for (let n = 0; n < 2; n++) (e.fillRect(n * 256, 0, 3, t), e.fillRect(0, n * 256, t, 3));
           }),
@@ -533,7 +546,8 @@ var Sy,
             t = Sy(3),
             n = [...Array(26)].map(() => [Math.round((t() - 0.5) * 18), Math.round((t() - 0.5) * 18), t() * 6.28]);
           for (let t = 0; t < 256; t++)
-            for (let r = 0; r < 256; r++) for (let i of n) e[t * 256 + r] += Math.sin(((i[0] * r + i[1] * t) / 256) * 6.2832 + i[2]) / (2 + Math.hypot(i[0], i[1]));
+            for (let r = 0; r < 256; r++)
+              for (let i of n) e[t * 256 + r] += Math.sin(((i[0] * r + i[1] * t) / 256) * 6.2832 + i[2]) / (2 + Math.hypot(i[0], i[1]));
           return xy(
             256,
             (t) => {
@@ -574,7 +588,7 @@ var Sy,
             l = Math.hypot(...c);
           if (l < 1e-6) return;
           ((c = c.map((e) => e / l)), s && c[1] < 0 && (([t, n] = [n, t]), ([i, a] = [a, i]), (c = c.map((e) => -e))));
-          let u = Math.floor(e[0] / t2) + `,` + Math.floor(e[2] / t2),
+          let u = this.one || Math.floor(e[0] / t2) + `,` + Math.floor(e[2] / t2),
             d = this.ch.get(u);
           (d || this.ch.set(u, (d = { p: [], n: [], u: [], c: [], l: [] })),
             d.p.push(e[0], e[1] + this.y, e[2], t[0], t[1] + this.y, t[2], n[0], n[1] + this.y, n[2]),
@@ -674,15 +688,22 @@ var Sy,
         }
         meshes(e) {
           let t = [];
-          for (let n of this.ch.values()) {
+          for (let [k, n] of this.ch) {
             let r = new pc();
             (r.setAttribute(`position`, new H(n.p, 3)),
-              r.setAttribute(`normal`, new H(n.n, 3)),
+              r.setAttribute(
+                `normal`,
+                new ws(
+                  Int8Array.from(n.n, (e) => Math.round(e * 127)),
+                  3,
+                  !0,
+                ),
+              ),
               r.setAttribute(`uv`, new H(n.u, 2)),
               r.setAttribute(`color`, new H(n.c, 3)),
               r.setAttribute(`aLay`, new H(n.l, 2)));
             let i = new gl(r, e);
-            ((i.castShadow = i.receiveShadow = !0), (i.matrixAutoUpdate = !1), t.push(i));
+            ((i.castShadow = i.receiveShadow = !0), (i.matrixAutoUpdate = !1), (i.key = k), t.push(i));
           }
           return (this.ch.clear(), t);
         }
@@ -726,10 +747,8 @@ function a2(e, t, n, r) {
   }
   return i;
 }
-function o2(e, t, { pts: n, addSeg: r, addCirc: i, bridges: a, H: o, deckY: s }) {
-  let c = {};
-  for (let e of t.lparts) c[e.lm] ??= e.y;
-  for (let i of t.lparts) {
+function o2parts(e, L, n, r) {
+  for (let i of L) {
     let t = n(i.p),
       a = t.length;
     if (((e.y = i.y), i.m < 1 && !c2.has(i.id))) {
@@ -797,7 +816,15 @@ function o2(e, t, { pts: n, addSeg: r, addCirc: i, bridges: a, H: o, deckY: s })
           } else e.wall(...o, ...s, i.m, p, c, u);
           if (Math.abs(l - d) > 0.05) {
             let t = l > d ? o : s;
-            e.tri([o[0], p, o[1]], [t[0], Math.max(l, d), t[1]], [s[0], p, s[1]], [0, 0], [0.5, 0.6], [1, 0], [K.ARCH, K.BRICK, K.LIME].includes(c) ? K.TRIM : c);
+            e.tri(
+              [o[0], p, o[1]],
+              [t[0], Math.max(l, d), t[1]],
+              [s[0], p, s[1]],
+              [0, 0],
+              [0.5, 0.6],
+              [1, 0],
+              [K.ARCH, K.BRICK, K.LIME].includes(c) ? K.TRIM : c,
+            );
           }
         }
       },
@@ -846,6 +873,11 @@ function o2(e, t, { pts: n, addSeg: r, addCirc: i, bridges: a, H: o, deckY: s })
       (e.frustum(t, n, m, i.h, l), e.flat(n, i.h, l));
     } else (h(t, () => i.h), g(), e.flat(t, i.h, l == K.GLASS ? K.ROOF : l == K.TILE || l == K.COPPER || l == K.SLATE ? l : K.ROOF));
   }
+}
+function o2(e, t, { pts: n, addSeg: r, addCirc: i, bridges: a, H: o, deckY: s }) {
+  let c = {};
+  for (let e of t.lparts) c[e.lm] ??= e.y;
+  o2parts(e, t.lparts, n, r);
   let l = (e, t, n, r = s2) => {
       let i = Math.cos(r),
         a = Math.sin(r);
@@ -899,7 +931,9 @@ function o2(e, t, { pts: n, addSeg: r, addCirc: i, bridges: a, H: o, deckY: s })
       (e.prism(n, 56, 61, K.ASHLAR, null, { metric: 4 }), e.cone(n, 61, 65, K.SLATE));
     }
     let t = e.ring(-474.5, 311, 5.2, 8, 0.03600000000000003);
-    (e.prism(t, 16, 30, K.ARCH, K.TRIM, { bay: 4, floor: 99 }), e.dome(e.scale(t, 1.08), 30, 8, K.COPPER), e.cone(e.ring(-474.5, 311, 0.7, 6), 37.5, 43, K.COPPER));
+    (e.prism(t, 16, 30, K.ARCH, K.TRIM, { bay: 4, floor: 99 }),
+      e.dome(e.scale(t, 1.08), 30, 8, K.COPPER),
+      e.cone(e.ring(-474.5, 311, 0.7, 6), 37.5, 43, K.COPPER));
   }
   e.y = c.state;
   {
@@ -936,7 +970,9 @@ function o2(e, t, { pts: n, addSeg: r, addCirc: i, bridges: a, H: o, deckY: s })
       let n = a(-13.8 + (t * 27.6) / 11, 2.4);
       (e.prism(e.ring(...n, 0.42, 10), 6.9, 14.4, K.WHITE, null, { metric: 4 }), e.prism(e.ring(...n, 0.58, 8), 14, 14.5, K.WHITE, null, { metric: 4 }));
     }
-    (e.prism(o(15.3, -3, 3.3), 14.5, 16.4, K.WHITE, K.WHITE, { metric: 4 }), e.prism(o(15.8, -3, 3.8), 16.2, 16.7, K.WHITE, K.WHITE, { metric: 4 }), e.tint(`#ffffff`));
+    (e.prism(o(15.3, -3, 3.3), 14.5, 16.4, K.WHITE, K.WHITE, { metric: 4 }),
+      e.prism(o(15.8, -3, 3.8), 16.2, 16.7, K.WHITE, K.WHITE, { metric: 4 }),
+      e.tint(`#ffffff`));
     for (let e = 0; e < 4; e++) r(...s[e], ...s[(e + 1) % 4], 20);
   }
   e.y = c.parkst;
@@ -1130,7 +1166,7 @@ function d2(e, t, n, r, i = 0) {
     e.quaternion.setFromRotationMatrix(i4.makeBasis(n4, t4, r4)));
 }
 function f2(e, t, n, r, i = 99, a = 0) {
-  let o = { ax: e, az: t, bx: n, bz: r, h: i, kind: a };
+  let o = { ax: e, az: t, bx: n, bz: r, h: i, kind: a, tk: tkNow };
   for (let i = Math.floor((Math.min(e, n) - 1) / a4); i <= Math.floor((Math.max(e, n) + 1) / a4); i++)
     for (let e = Math.floor((Math.min(t, r) - 1) / a4); e <= Math.floor((Math.max(t, r) + 1) / a4); e++) {
       let t = i * 4096 + e,
@@ -1138,10 +1174,11 @@ function f2(e, t, n, r, i = 99, a = 0) {
       (n || o4.set(t, (n = { s: [], c: [] })), n.s.push(o));
     }
 }
+var tkNow = null; // block that owns the obstacles being registered
 function p2(e, t, n) {
   let r = Math.floor(e / a4) * 4096 + Math.floor(t / a4),
     i = o4.get(r);
-  (i || o4.set(r, (i = { s: [], c: [] })), i.c.push([e, t, n]));
+  (i || o4.set(r, (i = { s: [], c: [] })), i.c.push([e, t, n, tkNow]));
 }
 function m2(e, t, n = 0) {
   let r = null,
@@ -1287,28 +1324,56 @@ function b2(e, t = !0, n) {
   for (let t = 0; t < e.length; t += 9) i(e[t], e[t + 2], e[t + 3], e[t + 5], e[t + 6], e[t + 8]);
   return r;
 }
+function groundGeo(e, r) {
+  let t = new pc(),
+    n = e.length / 3,
+    i = new Float32Array(n * 2),
+    a = new Float32Array(n * 3);
+  for (let t = 0; t < n; t++) {
+    let n = e[t * 3],
+      o = e[t * 3 + 2];
+    ((i[t * 2] = n / r), (i[t * 2 + 1] = o / r));
+    let s = (q(n - 3, o) - q(n + 3, o)) / 6,
+      c = (q(n, o - 3) - q(n, o + 3)) / 6,
+      l = Math.hypot(s, 1, c);
+    ((a[t * 3] = s / l), (a[t * 3 + 1] = 1 / l), (a[t * 3 + 2] = c / l));
+  }
+  return (t.setAttribute(`position`, new H(e, 3)), t.setAttribute(`uv`, new ws(i, 2)), t.setAttribute(`normal`, new ws(a, 3)), t);
+}
+// drapes flat triangles over the terrain; y = fixed level, null = no subdivision, drop = sink to street level
+function drape(t, y, drop) {
+  if (y !== `raw`) t = b2(t, y === void 0, typeof y == `number` ? y : void 0);
+  if (drop) {
+    t = t.slice();
+    for (let e = 1; e < t.length; e += 3) t[e] -= T2;
+  }
+  return t;
+}
+var slots = {};
+function lay(e, name, t, mat, ...rest) {
+  let m = x2(e, t, mat, ...rest);
+  if (m) {
+    slots[name] ??= { mat: m.material, order: m.renderOrder, uv: rest[0] ?? 4, y: rest[2], drop: rest[3] };
+    for (let g of m.tiles) reach(g, 1500);
+  }
+  return m;
+}
+// hides scenery that is too far away to matter; checked when the rider has moved a little
+var reachList = [];
+function reach(m, max) {
+  m.geometry.boundingSphere || (m.isInstancedMesh ? m.computeBoundingSphere() : m.geometry.computeBoundingSphere());
+  let s = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere;
+  let it = { m, x: s.center.x, z: s.center.z, r: s.radius, max };
+  reachList.push(it);
+  return it;
+}
 function x2(e, t, n, r = 4, i = 0.5, a, o) {
   if (!t.length) return;
   if ((a !== `raw` && (t = b2(t, a === void 0, typeof a == `number` ? a : void 0)), o)) {
     t = t.slice();
     for (let e = 1; e < t.length; e += 3) t[e] -= T2;
   }
-  let s = (e) => {
-      let t = new pc(),
-        n = e.length / 3,
-        i = new Float32Array(n * 2),
-        a = new Float32Array(n * 3);
-      for (let t = 0; t < n; t++) {
-        let n = e[t * 3],
-          o = e[t * 3 + 2];
-        ((i[t * 2] = n / r), (i[t * 2 + 1] = o / r));
-        let s = (q(n - 3, o) - q(n + 3, o)) / 6,
-          c = (q(n, o - 3) - q(n, o + 3)) / 6,
-          l = Math.hypot(s, 1, c);
-        ((a[t * 3] = s / l), (a[t * 3 + 1] = 1 / l), (a[t * 3 + 2] = c / l));
-      }
-      return (t.setAttribute(`position`, new H(e, 3)), t.setAttribute(`uv`, new ws(i, 2)), t.setAttribute(`normal`, new ws(a, 3)), t);
-    },
+  let s = (e) => groundGeo(e, r),
     c = new Map();
   for (let e = 0; e < t.length; e += 9) {
     let n = Math.floor((t[e] + t[e + 3] + t[e + 6]) / 3 / 340) + `,` + Math.floor((t[e + 2] + t[e + 5] + t[e + 8]) / 3 / 340),
@@ -1356,105 +1421,209 @@ diffuseColor.rgb*=(.8+.24*nN(vW*.06)+.18*nN(vW*.37))*uTint;if(uLeaf<.5&&diffuseC
   });
   return (t3--, (f[0].tiles = f), f[0]);
 }
-function S2(e, t) {
-  ((r3 = i3 = t),
-    (function () {
-      let e = document.createElement(`canvas`);
-      ((e.width = b4), (e.height = x4));
-      let t = e.getContext(`2d`, { willReadFrequently: !0 }),
-        n = C4.getContext(`2d`),
-        r = (e, t, n, r) => {
-          ((e.strokeStyle = r),
-            (e.lineWidth = n),
-            (e.lineCap = e.lineJoin = `round`),
-            e.beginPath(),
-            t.forEach((t, n) => e[n ? `lineTo` : `moveTo`](t[0], t[1])),
-            e.stroke());
-        },
-        i = (e, t, n, r) => {
-          ((e.fillStyle = r), e.beginPath());
-          for (let r of [t, ...n.map(C2)]) (r.forEach((t, n) => e[n ? `lineTo` : `moveTo`](t[0], t[1])), e.closePath());
-          e.fill(`evenodd`);
-        };
-      for (let [e, a] of [
-        [t, [`#000`, `#280000`, `#500000`, `#780000`, `#a00000`, `#c80000`]],
-        [n, [`#e6dfd0`, `#b9cf98`, `#8fbcd4`, `#f3eee2`, `#fffdf6`, `#cbbfae`]],
-      ]) {
-        ((e.fillStyle = a[0]), e.fillRect(0, 0, b4, x4), e.save(), e.translate(-y4.x0, -y4.z0));
-        for (let t of W.greens) i(e, C2(t.p), t.h, a[1]);
-        for (let t of W.waters) i(e, C2(t.p), t.h, a[2]);
-        for (let t of W.paths) r(e, C2(t.p), Math.max(t.w, 2.4), a[3]);
-        for (let t of W.roads) t.k == 0 ? r(e, C2(t.p), t.w, e === n ? `#f1eadc` : a[4]) : r(e, C2(t.p), t.w, a[4]);
-        for (let t of W.buildings) i(e, C2(t.p), [], a[5]);
-        for (let t of W.lparts) t.m < 3 && i(e, C2(t.p), [], e === n ? `#c98d6a` : a[5]);
-        e.restore();
-      }
-      let a = t.getImageData(0, 0, b4, x4).data;
-      for (let e = 0; e < w4.length; e++) w4[e] = Math.round(a[e * 4] / 40);
-    })());
-  let n = Sy(7),
-    r = { lamps: [], parked: [], trees: [] },
-    i = (e, t) => {
-      let n = [-2600, -2200, -1850, -1550, -1350];
-      for (let r = e; r <= t; r += 8) n.push(r);
-      for (let e of [1300, 1500, 1800, 2200, 2600]) e > t + 20 && n.push(e);
-      return n;
-    },
-    a = i(-1200, 1168),
-    o = i(-968, 984);
+function rampsOf(L) {
+  let out = [];
   {
-    let t = [];
-    for (let e = 1; e < o.length; e++)
-      for (let n = 1; n < a.length; n++) {
-        let [r, i, s, c] = [a[n - 1], a[n], o[e - 1], o[e]],
-          l = [r, q(r, s), s],
-          u = [i, q(i, s), s],
-          d = [i, q(i, c), c],
-          f = [r, q(r, c), c];
-        t.push(...l, ...f, ...d, ...l, ...d, ...u);
+    let e = W.edges,
+      t = W.nodes;
+    for (let n of L) {
+      let r = e[n + 2];
+      if (!(r & 12) || r & 1024) continue;
+      let i = e[n] * 2,
+        a = e[n + 1] * 2,
+        o = Math.hypot(t[a] - t[i], t[a + 1] - t[i + 1]);
+      if (o < 0.05) continue;
+      let s = Math.ceil(o / 0.25),
+        c = m4(t[i], t[i + 1]) < 0;
+      for (let l = 1; l <= s; l++) {
+        let u = t[i] + ((t[a] - t[i]) * l) / s,
+          d = t[i + 1] + ((t[a + 1] - t[i + 1]) * l) / s,
+          f = m4(u, d),
+          p = f < 0;
+        if (p == c) continue;
+        c = p;
+        let m = m4(u + 0.3, d) - m4(u - 0.3, d),
+          h = m4(u, d + 0.3) - m4(u, d - 0.3),
+          g = Math.hypot(m, h);
+        if (g < 0.05 || ((m /= g), (h /= g), Math.abs(((t[a] - t[i]) / o) * m + ((t[a + 1] - t[i + 1]) / o) * h) < 0.35)) continue;
+        let _ = !(r & 4),
+          v = _ ? e[n + 3] / 20 + 0.5 : 1.5,
+          y = u - m * f,
+          b = d - h * f;
+        if (p4(y, b)?.r.some((e) => Math.hypot(e.x - y, e.z - b) < Math.max(1.6, e.hw * 0.8))) continue;
+        let x = { x: y, z: b, nx: m, nz: h, hw: v, drive: _ };
+        out.push(x);
+        for (let e = Math.floor((y - v - 2) / f4); e <= Math.floor((y + v + 2) / f4); e++)
+          for (let t = Math.floor((b - v - 2) / f4); t <= Math.floor((b + v + 2) / f4); t++) {
+            let n = l4.get(d4(e, t));
+            n && n.r.push(x);
+          }
       }
-    let n = x2(e, t, { map: Ey.paving() }, 3, 0.68, `raw`),
-      r = new Tc({ colorWrite: !1, side: 2 });
-    for (let t of n.tiles) {
-      let n = new gl(t.geometry, r);
-      ((n.position.y = -0.35), (n.renderOrder = -500), e.add(n));
     }
   }
+  return out;
+}
+// One painter for the surface raster (what is under the wheels), the street map and the far-away ground.
+var PAL = {
+    ras: [`#000`, `#280000`, `#500000`, `#780000`, `#a00000`, `#c80000`, `#a00000`, `#c80000`],
+    map: [`#e6dfd0`, `#b9cf98`, `#8fbcd4`, `#f3eee2`, `#fffdf6`, `#cbbfae`, `#f1eadc`, `#c98d6a`],
+    far: [`#9c9486`, `#69793f`, `#31515f`, `#a89d88`, `#56565b`, `#7f776c`, `#706e6c`, `#7f776c`],
+  },
+  spill = W.roads.length && {
+    roads: W.roads.filter((e) => outOfCore(e.p)),
+    paths: W.paths.filter((e) => outOfCore(e.p)),
+    greens: W.greens.filter((e) => outOfCore(e.p)),
+    waters: W.waters.concat(W.O.waters),
+    buildings: W.buildings.filter((e) => outOfCore(e.p)),
+    parts: [],
+  };
+function outOfCore(p) {
+  for (let i = 0; i < p.length; i += 2) if (p[i] < W.B.x0 || p[i] > W.B.x1 || p[i + 1] < W.B.z0 || p[i + 1] > W.B.z1) return !0;
+  return !1;
+}
+function paint(c, pal, sets, only = 9) {
+  let line = (p, w, col) => {
+      ((c.strokeStyle = col), (c.lineWidth = w), (c.lineCap = c.lineJoin = `round`), c.beginPath(), c.moveTo(p[0], p[1]));
+      for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+      c.stroke();
+    },
+    area = (p, h, col) => {
+      ((c.fillStyle = col), c.beginPath());
+      for (let r of [p, ...h]) {
+        c.moveTo(r[0], r[1]);
+        for (let i = 2; i < r.length; i += 2) c.lineTo(r[i], r[i + 1]);
+        c.closePath();
+      }
+      c.fill(`evenodd`);
+    };
+  for (let D of sets) for (let e of D.greens) area(e.p, e.h, pal[1]);
+  for (let D of sets) for (let e of D.waters || []) area(e.p, e.h, pal[2]);
+  for (let D of sets) for (let e of D.decks || []) line(e.p, e.w, pal[0]);
+  for (let D of sets) for (let e of D.paths) line(e.p, Math.max(e.w, 2.4), pal[3]);
+  for (let D of sets) for (let e of D.roads) line(e.p, e.w, e.k ? pal[4] : pal[6]);
+  for (let D of sets) for (let e of D.buildings) area(e.p, [], pal[5]);
+  for (let D of sets) for (let e of D.parts || []) e.m < 3 && area(e.p, [], pal[7]);
+}
+var MAP = { x0: W.O.B.x0, z0: W.O.B.z0, w: W.O.B.x1 - W.O.B.x0, h: W.O.B.z1 - W.O.B.z0, s: 0.6 },
+  farGround;
+function paintMaps() {
+  let core = { ...W, parts: W.lparts },
+    all = [core, { ...spill, roads: [], paths: [], greens: [], waters: W.O.waters, buildings: [] }, ...W.tiles.values()],
+    e = document.createElement(`canvas`);
+  ((e.width = b4), (e.height = x4));
+  let t = e.getContext(`2d`, { willReadFrequently: !0 });
+  ((t.fillStyle = PAL.ras[0]), t.fillRect(0, 0, b4, x4), t.translate(-y4.x0, -y4.z0), paint(t, PAL.ras, [core]));
+  let a = t.getImageData(0, 0, b4, x4).data;
+  for (let e = 0; e < w4.length; e++) w4[e] = Math.round(a[e * 4] / 40);
+  farGround = document.createElement(`canvas`);
+  for (let [cv, pal, s] of [
+    [C4, PAL.map, MAP.s],
+    [farGround, PAL.far, 0.4],
+  ]) {
+    ((cv.width = Math.round(MAP.w * s)), (cv.height = Math.round(MAP.h * s)));
+    let c = cv.getContext(`2d`);
+    ((c.fillStyle = pal[0]), c.fillRect(0, 0, cv.width, cv.height), c.scale(s, s), c.translate(-MAP.x0, -MAP.z0), paint(c, pal, all));
+  }
+}
+// surface raster of an outer block, painted the first time something asks about it
+var rasters = new Map(),
+  rcv;
+function rasterAt(x, z) {
+  let i = Math.floor(x / W.TS),
+    j = Math.floor(z / W.TS),
+    k = i * 4096 + j,
+    m = rasters.get(k);
+  if (m) return m;
+  let N = W.TS;
+  rcv ||= Object.assign(document.createElement(`canvas`), { width: N, height: N }).getContext(`2d`, { willReadFrequently: !0 });
+  let c = rcv;
+  (c.setTransform(1, 0, 0, 1, 0, 0), (c.fillStyle = PAL.ras[0]), c.fillRect(0, 0, N, N), c.translate(-i * N, -j * N));
+  let sets = [spill];
+  for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) W.tiles.has(i + a + `,` + (j + b)) && sets.push(W.tiles.get(i + a + `,` + (j + b)));
+  paint(c, PAL.ras, sets);
+  let d = c.getImageData(0, 0, N, N).data;
+  m = new Uint8Array(N * N);
+  for (let e = 0; e < m.length; e++) m[e] = Math.round(d[e * 4] / 40);
+  rasters.set(k, m);
+  return m;
+}
+var jcache;
+function junctions() {
+  if (jcache) return jcache;
+  let f = new Uint8Array(W.nodes.length / 2);
+  for (let e = 0; e < W.edges.length; e += 4) W.edges[e + 2] & 3 && (f[W.edges[e]]++, f[W.edges[e + 1]]++);
+  let p = [];
+  for (let e = 0; e < f.length; e++) f[e] > 2 && p.push([W.nodes[e * 2], W.nodes[e * 2 + 1]]);
+  let m = new Map();
+  p.forEach((e) => {
+    let t = ((e[0] / 30) | 0) + `,` + ((e[1] / 30) | 0);
+    (m.has(t) || m.set(t, []), m.get(t).push(e));
+  });
+  let h = (e, t, n) => {
+    let r = (e / 30) | 0,
+      i = (t / 30) | 0;
+    for (let a = r - 1; a <= r + 1; a++)
+      for (let r = i - 1; r <= i + 1; r++) for (let i of m.get(a + `,` + r) || []) if (Math.hypot(i[0] - e, i[1] - t) < n) return !0;
+    return !1;
+  };
+  return (jcache = { p, near: h });
+}
+// every flat street layer, for the core (D = W) or for one outer block; yields so blocks can be built across frames
+function* ground(e, D, put, r, n, t) {
   let s = [];
-  for (let e of W.roads) e.k == 1 && e.p.some((t, n) => n % 2 == 0 && a3(t, e.p[n + 1])) && v2(s, C2(e.p), e.w + 7);
-  (x2(e, s, { map: Ey.brick() }, 1.6, 0.62), (s = []));
-  for (let e of W.greens) (e.k && e.k != 3) || y2(s, C2(e.p), e.h);
-  ((r.grass = x2(e, s, { map: Ey.grass(), tint: t.grass }, 5, 1)), (s = []));
-  for (let e of W.greens) e.k == 1 && y2(s, C2(e.p), e.h);
-  (x2(e, s, { color: 9071434 }), (s = []));
-  for (let e of W.waters) {
+  yield;
+  for (let e of D.roads) e.k == 1 && e.p.some((t, n) => n % 2 == 0 && a3(t, e.p[n + 1])) && v2(s, C2(e.p), e.w + 7);
+  (put(`brick`, s, { map: Ey.brick() }, 1.6, 0.62), (s = []));
+  yield;
+  for (let e of D.greens) (e.k && e.k != 3) || y2(s, C2(e.p), e.h);
+  (put(`grass`, s, { map: Ey.grass(), tint: t?.grass }, 5, 1), (s = []));
+  yield;
+  for (let e of D.greens) e.k == 1 && y2(s, C2(e.p), e.h);
+  (put(`pitch`, s, { color: 9071434 }), (s = []));
+  yield;
+  for (let e of D.waters) {
     let t = C2(e.p);
     v2(s, [...t, t[0]], 1);
   }
-  x2(e, s, { color: 0x9b948a });
-  let c = Ey.wave(),
+  put(`rim`, s, { color: 0x9b948a });
+  let c = D === W && Ey.wave(),
     l = () => ({ color: 2902604, roughness: 0.12, metalness: 0.25, normalMap: c, normalScale: new z(0.16, 0.16), envMapIntensity: 1.3 });
-  ((r.wave = c), (r.ponds = []));
-  for (let t of W.waters)
+  D === W && ((r.wave = c), (r.ponds = []));
+  yield;
+  for (let t of D.waters)
     if (t.a > 200) {
       ((s = []), y2(s, C2(t.p), t.h));
-      let n = x2(e, s, l(), 6, 0, t.y);
+      let n = put(`pond`, s, l(), 6, 0, t.y);
       t.a < 2e4 && r.ponds.push(n);
     }
+  if (D === W) {
+    s = [];
+    for (let t of W.O.waters) t.y || y2(s, C2(t.p), t.h);
+    let m = put(`sea`, s, l(), 6, 0, 0);
+    for (let e of reachList.filter((e) => m.tiles.includes(e.m))) e.max = 4000;
+    slots.water = { ...slots.pond, y: void 0 };
+    slots.deck = { mat: slots.base.mat, order: t3--, uv: 3 };
+  }
   s = [];
-  for (let e of W.paths) v2(s, C2(e.p), e.w);
-  (x2(e, s, { map: Ey.path() }, 4, 0.66), (s = []));
-  for (let e of W.roads) e.k && v2(s, C2(e.p), e.w + 0.44);
-  (x2(e, s, { color: 0xb9b5ac }, 4, 0.7), (s = []));
-  for (let e of W.roads) e.k != 1 && e.k != 2 && v2(s, C2(e.p), e.w);
-  x2(e, s, { map: Ey.asphalt() }, 6, 0.2);
+  yield;
+  for (let e of D.paths) v2(s, C2(e.p), e.w);
+  (put(`path`, s, { map: Ey.path() }, 4, 0.66), (s = []));
+  yield;
+  for (let e of D.roads) e.k && v2(s, C2(e.p), e.w + 0.44);
+  (put(`gutter`, s, { color: 0xb9b5ac }, 4, 0.7), (s = []));
+  yield;
+  for (let e of D.roads) e.k != 1 && e.k != 2 && v2(s, C2(e.p), e.w);
+  put(`service`, s, { map: Ey.asphalt() }, 6, 0.2);
   let u = [void 0, !0],
     d = [];
-  for (let e of W.roads) (e.k == 1 || e.k == 2) && v2(d, C2(e.p), e.w, 0, 24);
+  yield;
+  for (let e of D.roads) (e.k == 1 || e.k == 2) && v2(d, C2(e.p), e.w, 0, 24);
   s = [];
-  for (let e of W.roads) (e.k == 1 || e.k == 2) && v2(s, C2(e.p), e.w + 1.2);
-  (x2(e, s, { color: 4868682 }, 6, 0.2, ...u), x2(e, d, { map: Ey.asphalt() }, 6, 0.2, ...u), (s = []));
-  for (let e of W.roads)
+  yield;
+  for (let e of D.roads) (e.k == 1 || e.k == 2) && v2(s, C2(e.p), e.w + 1.2);
+  (put(`shoulder`, s, { color: 4868682 }, 6, 0.2, ...u), put(`asphalt`, d, { map: Ey.asphalt() }, 6, 0.2, ...u), (s = []));
+  yield;
+  for (let e of D.roads)
     for (let [t, n] of [
       [e.cl, -1],
       [e.cr, 1],
@@ -1470,8 +1639,9 @@ function S2(e, t) {
           });
         v2(s, i, 1.5);
       }
-  (x2(e, s, { color: 4164188 }, 4, 0.12, ...u), (s = []));
-  for (let e of W.roads)
+  (put(`bike`, s, { color: 4164188 }, 4, 0.12, ...u), (s = []));
+  yield;
+  for (let e of D.roads)
     if (e.k == 1)
       for (let t = 2, r = n() * 40; t < e.p.length; t += 2) {
         let [i, a, o, c] = [e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]],
@@ -1487,12 +1657,13 @@ function S2(e, t) {
         }
         r -= l;
       }
-  (x2(e, s, { color: 3487546, roughness: 0.6, metalness: 0.4 }, 4, 0.05, ...u), (s = []));
-  for (let e of W.trail) v2(s, C2(e), 0.55);
-  (x2(e, s, { color: 0x9c3a2a }, 4, 0.15), x2(e, s, { color: 0x9c3a2a }, 4, 0.15, ...u));
+  (put(`manhole`, s, { color: 3487546, roughness: 0.6, metalness: 0.4 }, 4, 0.05, ...u), (s = []));
+  yield;
+  for (let e of D.trail) v2(s, C2(e), 0.55);
+  (put(`trail`, s, { color: 0x9c3a2a }, 4, 0.15), put(`trail2`, s, { color: 0x9c3a2a }, 4, 0.15, ...u));
   {
     let t = [-502, 357],
-      n = W.roads.filter((e) => W.names[e.n] == `Boylston Street`),
+      n = D.roads.filter((e) => W.names[e.n] == `Boylston Street`),
       i = null;
     for (let e of n) {
       let n = C2(e.p);
@@ -1521,27 +1692,15 @@ function S2(e, t) {
             o.push(s + (t * e * r) / 2 - (n * i * a) / 2, 0, c + (n * e * r) / 2 + (t * i * a) / 2);
           return o;
         };
-      (x2(e, a(0, 3.2, i.w), { color: 2777e3 }, 4, 0.1, ...u), x2(e, [...a(-1.9, 0.6, i.w), ...a(1.9, 0.6, i.w)], { color: 0xe9b92f }, 4, 0.1, ...u));
+      (put(`finish`, a(0, 3.2, i.w), { color: 2777e3 }, 4, 0.1, ...u),
+        put(`finish2`, [...a(-1.9, 0.6, i.w), ...a(1.9, 0.6, i.w)], { color: 0xe9b92f }, 4, 0.1, ...u));
     }
   }
-  let f = new Uint8Array(W.nodes.length / 2);
-  for (let e = 0; e < W.edges.length; e += 4) W.edges[e + 2] & 3 && (f[W.edges[e]]++, f[W.edges[e + 1]]++);
-  let p = [];
-  for (let e = 0; e < f.length; e++) f[e] > 2 && p.push([W.nodes[e * 2], W.nodes[e * 2 + 1]]);
-  r.junctions = p;
-  let m = new Map();
-  p.forEach((e) => {
-    let t = ((e[0] / 30) | 0) + `,` + ((e[1] / 30) | 0);
-    (m.has(t) || m.set(t, []), m.get(t).push(e));
-  });
-  let h = (e, t, n) => {
-      let r = (e / 30) | 0,
-        i = (t / 30) | 0;
-      for (let a = r - 1; a <= r + 1; a++) for (let r = i - 1; r <= i + 1; r++) for (let i of m.get(a + `,` + r) || []) if (Math.hypot(i[0] - e, i[1] - t) < n) return !0;
-      return !1;
-    },
-    g = new Set();
-  for (let e of W.crossings) {
+  let h = junctions().near;
+  r.junctions ??= junctions().p;
+  let g = new Set();
+  yield;
+  for (let e of D.crossings) {
     let t = C2(e);
     for (let e = 1; e < t.length; e++) {
       let n = Math.hypot(t[e][0] - t[e - 1][0], t[e][1] - t[e - 1][1]),
@@ -1563,9 +1722,29 @@ function S2(e, t) {
         c = (r * o) / 2,
         l = (r * a) / 2,
         u = (i * a) / 2;
-      e.push(t - l + s, 0, n - u + c, t + l + s, 0, n + u + c, t + l - s, 0, n + u - c, t - l + s, 0, n - u + c, t + l - s, 0, n + u - c, t - l - s, 0, n - u - c);
+      e.push(
+        t - l + s,
+        0,
+        n - u + c,
+        t + l + s,
+        0,
+        n + u + c,
+        t + l - s,
+        0,
+        n + u - c,
+        t - l + s,
+        0,
+        n - u + c,
+        t + l - s,
+        0,
+        n + u - c,
+        t - l - s,
+        0,
+        n - u - c,
+      );
     };
-  for (let e of W.roads) {
+  yield;
+  for (let e of D.roads) {
     if (e.k != 1 && e.k != 2) continue;
     let t = C2(e.p),
       i = 0;
@@ -1613,7 +1792,8 @@ function S2(e, t) {
       i += c;
     }
   }
-  for (let e of W.paths)
+  yield;
+  for (let e of D.paths)
     if (!e.s && !e.b) {
       let t = C2(e.p),
         n = 12;
@@ -1633,7 +1813,8 @@ function S2(e, t) {
         n += s;
       }
     }
-  for (let e of W.crossings) {
+  yield;
+  for (let e of D.crossings) {
     let t = C2(e);
     for (let e = 1; e < t.length; e++) {
       let n = t[e - 1],
@@ -1649,10 +1830,16 @@ function S2(e, t) {
       }
     }
   }
-  (x2(e, y, { color: 0xd9a532 }, 4, 0.15, null, !0),
-    x2(e, v, { color: 0xd8d6cf }, 4, 0.15, null, !0),
+  (put(`yellow`, y, { color: 0xd9a532 }, 4, 0.15, null, !0),
+    put(`white`, v, { color: 0xd8d6cf }, 4, 0.15, null, !0),
     (function (e, t) {
-      for (let n of x2(e, t, { colorWrite: !1, stencilRef: n3, stencilFuncMask: 127, stencilZPass: ti }, 6, 0).tiles) ((n.renderOrder = 120), (n.receiveShadow = !1));
+      {
+        let k = put(`mask`, t, { colorWrite: !1, stencilRef: n3, stencilFuncMask: 127, stencilZPass: ti }, 6, 0);
+        if (D === W) {
+          for (let n of k.tiles) ((n.renderOrder = 120), (n.receiveShadow = !1));
+          slots.mask.order = 120;
+        }
+      }
       let n = new Map(),
         r = (e, ...t) => {
           let r = n.get(e);
@@ -1662,13 +1849,14 @@ function S2(e, t) {
           let s = (e + n) / 2,
             c = (t + i) / 2;
           if (m4(s + a * 0.06, c + o * 0.06) < 0) return;
-          for (let e of p4(s, c)?.r || []) if (Math.abs((s - e.x) * e.nx + (c - e.z) * e.nz) < 0.7 && Math.abs((c - e.z) * e.nx - (s - e.x) * e.nz) < e.hw - 0.1) return;
+          for (let e of p4(s, c)?.r || [])
+            if (Math.abs((s - e.x) * e.nx + (c - e.z) * e.nz) < 0.7 && Math.abs((c - e.z) * e.nx - (s - e.x) * e.nz) < e.hw - 0.1) return;
           let l = q(e, t),
             u = q(n, i),
             d = 0.21000000000000002;
           r(Math.floor(s / 340) + `,` + Math.floor(c / 340), e, l - d, t, n, u - d, i, n, u, i, e, l - d, t, n, u, i, e, l, t);
         };
-      for (let [e, t, n, r, a] of u4) {
+      for (let [e, t, n, r, a] of D.segs) {
         let o = Math.hypot(n - e, r - t);
         if (o < 0.05) continue;
         let s = (n - e) / o,
@@ -1694,12 +1882,12 @@ function S2(e, t) {
             i(o + Math.cos(t) * a, s + Math.sin(t) * a, o + Math.cos(n) * a, s + Math.sin(n) * a, Math.cos(r), Math.sin(r));
           }
       }
-      let a = new hf({ color: 0xaaa69d, roughness: 0.9, side: 2, stencilWrite: !0, stencilRef: n3, stencilFunc: 514 });
+      let a = (slots.curb ??= new hf({ color: 0xaaa69d, roughness: 0.9, side: 2, stencilWrite: !0, stencilRef: n3, stencilFunc: 514 }));
       for (let t of n.values()) {
         let n = new pc();
         (n.setAttribute(`position`, new H(t, 3)), n.computeVertexNormals());
         let r = new gl(n, a);
-        ((r.renderOrder = 125), (r.receiveShadow = !0), e.add(r));
+        ((r.renderOrder = 125), (r.receiveShadow = !0), e.add(r), D === W && reach(r, 420));
       }
       let o = [],
         s = [],
@@ -1707,7 +1895,7 @@ function S2(e, t) {
           let n = new V(e);
           for (let e = 0; e < t; e++) s.push(n.r, n.g, n.b);
         };
-      for (let e of h4) {
+      for (let e of D.ramps) {
         let t = (t, n, r = 0) => {
             let i = e.x + e.nx * t - e.nz * n,
               a = e.z + e.nz * t + e.nx * n;
@@ -1724,20 +1912,79 @@ function S2(e, t) {
         let r = Math.ceil(e.hw);
         for (let t = 0; t < r; t++) n(-0.3, g4, -e.hw + (2 * e.hw * t) / r, -e.hw + (2 * e.hw * (t + 1)) / r, e.drive ? `#8d8a84` : `#b3aea4`, 0);
       }
+      if (!o.length) return;
       let l = new pc();
       (l.setAttribute(`position`, new H(o, 3)), l.setAttribute(`color`, new H(s, 3)), l.computeVertexNormals());
-      let u = new gl(l, new hf({ vertexColors: !0, roughness: 0.95, side: 2, depthWrite: !1, stencilWrite: !0, stencilRef: 0, stencilFunc: 514, stencilZPass: ni }));
-      ((u.renderOrder = 110), (u.receiveShadow = !0), (u.frustumCulled = !1), e.add(u));
+      let u = new gl(
+        l,
+        (slots.ramp ??= new hf({
+          vertexColors: !0,
+          roughness: 0.95,
+          side: 2,
+          depthWrite: !1,
+          stencilWrite: !0,
+          stencilRef: 0,
+          stencilFunc: 514,
+          stencilZPass: ni,
+        })),
+      );
+      ((u.renderOrder = 110), (u.receiveShadow = !0), e.add(u));
     })(e, d, n));
-  let x = new n2(),
-    S = [`#ffffff`, `#f3dccf`, `#e9cdbf`, `#ffe9d8`, `#dcc6bc`],
+}
+function pal() {
+  let S = [`#ffffff`, `#f3dccf`, `#e9cdbf`, `#ffe9d8`, `#dcc6bc`],
     C = [`#ffffff`, `#f4dcd2`, `#ffd9c4`, `#e2c0b2`, `#fff0e4`],
     w = [K.BROWN, K.BRICK, K.LIME, K.GRID, K.GLASS],
     T = [K.GBROWN, K.GBRICK, K.GLIME, K.LOBBY, K.LOBBY];
-  for (let e of W.buildings) {
+  return [S, C, w, T];
+}
+// the same building with plain walls: what you see of it from a few blocks away
+function raiseFar(x, e) {
+  let [S, C, w] = (raise.pal ??= pal()),
+    p = e.p,
+    n = p.length / 2;
+  (x.tint(
+    e.s == 0
+      ? S[e.k % 5]
+      : e.s == 1
+        ? C[e.k % 5]
+        : e.s == 4
+          ? [`#ffffff`, `#cfe3ea`, `#d9d2c2`][e.k % 3]
+          : [`#ffffff`, `#f6ecdc`, `#e6e2dc`, `#efe0cf`][e.k % 4],
+  ),
+    (x.seed = e.k),
+    (x.y = e.y));
+  let o = { bay: e.r ? 2.9 : e.s > 2 ? 2.6 : 3.2, floor: e.r ? 3.6 : e.h > 42 ? 3.7 : 3.9 };
+  for (let t = 0; t < n; t++) {
+    let k = e.e[t],
+      r = (t + 1) % n;
+    if (k != -1)
+      x.wall(
+        p[t * 2],
+        p[t * 2 + 1],
+        p[r * 2],
+        p[r * 2 + 1],
+        k < -1 ? Math.max(0, -k - 1.6) : -1.5,
+        e.h,
+        k < -1 && e.r ? (e.s < 2 ? K.BLANK : K.TRIM) : w[e.s],
+        k < -1 && e.r ? { metric: 4.5 } : o,
+      );
+  }
+  (x.tint(`#ffffff`), x.flat(C2(p), e.h, K.ROOF, (e.o || []).map(C2)));
+}
+function raise(x, e) {
+  let [S, C, w, T] = (raise.pal ??= pal());
+  {
     let t = C2(e.p),
       n = t.length,
-      r = e.s == 0 ? S[e.k % 5] : e.s == 1 ? C[e.k % 5] : e.s == 4 ? [`#ffffff`, `#cfe3ea`, `#d9d2c2`][e.k % 3] : [`#ffffff`, `#f6ecdc`, `#e6e2dc`, `#efe0cf`][e.k % 4];
+      r =
+        e.s == 0
+          ? S[e.k % 5]
+          : e.s == 1
+            ? C[e.k % 5]
+            : e.s == 4
+              ? [`#ffffff`, `#cfe3ea`, `#d9d2c2`][e.k % 3]
+              : [`#ffffff`, `#f6ecdc`, `#e6e2dc`, `#efe0cf`][e.k % 4];
     (x.tint(r), (x.seed = e.k));
     let i = e.r ? 3.6 : e.h > 42 ? 3.7 : 3.9,
       a = e.r ? 2.9 : e.s > 2 ? 2.6 : 3.2,
@@ -1899,29 +2146,51 @@ function S2(e, t) {
       } else e.h > 14 && (x.tint(`#b5b1aa`), x.box(d, e.h, f, 5, 2.8, 4, K.TRIM, 0.35));
     }
   }
-  ((x.y = 0), o2(x, W, { pts: C2, addSeg: f2, addCirc: p2, bridges: c4, pip: w2, H: q, deckY: _4 }), (x.y = 0), x.tint(`#ffffff`));
-  let E = Sy(21),
-    D = W.waters.map((e) => C2(e.p));
-  for (let e = 0; e < 900; e++) {
-    let t = E() * 6.283,
-      n = 1050 + E() * 1100,
-      r = Math.cos(t) * n * 1.1,
-      i = Math.sin(t) * n;
-    if ((r > y4.x0 - 30 && r < y4.x1 + 30 && i > y4.z0 - 30 && i < y4.z1 + 30) || D.some((e) => w2(r, i, e))) continue;
-    x.seed = e;
-    let a = r > 950 && i < 200,
-      o = a ? 30 + E() * E() * 170 : 9 + E() * 13,
-      s = (E() * 5) | 0;
-    x.tint(C[s]);
-    let c = 16 + E() * 26,
-      l = [
-        [-c / 2, -c / 2],
-        [c / 2, -c / 2],
-        [c / 2, c / 2],
-        [-c / 2, c / 2],
-      ].map(([e, t]) => [r + e * 0.92 - t * 0.39, i + e * 0.39 + t * 0.92]);
-    ((x.y = q(r, i)), x.prism(l, -3, o, a ? (s < 2 ? K.GLASS : K.GRID) : s < 3 ? K.BRICK : K.LIME, K.ROOF));
+}
+function inCore(x, z, m = 0) {
+  return x > y4.x0 - m && x < y4.x1 + m && z > y4.z0 - m && z < y4.z1 + m;
+}
+function S2(e, t) {
+  r3 = i3 = t;
+  paintMaps();
+
+  W.segs = u4.filter((e) => e.core);
+  W.ramps = h4;
+  let n = Sy(7),
+    r = { lamps: [], parked: [], trees: [] },
+    i = (e, t) => {
+      let n = [];
+      for (let r = e; r <= t; r += 8) n.push(r);
+      return n;
+    },
+    a = i(-984, 928),
+    o = i(-744, 752);
+  {
+    let t = [];
+    for (let e = 1; e < o.length; e++)
+      for (let n = 1; n < a.length; n++) {
+        let [r, i, s, c] = [a[n - 1], a[n], o[e - 1], o[e]],
+          l = [r, q(r, s), s],
+          u = [i, q(i, s), s],
+          d = [i, q(i, c), c],
+          f = [r, q(r, c), c];
+        t.push(...l, ...f, ...d, ...l, ...d, ...u);
+      }
+    let n = lay(e, `base`, t, { map: Ey.paving() }, 3, 0.68, `raw`),
+      r = new Tc({ colorWrite: !1, side: 2 });
+    for (let t of n.tiles) {
+      let n = new gl(t.geometry, r);
+      ((n.position.y = -0.35), (n.renderOrder = -500), e.add(n), reach(n, 1500));
+    }
+    slots.depth = r;
+    {
+    }
   }
+  for (let _ of ground(e, W, (...a) => lay(e, ...a), r, n, t));
+  let x = new n2();
+  for (let e of W.buildings) raise(x, e);
+  let xl = new n2();
+  ((x.y = 0), o2(xl, W, { pts: C2, addSeg: f2, addCirc: p2, bridges: c4, pip: w2, H: q, deckY: _4 }), (x.y = 0), x.tint(`#ffffff`));
   x.y = 0;
   let O = (function (e, t) {
     let n = new hf({ vertexColors: !0, roughness: 0.92, metalness: 0 });
@@ -2000,8 +2269,10 @@ uniform sampler2DArray uTex;uniform float uNight,uSnow;varying float vUp;varying
     })(),
     t,
   );
-  r.mat = O;
-  for (let t of x.meshes(O)) e.add(t);
+  r.mat = blocks.mat = O;
+  blocks.far(e, t);
+  for (let t of x.meshes(O)) (e.add(t), blocks.core(t));
+  for (let t of xl.meshes(O)) e.add(t);
   for (let e of W.waters)
     if (e.a > 200)
       for (let t of [C2(e.p), ...e.h.map(C2)])
@@ -2010,7 +2281,7 @@ uniform sampler2DArray uTex;uniform float uNight,uSnow;varying float vUp;varying
             r = t[(e + 1) % t.length],
             i = Math.hypot(r[0] - n[0], r[1] - n[1]),
             a = Math.max(1, Math.ceil(i / 2));
-          if (!(Math.abs(n[0]) > 1300 || Math.abs(n[1]) > 1300))
+          if (inCore(n[0], n[1], 4))
             for (let e = 0; e < a; e++) {
               let t = n[0] + ((r[0] - n[0]) * e) / a,
                 i = n[1] + ((r[1] - n[1]) * e) / a,
@@ -2134,12 +2405,13 @@ var C2,
       (u4 = []),
       (d4 = (e, t) => e * 4096 + t),
       (f4 = 16));
-    for (let e of W.roads)
+    let coreR = new Set(W.roads);
+    for (let e of W.allRoads)
       if (e.k == 1 || e.k == 2)
         for (let t = 2; t < e.p.length; t += 2) {
           let n = [e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1], e.w / 2],
             r = e.w / 2 + 2;
-          u4.push(n);
+          ((n.core = coreR.has(e)), u4.push(n));
           for (let e = Math.floor((Math.min(n[0], n[2]) - r) / f4); e <= Math.floor((Math.max(n[0], n[2]) + r) / f4); e++)
             for (let t = Math.floor((Math.min(n[1], n[3]) - r) / f4); t <= Math.floor((Math.max(n[1], n[3]) + r) / f4); t++) {
               let r = d4(e, t),
@@ -2161,44 +2433,7 @@ var C2,
       }),
       (h4 = []),
       (g4 = 1.35));
-    {
-      let e = W.edges,
-        t = W.nodes;
-      for (let n = 0; n < e.length; n += 4) {
-        let r = e[n + 2];
-        if (!(r & 12) || r & 1024) continue;
-        let i = e[n] * 2,
-          a = e[n + 1] * 2,
-          o = Math.hypot(t[a] - t[i], t[a + 1] - t[i + 1]);
-        if (o < 0.05) continue;
-        let s = Math.ceil(o / 0.25),
-          c = m4(t[i], t[i + 1]) < 0;
-        for (let l = 1; l <= s; l++) {
-          let u = t[i] + ((t[a] - t[i]) * l) / s,
-            d = t[i + 1] + ((t[a + 1] - t[i + 1]) * l) / s,
-            f = m4(u, d),
-            p = f < 0;
-          if (p == c) continue;
-          c = p;
-          let m = m4(u + 0.3, d) - m4(u - 0.3, d),
-            h = m4(u, d + 0.3) - m4(u, d - 0.3),
-            g = Math.hypot(m, h);
-          if (g < 0.05 || ((m /= g), (h /= g), Math.abs(((t[a] - t[i]) / o) * m + ((t[a + 1] - t[i + 1]) / o) * h) < 0.35)) continue;
-          let _ = !(r & 4),
-            v = _ ? e[n + 3] / 20 + 0.5 : 1.5,
-            y = u - m * f,
-            b = d - h * f;
-          if (h4.some((e) => Math.abs(e.x - y) < 8 && Math.hypot(e.x - y, e.z - b) < Math.max(1.6, e.hw * 0.8))) continue;
-          let x = { x: y, z: b, nx: m, nz: h, hw: v, drive: _ };
-          h4.push(x);
-          for (let e = Math.floor((y - v - 2) / f4); e <= Math.floor((y + v + 2) / f4); e++)
-            for (let t = Math.floor((b - v - 2) / f4); t <= Math.floor((b + v + 2) / f4); t++) {
-              let n = l4.get(d4(e, t));
-              n && n.r.push(x);
-            }
-        }
-      }
-    }
+    h4 = rampsOf(Array.from({ length: W.eCore / 4 }, (e, t) => t * 4));
     for (let e of W.paths)
       if (e.b) {
         let t = C2(e.p),
@@ -2220,16 +2455,19 @@ var C2,
       (y4 = W.B),
       (b4 = Math.ceil(y4.x1 - y4.x0)),
       (x4 = Math.ceil(y4.z1 - y4.z0)),
-      (S4 = [b4, x4]),
+      (S4 = [MAP.w, MAP.h]),
       (C4 = document.createElement(`canvas`)),
-      (C4.width = b4),
-      (C4.height = x4),
       (w4 = new Uint8Array(b4 * x4)),
       (T4 = { PAVE: 0, GRASS: 1, WATER: 2, PATH: 3, ROAD: 4, BLDG: 5 }),
       (E4 = (e, t) => {
         let n = (e - y4.x0) | 0,
           r = (t - y4.z0) | 0;
-        return n < 0 || r < 0 || n >= b4 || r >= x4 ? 0 : w4[r * b4 + n];
+        if (e >= y4.x0 && t >= y4.z0 && n < b4 && r < x4) return w4[r * b4 + n];
+        if (e < MAP.x0 || t < MAP.z0 || e >= MAP.x0 + MAP.w || t >= MAP.z0 + MAP.h) return 0;
+        let N = W.TS,
+          i = Math.floor(e) % N,
+          a = Math.floor(t) % N;
+        return rasterAt(e, t)[(a < 0 ? a + N : a) * N + (i < 0 ? i + N : i)];
       }),
       (e3 = (e, t, n, r) => {
         let i = (e - n) ** 2 + (t - r) ** 2;
@@ -2242,7 +2480,7 @@ var C2,
       }),
       (t3 = 200),
       (n3 = 128),
-      (a3 = (e, t) => e < 130 && e > -985 && t < 270));
+      (a3 = (e, t) => (e < 130 && e > -985 && t < 270) || (t > 700 && e > -900 && e < 1000) || (e > 900 && t < -860)));
   });
 function s3(e, t = !1) {
   let n = e[0].index !== null,
@@ -2291,7 +2529,9 @@ function s3(e, t = !1) {
     if (s !== d.morphTargetsRelative)
       return (
         console.error(
-          `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` + u + `. .morphTargetsRelative must be consistent throughout all geometries.`,
+          `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` +
+            u +
+            `. .morphTargetsRelative must be consistent throughout all geometries.`,
         ),
         null
       );
@@ -2299,7 +2539,9 @@ function s3(e, t = !1) {
       if (!i.has(t))
         return (
           console.error(
-            `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` + u + `.  .morphAttributes must be consistent throughout all geometries.`,
+            `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` +
+              u +
+              `.  .morphAttributes must be consistent throughout all geometries.`,
           ),
           null
         );
@@ -2319,7 +2561,9 @@ function s3(e, t = !1) {
     if (p !== i.size)
       return (
         console.error(
-          `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` + u + `. Make sure all geometries have the same number of morph attributes.`,
+          `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` +
+            u +
+            `. Make sure all geometries have the same number of morph attributes.`,
         ),
         null
       );
@@ -2330,7 +2574,9 @@ function s3(e, t = !1) {
       else
         return (
           console.error(
-            `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` + u + `. The geometry must have either an index or a position attribute`,
+            `THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ` +
+              u +
+              `. The geometry must have either an index or a position attribute`,
           ),
           null
         );
@@ -2377,16 +2623,27 @@ function c3(e) {
     let s = e[o];
     if ((t === void 0 && (t = s.array.constructor), t !== s.array.constructor))
       return (
-        console.error(`THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.array must be of consistent array types across matching attributes.`),
+        console.error(
+          `THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.array must be of consistent array types across matching attributes.`,
+        ),
         null
       );
     if ((n === void 0 && (n = s.itemSize), n !== s.itemSize))
-      return (console.error(`THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.itemSize must be consistent across matching attributes.`), null);
+      return (
+        console.error(`THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.itemSize must be consistent across matching attributes.`),
+        null
+      );
     if ((r === void 0 && (r = s.normalized), r !== s.normalized))
-      return (console.error(`THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.normalized must be consistent across matching attributes.`), null);
+      return (
+        console.error(`THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.normalized must be consistent across matching attributes.`),
+        null
+      );
     let c = s.isInterleavedBufferAttribute ? ht : s.gpuType;
     if ((i === -1 && (i = c), i !== c))
-      return (console.error(`THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.gpuType must be consistent across matching attributes.`), null);
+      return (
+        console.error(`THREE.BufferGeometryUtils: .mergeAttributes() failed. BufferAttribute.gpuType must be consistent across matching attributes.`),
+        null
+      );
     a += s.count * n;
   }
   let o = new t(a),
@@ -2438,7 +2695,8 @@ var u3 = oa,
   d3 = B,
   f3 = pi;
 function J(e, t, n = [0, 0, 0], r = [0, 0, 0], i = [1, 1, 1]) {
-  ((e = e.index ? e.toNonIndexed() : e.clone()).deleteAttribute(`uv`), e.applyMatrix4(new u3().compose(new d3(...n), new f3().setFromEuler(new ga(...r)), new d3(...i))));
+  ((e = e.index ? e.toNonIndexed() : e.clone()).deleteAttribute(`uv`),
+    e.applyMatrix4(new u3().compose(new d3(...n), new f3().setFromEuler(new ga(...r)), new d3(...i))));
   let a = new V(t),
     o = e.attributes.position.count,
     s = new Float32Array(o * 3);
@@ -2452,7 +2710,9 @@ function Y(e, t, n, r, i = n, a = 8) {
     c = o.distanceTo(s),
     l = new ad(i, n, c, a);
   return (
-    l.applyMatrix4(new u3().compose(o.clone().add(s).multiplyScalar(0.5), new f3().setFromUnitVectors(new d3(0, 1, 0), s.clone().sub(o).normalize()), new d3(1, 1, 1))),
+    l.applyMatrix4(
+      new u3().compose(o.clone().add(s).multiplyScalar(0.5), new f3().setFromUnitVectors(new d3(0, 1, 0), s.clone().sub(o).normalize()), new d3(1, 1, 1)),
+    ),
     J(l, r)
   );
 }
@@ -2504,7 +2764,8 @@ function y3() {
   (n.rotateZ(0.75), n.scale(1, 1, 1.5), t.push(J(n, e, [0.54, 0.33, 0])));
   for (let n of [0.06, -0.06]) t.push(Y([0.41, 0.72, n], [0.54, 0.33, n], 0.016, e));
   (t.push(Y([0.41, 0.74, 0], [0.36, 1.02, 0], 0.022, `#c3c8cd`)), t.push(Y([0.36, 1.03, -0.1], [0.36, 1.03, 0.1], 0.016, `#33363a`)));
-  for (let e of [1, -1]) t.push(Y([0.36, 1.03, 0.1 * e], [0.18, 1.07, 0.3 * e], 0.014, `#33363a`), Y([0.18, 1.07, 0.3 * e], [0.07, 1.06, 0.32 * e], 0.02, `#17181a`));
+  for (let e of [1, -1])
+    t.push(Y([0.36, 1.03, 0.1 * e], [0.18, 1.07, 0.3 * e], 0.014, `#33363a`), Y([0.18, 1.07, 0.3 * e], [0.07, 1.06, 0.32 * e], 0.02, `#17181a`));
   for (let e of [0.78, 0.86, 0.95])
     for (let n of [1, -1]) t.push(Y([0.44, e, 0.17 * n], [0.76, e, 0.19 * n], 0.008, `#202225`), Y([0.76, e, 0.19], [0.76, e, -0.19], 0.008, `#202225`));
   for (let e = 0; e < 7; e++) {
@@ -2516,7 +2777,8 @@ function y3() {
 }
 function b3() {
   let e = [J(new cf(0.085, 0.012, 6, 20), `#9da2a8`, [0, 0, 0.05])];
-  for (let t of [1, -1]) e.push(Y([0, 0, 0.08 * t], [0.165 * t, 0, 0.1 * t], 0.013, `#9da2a8`), J(new nd(0.1, 0.02, 0.09), `#1a1b1d`, [0.165 * t, 0, 0.15 * t]));
+  for (let t of [1, -1])
+    e.push(Y([0, 0, 0.08 * t], [0.165 * t, 0, 0.1 * t], 0.013, `#9da2a8`), J(new nd(0.1, 0.02, 0.09), `#1a1b1d`, [0.165 * t, 0, 0.15 * t]));
   return p3(e);
 }
 function x3() {
@@ -2586,7 +2848,8 @@ function T3() {
   let e = [];
   for (let t = 0; t < 4; t++) e.push(J(new nd(1.8, 0.04, 0.09), `#4c6b50`, [0, 0.45, -0.16 + t * 0.11]));
   for (let t = 0; t < 3; t++) e.push(J(new nd(1.8, 0.09, 0.035), `#4c6b50`, [0, 0.6 + t * 0.13, -0.24 - t * 0.03]));
-  for (let t of [-0.75, 0.75]) e.push(J(new nd(0.06, 0.45, 0.45), `#22282a`, [t, 0.22, 0]), J(new nd(0.06, 0.5, 0.05), `#22282a`, [t, 0.68, -0.27], [-0.2, 0, 0]));
+  for (let t of [-0.75, 0.75])
+    e.push(J(new nd(0.06, 0.45, 0.45), `#22282a`, [t, 0.22, 0]), J(new nd(0.06, 0.5, 0.05), `#22282a`, [t, 0.68, -0.27], [-0.2, 0, 0]));
   return p3(e);
 }
 var E3 = `#5f6f5c`,
@@ -2730,7 +2993,10 @@ function c6() {
   for (let e of [-2.8, -1.1, 0.6, 2]) for (let t of [1, -1]) n.push(Y([e, 1.6, t], [e, 2.95, t], 0.035, `#8d9298`));
   for (let e = 0; e < 4; e++)
     for (let t of [0.55, -0.55])
-      n.push(m3([-2.2 + e * 1.1, 1.6, t], [-2.2 + e * 1.1, 2, t], 0.17, [`#7fa3b8`, `#c9807a`, `#d9b45c`, `#8fae8b`][e]), h3([-2.2 + e * 1.1, 2.32, t], 0.12, `#c9946f`));
+      n.push(
+        m3([-2.2 + e * 1.1, 1.6, t], [-2.2 + e * 1.1, 2, t], 0.17, [`#7fa3b8`, `#c9807a`, `#d9b45c`, `#8fae8b`][e]),
+        h3([-2.2 + e * 1.1, 2.32, t], 0.12, `#c9946f`),
+      );
   for (let e of [2, -1.2, -2.3]) for (let t of [1, -1]) n.push(J(new ad(0.5, 0.5, 0.3, 14), `#17181a`, [e, 0.5, t], [Math.PI / 2, 0, 0]));
   return p3(n);
 }
@@ -2838,7 +3104,7 @@ function m6(e, t, n, r, i, a = !0) {
     o
   );
 }
-function h6(e, t, n, r, i, a = !0, o = 200) {
+function h6(e, t, n, r, i, a = !0, o = 200, far = 320) {
   let s = new Map();
   for (let e of r) {
     let t = e.x ?? e[0],
@@ -2848,40 +3114,426 @@ function h6(e, t, n, r, i, a = !0, o = 200) {
   }
   return [...s.values()].map((r) => {
     let o = m6(e, t, n, r, i, a);
-    return ((o.frustumCulled = !0), o.computeBoundingSphere(), o);
+    return ((o.frustumCulled = !0), o.computeBoundingSphere(), e === h7 ? reach(o, far) : (e.far ??= []).push([o, far]), o);
   });
 }
 var g6 = [],
   _6 = (e, t) => {
     for (let n of g6) n(e, t);
   };
-function v6(e, t, n, r, i, a, o, s, c = 500) {
+// near/far instancing: items come in groups (one per city block) that can be added and dropped while riding
+function v6(e, t, n, r, i, a, o, s, c = 500, cap = 1500) {
   let l = (t, n, i) => {
       let a = new El(t, r, n);
       return ((a.castShadow = i), (a.receiveShadow = !0), (a.frustumCulled = !1), (a.count = 0), a.setColorAt(0, p6.set(`#fff`)), e.add(a), a);
     },
-    u = l(t, Math.max(1, Math.min(i.length, c)), !0),
-    d = l(n, Math.max(1, i.length), !1),
-    f = i.map((e, t) => {
-      (f6.position.set(0, 0, 0), f6.rotation.set(0, 0, 0, `XYZ`), f6.scale.set(1, 1, 1));
-      let n = a(e, f6, t);
-      return (f6.updateMatrix(), { x: f6.position.x, z: f6.position.z, m: f6.matrix.clone(), c: new V(n || `#fff`) });
-    }),
+    u = l(t, c, !0),
+    d = l(n, cap, !1),
+    groups = new Map(),
     p = 1e9,
-    m = 0;
+    m = 0,
+    api = {
+      add(k, list) {
+        if (!list.length) return;
+        let g = { f: [], x: 0, z: 0, r: 0 };
+        list.forEach((e, t) => {
+          (f6.position.set(0, 0, 0), f6.rotation.set(0, 0, 0, `XYZ`), f6.scale.set(1, 1, 1));
+          let n = a(e, f6, t);
+          (f6.updateMatrix(), g.f.push({ x: f6.position.x, z: f6.position.z, m: f6.matrix.clone(), c: new V(n || `#fff`) }));
+        });
+        for (let e of g.f) ((g.x += e.x / g.f.length), (g.z += e.z / g.f.length));
+        for (let e of g.f) g.r = Math.max(g.r, Math.hypot(e.x - g.x, e.z - g.z));
+        (groups.set(k, g), (p = 1e9));
+      },
+      drop(k) {
+        groups.delete(k) && (p = 1e9);
+      },
+    };
   g6.push((e, t) => {
-    if (!(Math.hypot(e - p, t - m) < 8)) {
-      ((p = e), (m = t), (u.count = d.count = 0));
-      for (let n of f) {
+    if (Math.hypot(e - p, t - m) < 8) return;
+    ((p = e), (m = t), (u.count = d.count = 0));
+    let S = s * reachK;
+    for (let g of groups.values()) {
+      if (Math.hypot(g.x - e, g.z - t) > S + g.r) continue;
+      for (let n of g.f) {
         let r = Math.hypot(n.x - e, n.z - t);
-        if (r > s) continue;
+        if (r > S) continue;
         let i = r < o && u.count < c ? u : d;
-        (i.setMatrixAt(i.count, n.m), i.setColorAt(i.count++, n.c));
+        i.count < i.instanceMatrix.count && (i.setMatrixAt(i.count, n.m), i.setColorAt(i.count++, n.c));
       }
-      for (let e of [u, d]) ((e.instanceMatrix.needsUpdate = !0), (e.instanceColor.needsUpdate = !0));
     }
+    for (let e of [u, d]) ((e.visible = e.count > 0), (e.instanceMatrix.needsUpdate = !0), (e.instanceColor.needsUpdate = !0));
   });
+  let cells = new Map();
+  for (let e of i) {
+    let x = e.x ?? e[0],
+      z = e.z ?? e[1],
+      k = `c` + Math.floor(x / 130) + `,` + Math.floor(z / 130);
+    (cells.has(k) || cells.set(k, []), cells.get(k).push(e));
+  }
+  for (let [k, l] of cells) api.add(k, l);
+  return api;
 }
+function spread(list, add) {
+  let m = new Map();
+  for (let e of list) {
+    let k = `c` + Math.floor((e.x ?? e[0]) / 130) + `,` + Math.floor((e.z ?? e[1]) / 130);
+    (m.has(k) || m.set(k, []), m.get(k).push(e));
+  }
+  for (let [k, l] of m) add(k, l);
+}
+var PARK = [0, 1];
+var reachK = 1, // 1 = full view distance; Lighter graphics lowers it
+  kits = new Map(),
+  kit = (k, f) => {
+    let g = kits.get(k);
+    return (g || (kits.set(k, (g = f())), (g.shared = !0)), g);
+  };
+// ---------------------------------------------------------------------------------------------------------------
+// City blocks. The core around the Common is always loaded; every other 260 m block is built when the rider gets
+// close (a few milliseconds per frame), and thrown away again far behind. Beyond that, plain-walled buildings and a
+// painted ground stand in, so the whole skyline is always there.
+var blocks = {
+  live: new Map(),
+  farM: new Map(),
+  coreM: new Map(),
+  job: null,
+  mat: null,
+  R: 430,
+  last: [1e9, 1e9],
+  core(m) {
+    let [i, j] = m.key.split(`,`).map(Number);
+    this.coreM.set(m.key, { m, x: (i + 0.5) * t2, z: (j + 0.5) * t2 });
+  },
+  far(e, env) {
+    // distant buildings, one mesh per block
+    let x = new n2();
+    for (let e of W.buildings) raiseFar(x, e);
+    for (let m of x.meshes(this.mat)) this.addFar(e, m, this.coreM.get(m.key));
+    for (let t of W.tiles.values()) {
+      let x = new n2();
+      x.one = t.key;
+      for (let e of t.buildings) raiseFar(x, e);
+      if (t.parts.length) (o2parts(x, t.parts, C2, () => {}), (x.y = 0));
+      for (let m of x.meshes(this.mat)) this.addFar(e, m, t);
+    }
+    // distant ground: a coarse terrain grid wearing a painted map
+    let tex = new Tu(farGround);
+    ((tex.colorSpace = Cr), (tex.anisotropy = 8), (tex.flipY = !1));
+    let D = W.dem,
+      low = (x, z) => qOf(D.lo, x, z),
+      lines = (a, b, c, d) => {
+        let v = [a, c, d, b];
+        for (let e = Math.ceil(a / 24) * 24; e < b; e += 24) v.push(e);
+        return [...new Set(v)].sort((e, t) => e - t);
+      },
+      X = [MAP.x0 - 5200, MAP.x0 - 1400, ...lines(MAP.x0, MAP.x0 + MAP.w, -984, 928), MAP.x0 + MAP.w + 1400, MAP.x0 + MAP.w + 5200],
+      Z = [MAP.z0 - 5200, MAP.z0 - 1400, ...lines(MAP.z0, MAP.z0 + MAP.h, -744, 752), MAP.z0 + MAP.h + 1400, MAP.z0 + MAP.h + 5200],
+      cells = new Map();
+    for (let i = 1; i < X.length; i++)
+      for (let j = 1; j < Z.length; j++) {
+        let [a, b, c, d] = [X[i - 1], X[i], Z[j - 1], Z[j]],
+          mx = (a + b) / 2,
+          mz = (c + d) / 2;
+        if (mx > -984 && mx < 928 && mz > -744 && mz < 752) continue;
+        let k = Math.floor(mx / 1040) + `,` + Math.floor(mz / 1040),
+          l = cells.get(k);
+        (l || cells.set(k, (l = [])), l.push(a, low(a, c), c, a, low(a, d), d, b, low(b, d), d, a, low(a, c), c, b, low(b, d), d, b, low(b, c), c));
+      }
+    let m = new hf({ map: tex, roughness: 0.95, side: 2, depthWrite: !1, stencilWrite: !0, stencilRef: 0, stencilFunc: 514, stencilZPass: ni });
+    m.onBeforeCompile = (e) => {
+      ((e.uniforms.uSnow = env.snow),
+        (e.fragmentShader = e.fragmentShader
+          .replace(`#include <common>`, `#include <common>\nuniform float uSnow;`)
+          .replace(
+            `#include <map_fragment>`,
+            `#include <map_fragment>\nfloat wet=smoothstep(.02,.07,diffuseColor.b-diffuseColor.r);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.86,.92),uSnow*.8*(1.-wet));`,
+          )));
+    };
+    for (let l of cells.values()) {
+      let g = groundGeo(l, 1),
+        u = g.attributes.uv.array;
+      for (let i = 0; i < u.length / 2; i++) ((u[i * 2] = (l[i * 3] - MAP.x0) / MAP.w), (u[i * 2 + 1] = (l[i * 3 + 2] - MAP.z0) / MAP.h));
+      let f = new gl(g, m),
+        d = new gl(g, slots.depth);
+      ((f.renderOrder = 201), (f.matrixAutoUpdate = !1), (d.position.y = -2.5), (d.renderOrder = -499), e.add(f, d));
+    }
+    // shoreline pieces by block, for walls that keep the rider out of the harbor
+    for (let w of W.waters.filter((e) => e.a > 1e6).concat(W.O.waters))
+      for (let r of [w.p, ...w.h])
+        for (let i = 0; i < r.length; i += 2) {
+          let a = r[i],
+            b = r[i + 1],
+            c = r[(i + 2) % r.length],
+            d = r[(i + 3) % r.length],
+            n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 2));
+          if (n > 900) continue;
+          for (let k = 0; k < n; k++) {
+            let p = [a + ((c - a) * k) / n, b + ((d - b) * k) / n, a + ((c - a) * (k + 1)) / n, b + ((d - b) * (k + 1)) / n];
+            W.tiles.get(W.key((p[0] + p[2]) / 2, (p[1] + p[3]) / 2))?.shore.push(p);
+          }
+        }
+    for (let e of E6)
+      if (ob.has(e.b) && e.b >= W.nCore) {
+        let [x, z] = tb(e.b);
+        W.tiles.get(W.key(x, z))?.sig.push(e);
+      }
+  },
+  addFar(e, m, t) {
+    ((m.castShadow = !1), e.add(m), this.farM.set(m.key, { m, x: t?.x ?? 0, z: t?.z ?? 0 }));
+  },
+  around(i, j) {
+    let o = [];
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++) {
+        let t = W.tiles.get(i + a + `,` + (j + b));
+        t && o.push(t);
+      }
+    return o;
+  },
+  *build(t) {
+    let g = new lo(),
+      rnd = Sy(((t.i * 73 + t.j * 179) & 1023) + 11),
+      r = { lamps: [], parked: [], trees: [] },
+      put = (name, tris) => {
+        if (!tris.length) return;
+        let s = slots[name],
+          l = drape(tris, s.y, s.drop),
+          m = new gl(groundGeo(l, s.uv), s.mat);
+        ((m.renderOrder = s.order), (m.receiveShadow = name != `mask`), (m.matrixAutoUpdate = !1), g.add(m));
+      };
+    g.name = t.key;
+    for (let e of this.around(t.i, t.j)) e.ramps ??= rampsOf(e.E);
+    yield;
+    t.segs = [];
+    for (let e of t.roads) if (e.k == 1 || e.k == 2) for (let i = 2; i < e.p.length; i += 2) t.segs.push([e.p[i - 2], e.p[i - 1], e.p[i], e.p[i + 1], e.w / 2]);
+    E4(t.x, t.z);
+    yield;
+    // base terrain, without the bridges
+    {
+      let N = W.TS,
+        lines = (a, c, d) => {
+          let v = [a, a + N];
+          for (let e of [c, d]) e > a && e < a + N && v.push(e);
+          for (let e = Math.ceil((a + 0.1) / 8) * 8; e < a + N; e += 8) v.push(e);
+          return [...new Set(v)].sort((e, t) => e - t);
+        },
+        X = lines(t.i * N, -984, 928),
+        Z = lines(t.j * N, -744, 752),
+        l = [],
+        lo_ = W.dem.lo;
+      for (let i = 1; i < X.length; i++)
+        for (let j = 1; j < Z.length; j++) {
+          let [a, b, c, d] = [X[i - 1], X[i], Z[j - 1], Z[j]],
+            x = (a + b) / 2,
+            z = (c + d) / 2;
+          if (x > -984 && x < 928 && z > -744 && z < 752) continue;
+          let A = [a, qOf(lo_, a, c), c],
+            B = [b, qOf(lo_, b, c), c],
+            C = [b, qOf(lo_, b, d), d],
+            D = [a, qOf(lo_, a, d), d];
+          l.push(...A, ...D, ...C, ...A, ...C, ...B);
+        }
+      if (l.length) {
+        let s = slots.base,
+          m = new gl(groundGeo(l, s.uv), s.mat),
+          d = new gl(m.geometry, slots.depth);
+        ((m.renderOrder = s.order), (m.receiveShadow = !0), (d.position.y = -0.35), (d.renderOrder = -500), g.add(m, d));
+      }
+    }
+    yield;
+    tkNow = t.key;
+    this.decks(t, put, g);
+    tkNow = null;
+    yield;
+    for (let _ of ground(g, t, put, r, rnd)) yield;
+    yield;
+    let x = new n2(),
+      k = 0;
+    x.one = t.key;
+    for (let e of t.buildings) {
+      ((tkNow = t.key), raise(x, e), (tkNow = null));
+      if (++k % 6 == 0) yield;
+    }
+    tkNow = t.key;
+    if (t.parts.length) o2parts(x, t.parts, C2, f2);
+    x.y = 0;
+    this.rails(x, t);
+    for (let p of t.shore) this.deckAt((p[0] + p[2]) / 2, (p[1] + p[3]) / 2, 0.4) || inCore(p[0], p[1], -2) || f2(...p, 0.3, 2);
+    tkNow = null;
+    yield;
+    for (let m of x.meshes(this.mat)) ((m.name = `walls`), g.add(m));
+    yield;
+    tkNow = t.key;
+    for (let e = 0; e < t.trees.length; e += 2) {
+      let [a, b] = [t.trees[e], t.trees[e + 1]];
+      if (E4(a, b) == 2 || E4(a, b) == 5) continue;
+      (r.trees.push({ x: a, z: b, s: 0.7 + rnd() * 0.55, a: rnd() * 6.28, w: 0, c: rnd() }), p2(a, b, 0.32));
+    }
+    for (let e of r.lamps) p2(e[0], e[1], 0.12);
+    f9.add(t.key, r.trees);
+    tkNow = null;
+    yield;
+    tkNow = t.key;
+    i9.put(g, t.key, r, t.docks, t.roads);
+    tkNow = null;
+    yield;
+    tkNow = t.key;
+    s9.put(g, t.key, t, t.sig);
+    tkNow = null;
+    yield;
+    o9.put(g, t.key, t.signs);
+    for (let [m, max] of g.far || []) (m.isInstancedMesh ? m.computeBoundingSphere() : m.geometry.computeBoundingSphere(), (m.max = max));
+    return g;
+  },
+  // ---- bridges: a paved deck over the water, girders and railings along its open sides
+  deckList(t) {
+    return (t.near ??= this.around(t.i, t.j).flatMap((e) => e.decks));
+  },
+  deckAt(x, z, m) {
+    let t = W.tiles.get(W.key(x, z));
+    if (!t) return !1;
+    for (let e of this.deckList(t))
+      for (let i = 2; i < e.p.length; i += 2) {
+        let [a, b] = E2(x, z, e.p[i - 2], e.p[i - 1], e.p[i], e.p[i + 1]);
+        if (Math.hypot(a - x, b - z) < e.w / 2 + m) return !0;
+      }
+    return !1;
+  },
+  decks(t, put) {
+    let s = [];
+    for (let e of t.decks) v2(s, C2(e.p), e.w, 0, 8);
+    put(`deck`, s);
+    for (let e of t.decks) if (e.f) ((s = []), v2(s, C2(e.p), Math.min(3.2, e.w)), put(`path`, s));
+  },
+  rails(x, t) {
+    for (let e of t.decks)
+      for (let i = 2; i < e.p.length; i += 2) {
+        let [a, b, c, d] = [e.p[i - 2], e.p[i - 1], e.p[i], e.p[i + 1]],
+          l = Math.hypot(c - a, d - b);
+        if (l < 0.3) continue;
+        let u = (c - a) / l,
+          v = (d - b) / l,
+          n = Math.max(1, Math.round(l / 4));
+        for (let S of [1, -1])
+          for (let k = 0; k < n; k++) {
+            let o = (e.w / 2) * S,
+              A = [a + (u * l * k) / n - v * o, b + (v * l * k) / n + u * o],
+              B = [a + (u * l * (k + 1)) / n - v * o, b + (v * l * (k + 1)) / n + u * o],
+              mx = (A[0] + B[0]) / 2 - v * 0.7 * S,
+              mz = (A[1] + B[1]) / 2 + u * 0.7 * S;
+            if (this.deckAt(mx, mz, 0) || qOf(W.dem.lo, mx, mz) > q(mx, mz) - 0.9) continue;
+            let ya = q(...A),
+              yb = q(...B);
+            f2(...A, ...B, 1.1, 3);
+            x.tint(e.f ? `#8b8d8a` : `#6f7f7c`);
+            for (let [P, Q, p, r] of [
+              [A, B, ya, yb],
+              [B, A, yb, ya],
+            ])
+              x.quad([P[0], p - 0.95, P[1]], [Q[0], r - 0.95, Q[1]], [Q[0], r + 0.1, Q[1]], [P[0], p + 0.1, P[1]], 0, 0, 1, 0.3, K.WHITE);
+            (i2(x, [A[0], ya + 1.1, A[1]], [B[0], yb + 1.1, B[1]], 0.1, K.WHITE),
+              i2(x, [A[0], ya + 0.55, A[1]], [B[0], yb + 0.55, B[1]], 0.05, K.WHITE),
+              i2(x, [A[0], ya, A[1]], [A[0], ya + 1.1, A[1]], 0.08, K.WHITE));
+            // stone piers under long spans
+            if (e.o && !e.f && k % 6 == 3 && qOf(W.dem.lo, ...A) < 0) {
+              let I = [A[0] + v * 1.5 * S, A[1] - u * 1.5 * S];
+              (x.tint(`#a79c8c`), x.box(I[0], -3, I[1], 3, ya + 2.1, 3, K.ASHLAR, Math.atan2(v, u)));
+            }
+          }
+      }
+    x.tint(`#ffffff`);
+  },
+  finish(t, g) {
+    (h7.add(g), this.live.set(t.key, { t, g }), (this.last = [1e9, 0]));
+  },
+  drop(k) {
+    let { g } = this.live.get(k);
+    (this.live.delete(k), h7.remove(g), i9.drop(k, g), s9.drop(k), o9.drop(k), f9.drop(k));
+    g.traverse((e) => {
+      (e.geometry && !e.geometry.shared && e.geometry.dispose(), e.isInstancedMesh && e.dispose());
+    });
+    for (let [c, o] of o4)
+      if (o.s.some((e) => e.tk == k) || o.c.some((e) => e[3] == k))
+        ((o.s = o.s.filter((e) => e.tk != k)), (o.c = o.c.filter((e) => e[3] != k)), o.s.length + o.c.length || o4.delete(c));
+  },
+  want(x, z) {
+    let l = [];
+    for (let t of W.tiles.values()) {
+      let d = Math.hypot(Math.max(0, Math.abs(t.x - x) - 130), Math.max(0, Math.abs(t.z - z) - 130));
+      d < this.R * reachK && !this.live.has(t.key) && l.push([d, t]);
+    }
+    return l.sort((e, t) => e[0] - t[0]);
+  },
+  // everything within a short ride, right now (used for jumps and at the start)
+  sync(x, z, R = 200) {
+    if (!f9) return;
+    this.job = null;
+    for (let [d, t] of this.want(x, z)) {
+      if (d > R) break;
+      let it = this.build(t),
+        r;
+      do r = it.next();
+      while (!r.done);
+      this.finish(t, r.value);
+    }
+  },
+  tick(x, z, ms) {
+    if (!f9 || !o9) return;
+    if (this.job) {
+      let t0 = performance.now(),
+        r;
+      do r = this.job.it.next();
+      while (!r.done && performance.now() - t0 < ms);
+      if (r.done) (this.finish(this.job.t, r.value), (this.job = null));
+    }
+    if (Math.hypot(x - this.last[0], z - this.last[1]) < 10) return this.job || this.next(x, z);
+    this.last = [x, z];
+    for (let [k, { t }] of this.live) if (Math.hypot(t.x - x, t.z - z) > 860 * reachK) this.drop(k);
+    // near or far version of each block
+    let F = 470 * reachK;
+    for (let [k, f] of this.farM) {
+      let d = Math.hypot(Math.max(0, Math.abs(f.x - x) - 130), Math.max(0, Math.abs(f.z - z) - 130)),
+        c = this.coreM.get(k),
+        L = this.live.get(k);
+      if (c) ((c.m.visible = d < F), (f.m.visible = d >= F && d < 2600 * reachK));
+      else f.m.visible = !L && d < 2600 * reachK;
+    }
+    for (let e of reachList) e.m.visible = Math.hypot(e.x - x, e.z - z) - e.r < e.max * reachK && !(e.m.lim >= 0 && e.m.lim >= l7.night.value);
+    for (let { g } of this.live.values())
+      for (let [m, max] of g.far || []) {
+        let c = (m.isInstancedMesh ? m : m.geometry).boundingSphere;
+        m.visible = Math.hypot(c.center.x - x, c.center.z - z) - c.radius < max * reachK && !(m.lim >= 0 && m.lim >= l7.night.value);
+      }
+    this.job || this.next(x, z);
+  },
+  next(x, z) {
+    let w = this.want(x, z)[0];
+    w && (this.job = { t: w[1], it: this.build(w[1]) });
+  },
+  local(x, z, k, core) {
+    let t = [];
+    for (let e of this.around(Math.floor(x / W.TS), Math.floor(z / W.TS))) t.push(...e[k]);
+    return inCore(x, z, 60) ? core.concat(t) : t;
+  },
+  roadsNear(x, z) {
+    return this.local(x, z, `roads`, W.roads);
+  },
+  signsNear(x, z) {
+    return this.local(x, z, `signs`, W.signs);
+  },
+};
+function qOf(l, e, t) {
+  let n = Math.max(0, Math.min(e4.w - 1.001, (e - e4.x0) / e4.s)),
+    r = Math.max(0, Math.min(e4.h - 1.001, (t - e4.z0) / e4.s)),
+    i = n | 0,
+    a = r | 0,
+    o = n - i,
+    s = r - a,
+    c = a * e4.w + i;
+  return ((l[c] * (1 - o) + l[c + 1] * o) * (1 - s) + (l[c + e4.w] * (1 - o) + l[c + e4.w + 1] * o) * s) / 100;
+}
+
 function y6() {
   let e = document.createElement(`canvas`);
   e.width = e.height = 64;
@@ -2899,106 +3551,119 @@ function y6() {
 function b6(e, t, n) {
   let r = new hf({ vertexColors: !0, roughness: 0.6, metalness: 0.1 }),
     i = new hf({ vertexColors: !0, roughness: 0.5, metalness: 0.35 }),
-    a = new hf({ vertexColors: !0, roughness: 0.28, metalness: 0.25 }),
+    a = new hf({ vertexColors: !0, roughness: 0.32, metalness: 0.2 }),
     o = Sy(12),
-    s = [`#c9ccd0`, `#1d2024`, `#7d8389`, `#f0f0ec`, `#2c4568`, `#7a1f22`, `#3f4a42`, `#a39a88`, `#4d5359`];
-  for (let n = 0; n < 2; n++) {
-    let r = t.parked.filter((e, t) => t % 2 == n);
-    v6(e, S3(n), o6(n), a, r, (e, t) => (d2(t, e[0], e[1], Math.atan2(Math.cos(e[2]), Math.sin(e[2])), m4(e[0], e[1]) < 0 ? -T2 : 0), s[(o() * 9) | 0]), 55, 330);
-  }
-  for (let e of t.parked) {
-    let t = Math.sin(e[2]),
-      n = Math.cos(e[2]);
-    for (let r of [-1.4, 0, 1.4]) p2(e[0] + t * r, e[1] + n * r, 0.95);
-  }
-  let c = (e, t) => t.position.set(e[0], _2(e[0], e[1]), e[1]);
-  v6(
-    e,
-    C3(),
-    J(new ad(0.06, 0.09, 3.5, 4), `#1f2a26`, [0, 1.75, 0]),
-    r,
-    t.lamps,
-    (e, t) => {
-      c(e, t);
+    s = [`#c9ccd0`, `#1d2024`, `#7d8389`, `#f0f0ec`, `#2c4568`, `#7a1f22`, `#3f4a42`, `#a39a88`, `#4d5359`],
+    c = (e, t) => t.position.set(e[0], _2(e[0], e[1]), e[1]),
+    parked = PARK.map((k, n) =>
+      v6(
+        e,
+        S3(k),
+        o6(k),
+        a,
+        [],
+        (e, t) => (d2(t, e[0], e[1], Math.atan2(Math.cos(e[2]), Math.sin(e[2])), m4(e[0], e[1]) < 0 ? -T2 : 0), s[(o() * 9) | 0]),
+        42,
+        260,
+        60,
+        600,
+      ),
+    ),
+    lampL = v6(e, C3(), J(new ad(0.06, 0.09, 3.5, 4), `#1f2a26`, [0, 1.75, 0]), r, [], c, 60, 360, 120, 1500),
+    l = new Tc({ color: `#fff` }),
+    f = y6(),
+    glow = new vu({ map: f, color: `#ffbf73`, size: 4.2, transparent: !0, depthWrite: !1, blending: 2 }),
+    pool = new Tc({ map: f, color: `#ff9d4a`, transparent: !0, opacity: 0.55, depthWrite: !1, blending: 2 }),
+    bikes = v6(e, x3(), s6(), r, [], (e, t) => (c(e, t), (t.rotation.y = -e[2])), 32, 220, 60, 900),
+    night = 0,
+    glows = new Set(),
+    show = () => {
+      for (let e of glows) e.visible = e.lim < night;
     },
-    80,
-    420,
-  );
-  let l = new Tc({ color: `#fff` });
-  h6(
-    e,
-    w3(),
-    l,
-    t.lamps,
-    (e, t) => {
-      c(e, t);
-    },
-    !1,
-    220,
-  );
-  let u = new Float32Array(t.lamps.length * 3);
-  t.lamps.forEach((e, t) => u.set([e[0], q(e[0], e[1]) + 3.75, e[1]], t * 3));
-  let d = new pc();
-  d.setAttribute(`position`, new ws(u, 3));
-  let f = y6(),
-    p = new Cu(d, new vu({ map: f, color: `#ffbf73`, size: 4.2, transparent: !0, depthWrite: !1, blending: 2 }));
-  ((p.frustumCulled = !1), e.add(p));
-  let m = m6(
-    e,
-    new of(13, 13).rotateX(-Math.PI / 2),
-    new Tc({ map: f, color: `#ff9d4a`, transparent: !0, opacity: 0.55, depthWrite: !1, blending: 2 }),
-    t.lamps,
-    (e, t) => {
-      d2(t, e[0], e[1], 0, 0.06);
-    },
-    !1,
-  );
-  ((m.renderOrder = 300), (m.receiveShadow = !1));
-  let h = [],
-    g = [];
-  for (let e of W.docks) {
-    let t = null;
-    for (let n of W.roads)
-      if (n.k == 1)
-        for (let r = 2; r < n.p.length; r += 2) {
-          let [i, a] = E2(e.x, e.z, n.p[r - 2], n.p[r - 1], n.p[r], n.p[r + 1]),
-            o = Math.hypot(i - e.x, a - e.z);
-          (!t || o < t.k) && (t = { k: o, a: Math.atan2(n.p[r + 1] - n.p[r - 1], n.p[r] - n.p[r - 2]) });
+    // lamps, parked cars and bike docks of the core or of one block
+    put = (e, k, t, docks, roads) => {
+      let own = e !== h7;
+      PARK.forEach((_, n) => {
+        let r = t.parked.filter((e, t) => t % PARK.length == n);
+        if (own) parked[n].add(k, r);
+        else spread(r, (k, l) => parked[n].add(k, l));
+      });
+      for (let e of t.parked) {
+        let t = Math.sin(e[2]),
+          n = Math.cos(e[2]);
+        for (let r of [-1.4, 0, 1.4]) p2(e[0] + t * r, e[1] + n * r, 0.95);
+      }
+      if (own) lampL.add(k, t.lamps);
+      else spread(t.lamps, (k, l) => lampL.add(k, l));
+      if (t.lamps.length) {
+        h6(e, kit(`glass`, w3), l, t.lamps, (e, t) => void c(e, t), !1, 220, 360);
+        let u = new Float32Array(t.lamps.length * 3);
+        t.lamps.forEach((e, t) => u.set([e[0], _2(e[0], e[1]) + 3.75, e[1]], t * 3));
+        let d = new pc();
+        d.setAttribute(`position`, new ws(u, 3));
+        let p = new Cu(d, glow);
+        ((p.lim = 0.1), e.add(p));
+        for (let m of h6(
+          e,
+          kit(`pool`, () => new of(13, 13).rotateX(-Math.PI / 2)),
+          pool,
+          t.lamps,
+          (e, t) => void d2(t, e[0], e[1], 0, 0.06),
+          !1,
+          260,
+          300,
+        ))
+          ((m.renderOrder = 300), (m.receiveShadow = !1), (m.lim = 0.5), glows.add(m));
+        (glows.add(p), show());
+      }
+      let h = [],
+        g = [];
+      for (let e of docks) {
+        let t = null;
+        for (let n of roads)
+          if (n.k == 1)
+            for (let r = 2; r < n.p.length; r += 2) {
+              let [i, a] = E2(e.x, e.z, n.p[r - 2], n.p[r - 1], n.p[r], n.p[r + 1]),
+                o = Math.hypot(i - e.x, a - e.z);
+              (!t || o < t.k) && (t = { k: o, a: Math.atan2(n.p[r + 1] - n.p[r - 1], n.p[r] - n.p[r - 2]) });
+            }
+        t ||= { a: 0 };
+        let n = Math.cos(t.a),
+          r = Math.sin(t.a);
+        e.a = t.a;
+        let i = Math.min(e.c, 11);
+        for (let a = 0; a < i; a++) {
+          let o = (a - (i - 1) / 2) * 0.85,
+            s = e.x + n * o,
+            c = e.z + r * o;
+          E4(s, c) != 5 && ((a * 7 + e.c) % 5 && h.push([s, c, t.a + Math.PI / 2]), g.push([s - r * 0.9, c + n * 0.9, 0]));
         }
-    let n = Math.cos(t.a),
-      r = Math.sin(t.a);
-    e.a = t.a;
-    let i = Math.min(e.c, 11);
-    for (let a = 0; a < i; a++) {
-      let o = (a - (i - 1) / 2) * 0.85,
-        s = e.x + n * o,
-        c = e.z + r * o;
-      E4(s, c) != 5 && ((a * 7 + e.c) % 5 && h.push([s, c, t.a + Math.PI / 2]), g.push([s - r * 0.9, c + n * 0.9, 0]));
-    }
-    f2(e.x - n * i * 0.42, e.z - r * i * 0.42, e.x + n * i * 0.42, e.z + r * i * 0.42, 1.2, 1);
-  }
-  (v6(
-    e,
-    x3(),
-    s6(),
-    r,
-    h,
-    (e, t) => {
-      (c(e, t), (t.rotation.y = -e[2]));
-    },
-    45,
-    260,
-  ),
-    h6(e, J(new nd(0.14, 0.75, 0.3), `#3b4248`, [0, 0.37, 0]), r, g, (e, t) => {
-      c(e, t);
-    }));
+        f2(e.x - n * i * 0.42, e.z - r * i * 0.42, e.x + n * i * 0.42, e.z + r * i * 0.42, 1.2, 1);
+      }
+      if (own) bikes.add(k, h);
+      else spread(h, (k, l) => bikes.add(k, l));
+      g.length &&
+        h6(
+          e,
+          kit(`dock`, () => J(new nd(0.14, 0.75, 0.3), `#3b4248`, [0, 0.37, 0])),
+          r,
+          g,
+          (e, t) => void c(e, t),
+          !1,
+          200,
+          160,
+        );
+    };
+  put(e, `core`, t, W.docks, W.roads);
   let _ = [],
     v = new gl(t6(), i),
     y = W.statues.find((e) => /Washington/.test(e.n));
   (v.position.set(y.x, q(y.x, y.z), y.z), (v.rotation.y = Math.PI - -0.354), (v.castShadow = v.receiveShadow = !0), e.add(v));
   for (let e of [-1.6, 0, 1.6]) p2(y.x + Math.cos(-0.354) * e, y.z + Math.sin(-0.354) * e, 1.75);
   for (let e of W.statues)
-    /Glover|Collins|Garrison|Morison|Hamilton|Soldiers|Ether|White|Brooks|Fallen/.test(e.n) && E4(e.x, e.z) != 4 && _.push([e.x, e.z, /Soldiers/.test(e.n) ? 3 : 1.05]);
+    /Glover|Collins|Garrison|Morison|Hamilton|Soldiers|Ether|White|Brooks|Fallen/.test(e.n) &&
+      E4(e.x, e.z) != 4 &&
+      _.push([e.x, e.z, /Soldiers/.test(e.n) ? 3 : 1.05]);
   m6(e, n6(), i, _, (e, t) => {
     (c(e, t), t.scale.setScalar(e[2]), (t.rotation.y = 0.354));
   });
@@ -3033,7 +3698,12 @@ function b6(e, t, n) {
   let C = document.createElement(`canvas`);
   ((C.width = 256), (C.height = 64));
   let w = C.getContext(`2d`);
-  ((w.fillStyle = `#1d5c3a`), w.fillRect(0, 0, 256, 64), (w.fillStyle = `#fff`), (w.font = `bold 40px Arial`), (w.textAlign = `center`), w.fillText(`SUBWAY`, 128, 47));
+  ((w.fillStyle = `#1d5c3a`),
+    w.fillRect(0, 0, 256, 64),
+    (w.fillStyle = `#fff`),
+    (w.font = `bold 40px Arial`),
+    (w.textAlign = `center`),
+    w.fillText(`SUBWAY`, 128, 47));
   let T = new Tu(C);
   T.colorSpace = Cr;
   let E = W.subway.filter((e) => E4(e.x, e.z) != 5 && E4(e.x, e.z) != 4);
@@ -3091,8 +3761,13 @@ function b6(e, t, n) {
     }
   }
   return {
+    put,
+    drop(k, g) {
+      for (let e of [...parked, lampL, bikes]) e.drop(k);
+      g.traverse((e) => glows.delete(e));
+    },
     setNight(e) {
-      (l.color.set(e > 0.5 ? `#ffd9a0` : e > 0.1 ? `#ffe2b8` : `#d9d6cb`), (p.visible = e > 0.1), (p.material.opacity = Math.min(1, e)), (m.visible = e > 0.5));
+      ((night = e), show(), l.color.set(e > 0.5 ? `#ffd9a0` : e > 0.1 ? `#ffe2b8` : `#d9d6cb`), (glow.opacity = Math.min(1, e)));
     },
     bestC: ee,
     season(e) {
@@ -3134,13 +3809,20 @@ var x6 = [],
   ib = -0.354,
   ab = (e, t) => (Math.abs(e * Math.cos(ib) + t * Math.sin(ib)) > Math.abs(-e * Math.sin(ib) + t * Math.cos(ib)) ? 0 : 1),
   ob = new Set(W.signals),
+  obG,
   sb = 0,
   cb = (e) => {
     let t = sb % 27;
     return e ? t > 13.5 && t < 23 : t < 9.5;
   },
   lb = (e, t) => {
-    for (let n of ob) if (Math.hypot(C6[n * 2] - e, C6[n * 2 + 1] - t) < 20) return !0;
+    if (!obG) {
+      obG = new Map();
+      for (let n of ob) nb(obG, Math.floor(C6[n * 2] / 20) * 4096 + Math.floor(C6[n * 2 + 1] / 20), n);
+    }
+    for (let a = -1; a < 2; a++)
+      for (let b = -1; b < 2; b++)
+        for (let n of obG.get((Math.floor(e / 20) + a) * 4096 + Math.floor(t / 20) + b) || []) if (Math.hypot(C6[n * 2] - e, C6[n * 2 + 1] - t) < 20) return !0;
     return !1;
   };
 for (let e = 0; e < S6.length; e += 4) {
@@ -3157,9 +3839,35 @@ for (let e = 0; e < S6.length; e += 4) {
       l = { a: t, b: n, l: a, k: r, w: i, x: !!(r & 16) };
     (l.x && ((l.ax = ab(s - e, c - o)), (l.mx = (e + s) / 2), (l.mz = (o + c) / 2), (l.sig = lb(l.mx, l.mz))),
       x6.push(l),
-      r & 8 && !(r & 1040) && Math.min(e, s) > 430 && Math.max(e, s) < 850 && Math.min(o, c) > -500 && Math.max(o, c) < 40 && eb.push({ a: t, b: n, l: a, w: 3 }));
+      r & 8 &&
+        !(r & 1040) &&
+        Math.min(e, s) > 430 &&
+        Math.max(e, s) < 850 &&
+        Math.min(o, c) > -500 &&
+        Math.max(o, c) < 40 &&
+        eb.push({ a: t, b: n, l: a, w: 3 }));
   }
 }
+var NB = 120,
+  bucket = (list) => {
+    let m = new Map();
+    for (let e of list) {
+      let [x, z] = tb(e.a);
+      nb(m, Math.floor(x / NB) * 4096 + Math.floor(z / NB), e);
+    }
+    return m;
+  },
+  // a random street piece that starts within reach of the rider
+  pick = (m, t, R) => {
+    if (m.cx === undefined || Math.hypot(t.x - m.cx, t.z - m.cz) > 40 || m.R != R) {
+      ((m.cx = t.x), (m.cz = t.z), (m.R = R), (m.near = []));
+      let n = Math.ceil(R / NB),
+        i = Math.floor(t.x / NB),
+        j = Math.floor(t.z / NB);
+      for (let a = i - n; a <= i + n; a++) for (let b = j - n; b <= j + n; b++) for (let e of m.get(a * 4096 + b) || []) m.near.push(e);
+    }
+    return m.near[(Math.random() * m.near.length) | 0];
+  };
 var ub = new Map();
 for (let e = 0; e < S6.length; e += 4) {
   if (!(S6[e + 2] & 12)) continue;
@@ -3196,24 +3904,25 @@ var db = (e, t) => {
       let t = new Map(),
         n = 0;
       for (let [r, i] of w6)
-        for (let a of i) {
-          let i = a[0],
-            o = r < i ? r + `_` + i : i + `_` + r;
-          if (!t.has(o)) {
-            let [s, c] = tb(r),
-              [l, u] = tb(i),
-              d = Math.max(1, Math.ceil(a[3] * 2)),
-              f = !1;
-            for (let t = 0; t <= d && !f; t++) {
-              let n = s + ((l - s) * t) / d,
-                r = c + ((u - c) * t) / d,
-                i = { x: n, z: r };
-              f = !!e(i, 0.35) && Math.hypot(i.x - n, i.z - r) > 0.25;
+        if (r < W.nCore)
+          for (let a of i) {
+            let i = a[0],
+              o = r < i ? r + `_` + i : i + `_` + r;
+            if (!t.has(o)) {
+              let [s, c] = tb(r),
+                [l, u] = tb(i),
+                d = Math.max(1, Math.ceil(a[3] * 2)),
+                f = !1;
+              for (let t = 0; t <= d && !f; t++) {
+                let n = s + ((l - s) * t) / d,
+                  r = c + ((u - c) * t) / d,
+                  i = { x: n, z: r };
+                f = !!e(i, 0.35) && Math.hypot(i.x - n, i.z - r) > 0.25;
+              }
+              (t.set(o, f), f && n++);
             }
-            (t.set(o, f), f && n++);
+            t.get(o) && (a[1] += 25 + a[3] * 3);
           }
-          t.get(o) && (a[1] += 25 + a[3] * 3);
-        }
       return n;
     },
     snap(e, t) {
@@ -3350,10 +4059,10 @@ var db = (e, t) => {
       l = ((e) => Math.min(4.5, e.l * 0.45))(e);
     return { dx: o, dz: s, s: [n + o * l - s * c, r + s * l + o * c], f: [i - o * l - s * c, a - s * l + o * c] };
   },
-  hb = () => {
+  hb = (list) => {
     let e = [];
-    for (let t of E6) {
-      if (!ob.has(t.b) || t.l < 1) continue;
+    for (let t of list) {
+      if (t.l < 1) continue;
       let [n, r] = tb(t.a),
         [i, a] = tb(t.b),
         o = (i - n) / t.l,
@@ -3448,13 +4157,12 @@ function Sb(e, t, n = 58) {
     }),
     a = [],
     o = [`#e8e8e4`, `#17191c`, `#8b9196`, `#2f4a70`, `#7c2025`, `#b9b3a4`, `#f2f2ee`, `#34403a`],
-    s = E6.filter((e) => e.l > 12),
-    c = xb.filter((e) => e.l > 8),
+    sB = bucket(E6.filter((e) => e.l > 12 && !(e.k & 8192))),
+    cars_c = xb.filter((e) => e.l > 8),
     l = !1,
     u = (e, t, n) => {
-      let r = e.park ? c : s;
       for (let i = 0; i < 30; i++) {
-        let i = r[(Math.random() * r.length) | 0];
+        let i = e.park ? cars_c[(Math.random() * cars_c.length) | 0] : pick(sB, t, 330);
         if (!i) break;
         let [o, s] = tb(i.a),
           c = Math.hypot(o - t.x, s - t.z);
@@ -3494,12 +4202,13 @@ function Sb(e, t, n = 58) {
       tr: [{}, {}],
     }));
   ((f.castShadow = !0), (f.frustumCulled = !1), f.setColorAt(0, p6), e.add(f));
-  let m = E6.filter((e) => e.l > 10 && e.k & 8 && e.k & 96),
+  let m = bucket(E6.filter((e) => e.l > 10 && e.k & 8 && e.k & 96)),
     h = (e, t, n) => {
       e.on = !1;
       for (let r = 0; r < 30; r++) {
-        let r = m[(Math.random() * m.length) | 0],
-          [i, a] = tb(r.a),
+        let r = pick(m, t, 230);
+        if (!r) return;
+        let [i, a] = tb(r.a),
           o = Math.hypot(i - t.x, a - t.z);
         if (o > 230 || o < (n ? 20 : 80) || p.some((t) => t !== e && t.on && Math.hypot(t.x - i, t.z - a) < 8)) continue;
         (vb(e, r, -1), ([e.x, e.z] = _b(e, e.s)));
@@ -3541,7 +4250,8 @@ function Sb(e, t, n = 58) {
       }
       if (e.w < 5) {
         for (let t of a)
-          if (t.e && Math.abs(t.x - e.x) < 14 && Math.abs(t.z - e.z) < 14) for (let e of [-1.6, 1.6]) m(t.x + Math.cos(t.h) * e, t.z + Math.sin(t.h) * e, 1.1, 2.4);
+          if (t.e && Math.abs(t.x - e.x) < 14 && Math.abs(t.z - e.z) < 14)
+            for (let e of [-1.6, 1.6]) m(t.x + Math.cos(t.h) * e, t.z + Math.sin(t.h) * e, 1.1, 2.4);
       }
       for (let t of p) t !== e && t.on && m(t.x, t.z, 0.7, 2.4);
       if ((m(t.x, t.z, 0.9, 2.6), (e.w = e.v < 0.25 ? e.w + n : 0), e.w > 25)) {
@@ -3679,7 +4389,9 @@ function Sb(e, t, n = 58) {
         if (t.t == 3 && (t.park || c == 20) && o < 8)
           for (let e of [-0.42, 0.42]) {
             let n = Math.sin(sb * 11 + (e > 0 ? 3.14 : 0)) > 0 ? 1 : 0.05;
-            (S.set([t.x - x * 0.25 - w * e, ee + 1.86, t.z - w * 0.25 + x * e], o * 3), C.set(e > 0 ? [0.1 * n, 0.35 * n, +n] : [+n, 0.1 * n, 0.12 * n], o * 3), o++);
+            (S.set([t.x - x * 0.25 - w * e, ee + 1.86, t.z - w * 0.25 + x * e], o * 3),
+              C.set(e > 0 ? [0.1 * n, 0.35 * n, +n] : [+n, 0.1 * n, 0.12 * n], o * 3),
+              o++);
           }
       }),
         (f.count = 0));
@@ -3867,7 +4579,10 @@ var Cb = !1,
         r8([-0.045, 0.045, -0.055], 0.062, X, [1, 1.3, 0.75]),
         r8([-0.07, 0.04, 0], 0.062, X, [0.7, 1.3, 1.2]),
       ]),
-      long: s8([r8([-0.02, 0.12, 0], 0.108, X, [1.02, 1.08, 0.98], 12), Z(new Eb(0.075, 0.1, 0.34, 10), X, [-0.075, -0.07, 0], [0, 0, -0.06], [0.55, 1, 1.15])]),
+      long: s8([
+        r8([-0.02, 0.12, 0], 0.108, X, [1.02, 1.08, 0.98], 12),
+        Z(new Eb(0.075, 0.1, 0.34, 10), X, [-0.075, -0.07, 0], [0, 0, -0.06], [0.55, 1, 1.15]),
+      ]),
       bun: s8([r8([-0.018, 0.118, 0], 0.105, X, [1.02, 1.08, 0.94], 12), r8([-0.1, 0.2, 0], 0.048, X, [1, 1, 1.05])]),
       curly: s8([
         r8([-0.03, 0.14, 0], 0.125, X, [1, 1, 1.05]),
@@ -4029,7 +4744,9 @@ function b8(e, t = 104) {
         (r.deep = r.wide + (n(11) < 0.22 ? 0.2 * n(12) : 0)),
         (r.leg = r.wide * 0.98),
         (r.arm = (i ? 0.86 : 1) * (h ? 1.14 : 1)),
-        (r.hair = i ? v([`long`, `bob`, `bun`, `pony`, `curly`, `long`], n(13)) : v([`short`, `short`, `curly`, `beard`, `short`, `bun`], n(13) * (a ? 0.6 : 1))),
+        (r.hair = i
+          ? v([`long`, `bob`, `bun`, `pony`, `curly`, `long`], n(13))
+          : v([`short`, `short`, `curly`, `beard`, `short`, `bun`], n(13) * (a ? 0.6 : 1))),
         (r.beard = !i && !e.kid && n(14) < 0.3),
         (r.torso = o
           ? `jacket`
@@ -4174,7 +4891,8 @@ function b8(e, t = 104) {
           S.copy(C).multiply(j(E, 0, 0, 0, 0, 0, 0, r.deep * (1 + f * Math.sin(re * 1.7 + (e.i || 0)) * 0.012), 1, r.wide)),
           p(r.torso, S, r.coat));
         for (let e of r.acc) (e == `pack` || e == `satchel` || e == `scarf` || e == `bands`) && p(e, S, e == `scarf` ? r.a2 : e == `bands` ? X : r.ac);
-        (r.acc[0] == `stroller` && p(`stroller`, x, r.ac), r.skirt && (w.copy(x).multiply(j(E, y, v, 0, 0, 0, (h[0] + h[1]) * 0.3, 1, 1, 1)), p(`skirt`, w, r.a2)));
+        (r.acc[0] == `stroller` && p(`stroller`, x, r.ac),
+          r.skirt && (w.copy(x).multiply(j(E, y, v, 0, 0, 0, (h[0] + h[1]) * 0.3, 1, 1, 1)), p(`skirt`, w, r.a2)));
         let t = e.job == `bike` ? 0 : r.held == `phone` ? -0.42 : (e.nod || 0) * 0.1,
           n = (e.gaze || 0) + f * Math.sin(re * 0.37 + (e.i || 0) * 2.1) * 0.5;
         if (
@@ -4232,12 +4950,14 @@ function b8(e, t = 104) {
           p(`uarm`, w, r.coat),
           w.multiply(j(E, 0, -0.285, 0, u * n * 0.6, 0, c)),
           p(`farm`, w, r.bareA ? r.skin : r.coat),
-          i || (p(`hand`, w, r.gloves || r.skin), r.held && (r.held == `tote`) == !!t && p(r.held, w, r.held == `cup` ? `#f4f1ea` : r.held == `tote` ? r.ac : X)));
+          i ||
+            (p(`hand`, w, r.gloves || r.skin), r.held && (r.held == `tote`) == !!t && p(r.held, w, r.held == `cup` ? `#f4f1ea` : r.held == `tote` ? r.ac : X)));
       }
     },
     ie = W.statues.find((e) => /Washington/.test(e.n)),
     ae = x6.filter((e) => {
-      if (e.x) return !0;
+      if (e.k & 2048) return !1;
+      if (e.x || e.a >= W.nCore) return !0;
       let [t, n] = tb(e.a),
         [r, i] = tb(e.b);
       if (ie) {
@@ -4252,7 +4972,8 @@ function b8(e, t = 104) {
     oe = new Map();
   for (let e of ae) (nb(oe, e.a, e), nb(oe, e.b, e));
   let se = ae.filter((e) => !e.x && e.l > 3 && !(e.k & 1024)),
-    P = se.filter((e) => (e.k & 12) == 12),
+    seB = bucket(se),
+    P = bucket(se.filter((e) => (e.k & 12) == 12 || (e.a >= W.nCore && e.l > 12))),
     F = [...Array(t)].map((e, t) => {
       let n = t % 10 == 3 ? `run` : t % 26 == 5 ? `push` : null,
         r = t % 6 == 4 && t > 0 ? t - 1 : -1;
@@ -4282,10 +5003,11 @@ function b8(e, t = 104) {
       ((t.job = t.job == `run` ? null : t.job), t.job || (t.v = 1.1 + Math.random() * 0.2), e.kid && (e.hold = -1));
     }
   let ce = (e, t, n) => {
-      let r = e.job == `run` ? P : se;
+      let r = e.job == `run` ? P : seB;
       for (let i = 0; i < 25; i++) {
-        let i = r[(Math.random() * r.length) | 0],
-          [a, o] = tb(i.a),
+        let i = pick(r, t, 150);
+        if (!i) break;
+        let [a, o] = tb(i.a),
           s = Math.hypot(a - t.x, o - t.z);
         if (!(s > 150 || s < (n ? 6 : 60))) {
           ((e.e = i), (e.from = i.a), (e.t = Math.random() * i.l), (e.x = void 0), (e.w = 0), (e.nx = null));
@@ -4410,7 +5132,9 @@ function b8(e, t = 104) {
             let m = (e - n.cx) * -c + (t - n.cz) * s + n.lat;
             Math.abs(m - d) >= r ||
               ((n.side && n.sideOf === r) ||
-                ((n.side = u >= m ? 1 : -1), Math.abs(m + n.side * r) > l + 0.2 && Math.abs(m - n.side * r) < Math.abs(m + n.side * r) && (n.side *= -1), (n.sideOf = r)),
+                ((n.side = u >= m ? 1 : -1),
+                Math.abs(m + n.side * r) > l + 0.2 && Math.abs(m - n.side * r) < Math.abs(m + n.side * r) && (n.side *= -1),
+                (n.sideOf = r)),
               (d = m + n.side * r),
               (p = !0));
           };
@@ -4706,7 +5430,8 @@ function n5(e, { who: t = `adult`, g: n = `f`, season: r = `fall` } = {}) {
         ),
     c || t == `adult`)
   )
-    for (let e of [1, -1]) S.push(Y([0.09, 0.45, 0.1 * e], [0.1, 0.2, 0.12 * e], 0.013, `#333b40`), Y([-0.1, 0.5, 0.1 * e], [0.09, 0.45, 0.1 * e], 0.013, `#333b40`));
+    for (let e of [1, -1])
+      S.push(Y([0.09, 0.45, 0.1 * e], [0.1, 0.2, 0.12 * e], 0.013, `#333b40`), Y([-0.1, 0.5, 0.1 * e], [0.09, 0.45, 0.1 * e], 0.013, `#333b40`));
   (x(`torso`, S),
     x(
       `head`,
@@ -4732,7 +5457,8 @@ function n5(e, { who: t = `adult`, g: n = `f`, season: r = `fall` } = {}) {
         if ((s.push(J(new bx(0.006, 0.008, 0.038), `#a8564a`, [0.092, 0.058, 0])), t)) {
           if (n) s.push(Sx([-0.115, 0.12, 0], 0.05, a));
           else if (r)
-            for (let e of [1, -1]) s.push(m3([-0.05, 0.06, 0.095 * e], [-0.08, -0.1, 0.12 * e], 0.027, a, 0.016), Sx([-0.05, 0.062, 0.095 * e], 0.022, `#f7d154`));
+            for (let e of [1, -1])
+              s.push(m3([-0.05, 0.06, 0.095 * e], [-0.08, -0.1, 0.12 * e], 0.027, a, 0.016), Sx([-0.05, 0.062, 0.095 * e], 0.022, `#f7d154`));
           else s.push(m3([-0.1, 0.11, 0], [-0.17, -0.02, 0], 0.036, a, 0.03), m3([-0.17, -0.02, 0], [-0.17, -0.17, 0], 0.03, a, 0.012));
         }
         if (n) {
@@ -4755,7 +5481,14 @@ function n5(e, { who: t = `adult`, g: n = `f`, season: r = `fall` } = {}) {
         for (let e of [-1, 0, 1]) s.push(J(new bx(0.17, 0.012, 0.02), `#2b2f35`, [-0.01, 0.246 - Math.abs(e) * 0.014, e * 0.05], [e * 0.35, 0, -0.07]));
         for (let e of [1, -1]) s.push(Y([0.01, 0.13, 0.095 * e], [0.03, 0.005, 0.035 * e], 0.004, `#2b2f35`));
         return s.map((e) => (o == 1 ? e : t5(e, o)));
-      })({ f: o, old: s, kid: c, hat: u ? l[1] : null, helmet: c ? l[1] : t == `parent` ? `#33415a` : s ? `#e9e4d8` : o ? `#f3efe6` : `#c4452f`, beard: t == `parent` }),
+      })({
+        f: o,
+        old: s,
+        kid: c,
+        hat: u ? l[1] : null,
+        helmet: c ? l[1] : t == `parent` ? `#33415a` : s ? `#e9e4d8` : o ? `#f3efe6` : `#c4452f`,
+        beard: t == `parent`,
+      }),
     ));
   let C = (e, t, n, r, i, a = 0.55) =>
       x(
@@ -4851,7 +5584,11 @@ function n5(e, { who: t = `adult`, g: n = `f`, season: r = `fall` } = {}) {
           d = Math.sin(-n),
           f = 0.31 * r,
           p = new vx(0.4 + -0.3 * l + f * d, 1.09, 0.3 * d + f * l);
-        (A(s, p, 0.29, 0.27, new vx(-0.3, -1, 0.5 * r), j), k(a[`ua` + t], s, j), k(a[`fa` + t], j, p), a[`el` + t].position.copy(j), a[`hd` + t].position.copy(p));
+        (A(s, p, 0.29, 0.27, new vx(-0.3, -1, 0.5 * r), j),
+          k(a[`ua` + t], s, j),
+          k(a[`fa` + t], j, p),
+          a[`el` + t].position.copy(j),
+          a[`hd` + t].position.copy(p));
       }
     }),
     i
@@ -5333,7 +6070,22 @@ function rS() {
 }
 var iS = {},
   aS = { x: 0, go: 0, br: 0 },
-  oS = { ArrowUp: `w`, ArrowDown: `s`, ArrowLeft: `a`, ArrowRight: `d`, w: `w`, a: `a`, s: `s`, d: `d`, W: `w`, A: `a`, S: `s`, D: `d`, Shift: `sp`, ' ': `hop` };
+  oS = {
+    ArrowUp: `w`,
+    ArrowDown: `s`,
+    ArrowLeft: `a`,
+    ArrowRight: `d`,
+    w: `w`,
+    a: `a`,
+    s: `s`,
+    d: `d`,
+    W: `w`,
+    A: `a`,
+    S: `s`,
+    D: `d`,
+    Shift: `sp`,
+    " ": `hop`,
+  };
 (addEventListener(`keydown`, (e) => {
   let t = oS[e.key];
   if ((t && ((iS[t] = 1), e.preventDefault()), e.repeat)) return;
@@ -5526,7 +6278,7 @@ function CC(e, t, n, r, i, a, o, s) {
     e.rotate(o),
     e.translate(-i, -a),
     (e.imageSmoothingEnabled = !0),
-    e.drawImage(C4, W.B.x0, W.B.z0),
+    e.drawImage(C4, MAP.x0, MAP.z0, MAP.w, MAP.h),
     g9 &&
       ((e.strokeStyle = `#e8620c`),
       (e.lineWidth = (s ? 5 : 4.5) / r),
@@ -5536,7 +6288,7 @@ function CC(e, t, n, r, i, a, o, s) {
       g9.p.slice(1).forEach((t) => e.lineTo(...t)),
       e.stroke()),
     (e.fillStyle = `#1f6fb2`));
-  for (let t of W.docks) (e.beginPath(), e.arc(t.x, t.z, 3.2 / r, 0, 7), e.fill());
+  for (let t of W.allDocks) (e.beginPath(), e.arc(t.x, t.z, 3.2 / r, 0, 7), e.fill());
   (CS && ((e.fillStyle = `#e8620c`), (e.strokeStyle = `#fff`), (e.lineWidth = 2 / r), e.beginPath(), e.arc(CS.x, CS.z, 7 / r, 0, 7), e.fill(), e.stroke()),
     e.save(),
     e.translate($.x, $.z),
@@ -5560,7 +6312,9 @@ function CC(e, t, n, r, i, a, o, s) {
       i = o - Math.PI / 2,
       a = t * 0.062;
     (e.save(),
-      s ? e.translate(30 * (t / e.canvas.clientWidth || 1), 40 * (t / e.canvas.clientWidth || 1)) : e.translate(t / 2 + Math.cos(i) * r, n / 2 + Math.sin(i) * r));
+      s
+        ? e.translate(30 * (t / e.canvas.clientWidth || 1), 40 * (t / e.canvas.clientWidth || 1))
+        : e.translate(t / 2 + Math.cos(i) * r, n / 2 + Math.sin(i) * r));
     let c = s ? 16 * (t / e.canvas.clientWidth || 1) : a;
     ((e.fillStyle = `#a8432f`),
       (e.strokeStyle = `#fbf6ea`),
@@ -5611,7 +6365,8 @@ function wC() {
         p = Math.max(d, Math.min(t.width - d, (e[1] - a) * r * n + t.width / 2)),
         m = (e[2] - o) * r * n + t.height / 2,
         h = m;
-      for (let e of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5]) if (((h = m + e * f), !c.some((e) => Math.abs(e[0] - p) < e[2] + d && Math.abs(e[1] - h) < f * 0.95))) break;
+      for (let e of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5])
+        if (((h = m + e * f), !c.some((e) => Math.abs(e[0] - p) < e[2] + d && Math.abs(e[1] - h) < f * 0.95))) break;
       (c.push([p, h, d]), i.strokeText(u, p, h), (i.fillStyle = f7.seen.includes(l) ? `#a8432f` : `#16283c`), i.fillText(u, p, h));
     });
   }
@@ -5733,8 +6488,8 @@ function lw(e, t = !0) {
             }
           }
           (($.curb = g && (t || n) ? ($.curb || 0) + e : 0),
-            ($.x = Math.max(W.B.x0 + 12, Math.min(W.B.x1 - 12, $.x))),
-            ($.z = Math.max(W.B.z0 + 12, Math.min(W.B.z1 - 12, $.z))),
+            ($.x = Math.max(MAP.x0 + 12, Math.min(MAP.x0 + MAP.w - 12, $.x))),
+            ($.z = Math.max(MAP.z0 + 12, Math.min(MAP.z0 + MAP.h - 12, $.z))),
             $.gy,
             ($.gy = _2($.x, $.z)),
             ($.vy -= 9.8 * e),
@@ -5801,7 +6556,11 @@ function lw(e, t = !0) {
                     let r = r6(`#f0c93e`, `#e07a1f`);
                     for (let e of t) {
                       let t = new gl(r, ES);
-                      ((t.castShadow = !0), t.position.set(e[0], _2(...e), e[1]), t.scale.setScalar(1.15), h7.add(t), wS.push({ x: e[0], z: e[1], m: t, got: !1 }));
+                      ((t.castShadow = !0),
+                        t.position.set(e[0], _2(...e), e[1]),
+                        t.scale.setScalar(1.15),
+                        h7.add(t),
+                        wS.push({ x: e[0], z: e[1], m: t, got: !1 }));
                     }
                     uC();
                   } else ((SS = pb.route($.x, $.z, ...e.B).len / 7), eC(...e.B));
@@ -5843,7 +6602,7 @@ function lw(e, t = !0) {
               (function () {
                 let e = null,
                   t = 26;
-                for (let n of W.roads) {
+                for (let n of blocks.roadsNear($.x, $.z)) {
                   if (n.n == null || n.n < 0 || !W.names[n.n]) continue;
                   let r = n.p;
                   for (let i = 2; i < r.length; i += 2) {
@@ -5862,7 +6621,7 @@ function lw(e, t = !0) {
                 }
                 let n = null,
                   r = 24;
-                for (let e of W.signs) {
+                for (let e of blocks.signsNear($.x, $.z)) {
                   let t = Math.hypot(e.x - $.x, e.z - $.z) + (e.k >= 4 ? 5 : 0);
                   t < r && ((r = t), (n = e.n));
                 }
@@ -5971,6 +6730,7 @@ function lw(e, t = !0) {
     (r9.follow(n),
     f9(n.x, n.z, _7 < 0.9 ? 48 : 66),
     _6(n.x, n.z),
+    blocks.tick(n.x, n.z, v9 == `ride` ? 5 : 12),
     t && ((m7.shadowMap.autoUpdate = !1), (m7.shadowMap.needsUpdate = (rw = (rw + 1) % 3) == 0 || hS), m7.render(h7, g7), v9 == `ride` && cw++ % 2 == 0))
   ) {
     c7(`#spd`).textContent = Math.round(Math.abs($.v) * (T7() ? 3.6 : 2.237));
@@ -6051,7 +6811,12 @@ function mw() {
           let n = (e / t) * 6.283 * 3.1,
             r = 1 + a() * 2.9,
             i = 3.6 + a() * 1.4;
-          return { c: new o(Math.cos(n) * r, 8.6 - r * 0.55 - i / 2 + a() * 0.6, Math.sin(n) * r), rot: [0, -n + Math.PI / 2 + (a() - 0.5) * 0.8, 0], w: 2.4, h: i };
+          return {
+            c: new o(Math.cos(n) * r, 8.6 - r * 0.55 - i / 2 + a() * 0.6, Math.sin(n) * r),
+            rot: [0, -n + Math.PI / 2 + (a() - 0.5) * 0.8, 0],
+            w: 2.4,
+            h: i,
+          };
         },
         u = { near: s(74, 2.3, c(1)), far: s(16, 4.6, c(0.72)), wn: s(64, 2, l), wf: s(20, 2.6, l) },
         d = (e) => {
@@ -6098,15 +6863,32 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           let a = new El(t, n, r);
           return ((a.castShadow = i), (a.receiveShadow = !0), (a.frustumCulled = !1), (a.count = 0), a.setColorAt(0, p6.set(`#fff`)), e.add(a), a);
         },
-        _ = t.length,
-        v = { bn: g(d(!0), h, 900, !0), bf: g(d(!1), h, _, !1), near: g(u.near, p, 900, !0), far: g(u.far, p, _, !1), wn: g(u.wn, m, 200, !0), wf: g(u.wf, m, 200, !1) };
-      for (let e of t)
-        (f6.position.set(e.x, q(e.x, e.z) - 0.05, e.z),
-          f6.rotation.set(0, e.a, 0),
-          f6.scale.set(e.s, e.s * (0.92 + e.c * 0.25), e.s),
-          f6.updateMatrix(),
-          (e.m = f6.matrix.clone()),
-          (e.col = new V()));
+        _ = 4200,
+        v = {
+          bn: g(d(!0), h, 900, !0),
+          bf: g(d(!1), h, _, !1),
+          near: g(u.near, p, 900, !0),
+          far: g(u.far, p, _, !1),
+          wn: g(u.wn, m, 200, !0),
+          wf: g(u.wf, m, 200, !1),
+        };
+      let groups = new Map(),
+        seas = null;
+      let prep = (t) => {
+        for (let e of t)
+          (f6.position.set(e.x, q(e.x, e.z) - 0.05, e.z),
+            f6.rotation.set(0, e.a, 0),
+            f6.scale.set(e.s, e.s * (0.92 + e.c * 0.25), e.s),
+            f6.updateMatrix(),
+            (e.m = f6.matrix.clone()),
+            (e.col = new V()));
+        if (seas) for (let n of t) n.col.set(n.w ? seas.willow[(n.c * 2) | 0] : seas.leaves[(n.c * seas.leaves.length) | 0]);
+        let g = { t, x: 0, z: 0, r: 0 };
+        for (let e of t) ((g.x += e.x / t.length), (g.z += e.z / t.length));
+        for (let e of t) g.r = Math.max(g.r, Math.hypot(e.x - g.x, e.z - g.z));
+        return g;
+      };
+      spread(t, (k, l) => groups.set(k, prep(l)));
       let y = 1e9,
         b = 0,
         x = !1,
@@ -6123,7 +6905,9 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
                 let t = a + (e - 1) * 0.8 + r() * 0.4,
                   i = [0.55, 0.75, 1][e],
                   s = [c[0] * i + 0.05, o + (c[1] - o) * i, c[2] * i];
-                n.push(Y(s, [s[0] + Math.cos(t) * (0.8 + r() * 0.6), s[1] + 0.7 + r() * 0.8, s[2] + Math.sin(t) * (0.8 + r() * 0.6)], 0.032, `#66574a`, 0.01, 3));
+                n.push(
+                  Y(s, [s[0] + Math.cos(t) * (0.8 + r() * 0.6), s[1] + 0.7 + r() * 0.8, s[2] + Math.sin(t) * (0.8 + r() * 0.6)], 0.032, `#66574a`, 0.01, 3),
+                );
               }
           }
           return p3(n);
@@ -6137,24 +6921,46 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           let i = (e, t, n) => {
             e.count >= e.instanceMatrix.count || (e.setMatrixAt(e.count, t.m), n && e.setColorAt(e.count, t.col), e.count++);
           };
-          for (let a of t) {
-            let t = Math.hypot(a.x - e, a.z - n) < r;
-            (i(t ? v.bn : v.bf, a), x || i(a.w ? (t ? v.wn : v.wf) : t ? v.near : v.far, a, 1));
+          let lim = 620 * reachK;
+          for (let g of groups.values()) {
+            let gd = Math.hypot(g.x - e, g.z - n);
+            if (gd > lim + g.r) continue;
+            for (let a of g.t) {
+              let k_ = Math.hypot(a.x - e, a.z - n);
+              if (k_ > lim) continue;
+              let t = k_ < r;
+              (i(t ? v.bn : v.bf, a), x || i(a.w ? (t ? v.wn : v.wf) : t ? v.near : v.far, a, 1));
+            }
           }
-          for (let e in v) ((v[e].instanceMatrix.needsUpdate = !0), (v[e].instanceColor.needsUpdate = !0));
+          for (let e in v) ((v[e].visible = v[e].count > 0), (v[e].instanceMatrix.needsUpdate = !0), (v[e].instanceColor.needsUpdate = !0));
         };
       return (
         (T.season = (e) => {
           ((x = !!e.bare), (v.bn.geometry = x ? w[0] : C[0]), (v.bf.geometry = x ? w[1] : C[1]));
-          for (let n of t) n.col.set(n.w ? e.willow[(n.c * 2) | 0] : e.leaves[(n.c * e.leaves.length) | 0]);
+          seas = e;
+          for (let g of groups.values()) for (let n of g.t) n.col.set(n.w ? e.willow[(n.c * 2) | 0] : e.leaves[(n.c * e.leaves.length) | 0]);
           y = 1e9;
+        }),
+        (T.add = (k, l) => {
+          l.length && (groups.set(k, prep(l)), (y = 1e9));
+        }),
+        (T.drop = (k) => {
+          groups.delete(k) && (y = 1e9);
         }),
         T
       );
     })(h7, n9.trees, l7)),
     await b7(`Lighting the lamps`, 68),
     (r9 = (function (e, t, n) {
-      let r = { top: { value: new V() }, mid: { value: new V() }, hor: { value: new V() }, sun: { value: new B() }, sc: { value: new V() }, night: n.night, t: n.time },
+      let r = {
+          top: { value: new V() },
+          mid: { value: new V() },
+          hor: { value: new V() },
+          sun: { value: new B() },
+          sc: { value: new V() },
+          night: n.night,
+          t: n.time,
+        },
         i = new pf({
           uniforms: r,
           side: 1,
@@ -6212,7 +7018,12 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
             d.material.color.set(a.fog).multiplyScalar(0.45),
             (t.toneMappingExposure = a.exp));
           let u = t.toneMapping;
-          ((t.toneMapping = 0), f?.dispose(), (f = c.fromScene(l, 0.02, 0.1, 300)), (t.toneMapping = u), (e.environment = f.texture), (e.environmentIntensity = 0.42));
+          ((t.toneMapping = 0),
+            f?.dispose(),
+            (f = c.fromScene(l, 0.02, 0.1, 300)),
+            (t.toneMapping = u),
+            (e.environment = f.texture),
+            (e.environmentIntensity = 0.42));
         },
         follow(e) {
           let t = 0.29296875,
@@ -6350,288 +7161,345 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
       Sy(31);
       let n = new hf({ vertexColors: !0, roughness: 0.62, metalness: 0.12 }),
         r = new hf({ vertexColors: !0, roughness: 0.95 }),
-        i = [[], [], [], [], []];
-      for (let e = 0; e < W.fences.length; e += 6) {
-        let [t, n, r, a, o, s] = W.fences.slice(e, e + 6),
-          c = Math.hypot(r - t, a - n);
-        c < 0.3 ||
-          E4((t + r) / 2, (n + a) / 2) == 2 ||
-          [0, 0.25, 0.5, 0.75, 1].some((e) => db(t + (r - t) * e, n + (a - n) * e).d < 0.6) ||
-          (i[o].push({ x: (t + r) / 2, z: (n + a) / 2, a: t, b: n, c: r, d: a, l: c, h: s / 10 }), f2(t, n, r, a, s / 10, o == 1 ? 6 : 1));
-      }
-      let a = (e, t) => {
-        let n = q(e.a, e.b),
-          r = q(e.c, e.d);
-        (t.position.set(e.x, (n + r) / 2 - 0.02, e.z),
-          t.rotation.set(0, -Math.atan2(e.d - e.b, e.c - e.a), Math.atan2(r - n, e.l), `YXZ`),
-          t.scale.set(e.l * 1.005, e.h, 1));
-      };
-      (v6(e, ex(), tx(), n, i[0], a, 26, 190, 500),
-        v6(e, nx(), Q(new x8(1, 0.05, 0.03), `#4b5550`, [0, 0.7, 0]), n, i[1], a, 34, 110, 400),
-        v6(e, rx(), tx(), n, i[3], a, 40, 150, 300),
-        h6(
+        root = e,
+        lod = {},
+        far_ = {
+          f0: [ex, tx, 22, 150, 300, 1400],
+          f1: [nx, () => Q(new x8(1, 0.05, 0.03), `#4b5550`, [0, 0.7, 0]), 28, 90, 300, 1000],
+          f3: [rx, tx, 30, 130, 260, 1400],
+          bench: [T3, () => Q(new x8(1.8, 0.5, 0.45), `#3d5540`, [0, 0.35, 0]), 45, 180, 120, 500],
+        },
+        sigs = [];
+      let near = (k, id, list, fn) => {
+          let h = (lod[id] ??= v6(root, far_[id][0](), far_[id][1](), n, [], (e, t) => e.fn(e, t), ...far_[id].slice(2)));
+          for (let e of list) e.fn = fn;
+          k == `core` ? spread(list, (k, l) => h.add(k, l)) : h.add(k, list);
+        },
+        nh6 = (e, id, geo, m, list, fn, sh = !0) => list.length && h6(e, kit(id, geo), m, list, fn, sh, 130, 170);
+      // fences, benches, bins, hydrants, shelters and signal heads of the core or of one block
+      let furnish = (e, key, D, sigE) => {
+        let i = [[], [], [], [], []];
+        for (let e = 0; e < D.fences.length; e += 6) {
+          let [t, n, r, a, o, s] = D.fences.slice(e, e + 6),
+            c = Math.hypot(r - t, a - n);
+          c < 0.3 ||
+            E4((t + r) / 2, (n + a) / 2) == 2 ||
+            [0, 0.25, 0.5, 0.75, 1].some((e) => db(t + (r - t) * e, n + (a - n) * e).d < 0.6) ||
+            (i[o].push({ x: (t + r) / 2, z: (n + a) / 2, a: t, b: n, c: r, d: a, l: c, h: s / 10 }), f2(t, n, r, a, s / 10, o == 1 ? 6 : 1));
+        }
+        let a = (e, t) => {
+          let n = q(e.a, e.b),
+            r = q(e.c, e.d);
+          (t.position.set(e.x, (n + r) / 2 - 0.02, e.z),
+            t.rotation.set(0, -Math.atan2(e.d - e.b, e.c - e.a), Math.atan2(r - n, e.l), `YXZ`),
+            t.scale.set(e.l * 1.005, e.h, 1));
+        };
+        (near(key, `f0`, i[0], a),
+          near(key, `f1`, i[1], a),
+          near(key, `f3`, i[3], a),
+          nh6(
+            e,
+            `u1`,
+            () =>
+              w8([
+                Q(new x8(1.01, 1.35, 0.36), `#a59d90`, [0, 0.28, 0]),
+                Q(new x8(1.02, 0.1, 0.46), `#bdb6a8`, [0, 0.99, 0]),
+                ...[0, 1, 2, 3].flatMap((e) =>
+                  [0, 1].map((t) =>
+                    Q(new x8(0.44, 0.2, 0.375), [`#998f80`, `#b0a899`, `#a39a8a`, `#8f877a`][(e + t * 2) % 4], [
+                      -0.25 + t * 0.5 + (e % 2 ? 0.06 : -0.03),
+                      0.12 + e * 0.24,
+                      0,
+                    ]),
+                  ),
+                ),
+              ]),
+            r,
+            i[2],
+            a,
+          ),
+          nh6(
+            e,
+            `u2`,
+            () =>
+              w8([
+                Q(new x8(1.02, 0.3, 0.05), `#b3b8ba`, [0, 0.8, 0]),
+                Q(new x8(1.02, 0.06, 0.1), `#9da3a6`, [0, 0.8, 0.02]),
+                Q(new x8(0.06, 1, 0.1), `#7f8587`, [-0.4, 0.45, -0.05]),
+              ]),
+            n,
+            i[4],
+            a,
+            !1,
+          ));
+        let o = [];
+        for (let e of D.paths) for (let t = 2; t < e.p.length; t += 2) o.push([e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]]);
+        for (let e of D.roads) for (let t = 2; t < e.p.length; t += 2) o.push([e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]]);
+        let s = new Map();
+        for (let e of o)
+          for (let t = Math.floor((Math.min(e[0], e[2]) - 12) / 24); t <= Math.floor((Math.max(e[0], e[2]) + 12) / 24); t++)
+            for (let n = Math.floor((Math.min(e[1], e[3]) - 12) / 24); n <= Math.floor((Math.max(e[1], e[3]) + 12) / 24); n++) {
+              let r = t * 4096 + n;
+              (s.has(r) || s.set(r, []), s.get(r).push(e));
+            }
+        let c = (e, t) => {
+            let n = 1e9,
+              r = 0;
+            for (let i of s.get(Math.floor(e / 24) * 4096 + Math.floor(t / 24)) || []) {
+              let [a, o] = E2(e, t, ...i),
+                s = Math.hypot(a - e, o - t);
+              s < n && s > 0.05 && ((n = s), (r = Math.atan2(o - t, a - e)));
+            }
+            return r;
+          },
+          l = { bench: 1.25, rack: 1.25, bin: 1.05, post: 1.05, fountain: 1 },
+          u = (e) => {
+            let t = D.fur[e] || [],
+              n = [];
+            for (let r = 0; r < t.length; r += 2)
+              if (E4(t[r], t[r + 1]) != 5 && E4(t[r], t[r + 1]) != 2 && m4(t[r], t[r + 1]) > 0.1) {
+                let i = fb(t[r], t[r + 1], l[e] || 0.9, (e, t) => E4(e, t) != 5 && E4(e, t) != 2 && m4(e, t) > 0.3);
+                i && n.push({ x: i[0], z: i[1], a: c(...i) });
+              }
+            return n;
+          },
+          d =
+            (e = 0) =>
+            (t, n) => {
+              (n.position.set(t.x, q(t.x, t.z), t.z), (n.rotation.y = -t.a + e));
+            },
+          f = (e, t) => e.forEach((e) => p2(e.x, e.z, t)),
+          p = u(`bench`);
+        (near(key, `bench`, p, d(Math.PI / 2)), f(p, 0.5));
+        let m = u(`bin`),
+          h = m.filter((e, t) => t % 5 < 2),
+          g = m.filter((e, t) => t % 5 >= 2);
+        (nh6(
           e,
-          w8([
-            Q(new x8(1.01, 1.35, 0.36), `#a59d90`, [0, 0.28, 0]),
-            Q(new x8(1.02, 0.1, 0.46), `#bdb6a8`, [0, 0.99, 0]),
-            ...[0, 1, 2, 3].flatMap((e) =>
-              [0, 1].map((t) =>
-                Q(new x8(0.44, 0.2, 0.375), [`#998f80`, `#b0a899`, `#a39a8a`, `#8f877a`][(e + t * 2) % 4], [
-                  -0.25 + t * 0.5 + (e % 2 ? 0.06 : -0.03),
-                  0.12 + e * 0.24,
-                  0,
+          `u3`,
+          () =>
+            w8([
+              Q(new x8(0.72, 1.18, 0.68), `#2f6b4a`, [0, 0.66, 0]),
+              Q(new x8(0.76, 0.08, 0.72), `#23513a`, [0, 1.28, 0], [0, 0, 0.04]),
+              Q(new x8(0.03, 0.2, 0.46), `#15211b`, [0.37, 1.02, 0]),
+              Q(new x8(0.02, 0.34, 0.4), `#e8ead8`, [0.365, 0.58, 0]),
+              Q(new x8(0.74, 0.1, 0.7), `#1a1f1c`, [0, 0.05, 0]),
+            ]),
+          n,
+          h,
+          d(),
+        ),
+          nh6(e, `u4`, () => ix(), n, g, d()),
+          f(m, 0.34),
+          nh6(
+            e,
+            `u5`,
+            () =>
+              w8(
+                [
+                  [0, 0, 0.3],
+                  [0.42, 0.12, 0.25],
+                  [0.15, 0.42, 0.27],
+                ].flatMap(([e, t, n]) => [
+                  Q(new C8(n, 10, 7), `#1d1f22`, [e, n * 0.72, t], [0, e * 3, 0], [1.05, 0.85, 1]),
+                  Q(new od(0.07, 0.16, 6), `#1d1f22`, [e, n * 1.6, t]),
                 ]),
               ),
-            ),
-          ]),
-          r,
-          i[2],
-          a,
-        ),
-        h6(
+            n,
+            m.filter((e, t) => t % 6 == 1 && E4(e.x, e.z) == 0),
+            (e, t) => {
+              let n = e.x - Math.sin(e.a) * 0.75,
+                r = e.z + Math.cos(e.a) * 0.75;
+              (t.position.set(n, _2(n, r), r), (t.rotation.y = e.a * 3));
+            },
+          ));
+        let _ = u(`hydrant`);
+        (nh6(
           e,
-          w8([
-            Q(new x8(1.02, 0.3, 0.05), `#b3b8ba`, [0, 0.8, 0]),
-            Q(new x8(1.02, 0.06, 0.1), `#9da3a6`, [0, 0.8, 0.02]),
-            Q(new x8(0.06, 1, 0.1), `#7f8587`, [-0.4, 0.45, -0.05]),
-          ]),
-          n,
-          i[4],
-          a,
-          !1,
-        ));
-      let o = [];
-      for (let e of W.paths) for (let t = 2; t < e.p.length; t += 2) o.push([e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]]);
-      for (let e of W.roads) for (let t = 2; t < e.p.length; t += 2) o.push([e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]]);
-      let s = new Map();
-      for (let e of o)
-        for (let t = Math.floor((Math.min(e[0], e[2]) - 12) / 24); t <= Math.floor((Math.max(e[0], e[2]) + 12) / 24); t++)
-          for (let n = Math.floor((Math.min(e[1], e[3]) - 12) / 24); n <= Math.floor((Math.max(e[1], e[3]) + 12) / 24); n++) {
-            let r = t * 4096 + n;
-            (s.has(r) || s.set(r, []), s.get(r).push(e));
-          }
-      let c = (e, t) => {
-          let n = 1e9,
-            r = 0;
-          for (let i of s.get(Math.floor(e / 24) * 4096 + Math.floor(t / 24)) || []) {
-            let [a, o] = E2(e, t, ...i),
-              s = Math.hypot(a - e, o - t);
-            s < n && s > 0.05 && ((n = s), (r = Math.atan2(o - t, a - e)));
-          }
-          return r;
-        },
-        l = { bench: 1.25, rack: 1.25, bin: 1.05, post: 1.05, fountain: 1 },
-        u = (e) => {
-          let t = W.fur[e],
-            n = [];
-          for (let r = 0; r < t.length; r += 2)
-            if (E4(t[r], t[r + 1]) != 5 && E4(t[r], t[r + 1]) != 2 && m4(t[r], t[r + 1]) > 0.1) {
-              let i = fb(t[r], t[r + 1], l[e] || 0.9, (e, t) => E4(e, t) != 5 && E4(e, t) != 2 && m4(e, t) > 0.3);
-              i && n.push({ x: i[0], z: i[1], a: c(...i) });
-            }
-          return n;
-        },
-        d =
-          (e = 0) =>
-          (t, n) => {
-            (n.position.set(t.x, q(t.x, t.z), t.z), (n.rotation.y = -t.a + e));
-          },
-        f = (e, t) => e.forEach((e) => p2(e.x, e.z, t)),
-        p = u(`bench`);
-      (v6(e, T3(), Q(new x8(1.8, 0.5, 0.45), `#3d5540`, [0, 0.35, 0]), n, p, d(Math.PI / 2), 60, 230), f(p, 0.5));
-      let m = u(`bin`),
-        h = m.filter((e, t) => t % 5 < 2),
-        g = m.filter((e, t) => t % 5 >= 2);
-      (h6(
-        e,
-        w8([
-          Q(new x8(0.72, 1.18, 0.68), `#2f6b4a`, [0, 0.66, 0]),
-          Q(new x8(0.76, 0.08, 0.72), `#23513a`, [0, 1.28, 0], [0, 0, 0.04]),
-          Q(new x8(0.03, 0.2, 0.46), `#15211b`, [0.37, 1.02, 0]),
-          Q(new x8(0.02, 0.34, 0.4), `#e8ead8`, [0.365, 0.58, 0]),
-          Q(new x8(0.74, 0.1, 0.7), `#1a1f1c`, [0, 0.05, 0]),
-        ]),
-        n,
-        h,
-        d(),
-      ),
-        h6(e, ix(), n, g, d()),
-        f(m, 0.34),
-        h6(
-          e,
-          w8(
-            [
-              [0, 0, 0.3],
-              [0.42, 0.12, 0.25],
-              [0.15, 0.42, 0.27],
-            ].flatMap(([e, t, n]) => [
-              Q(new C8(n, 10, 7), `#1d1f22`, [e, n * 0.72, t], [0, e * 3, 0], [1.05, 0.85, 1]),
-              Q(new od(0.07, 0.16, 6), `#1d1f22`, [e, n * 1.6, t]),
+          `u6`,
+          () =>
+            w8([
+              Q(new S8(0.12, 0.14, 0.5, 10), `#2a2c2e`, [0, 0.27, 0]),
+              Q(new S8(0.17, 0.17, 0.05, 10), `#2a2c2e`, [0, 0.03, 0]),
+              Q(new C8(0.135, 10, 6, 0, 6.29, 0, 1.6), `#d8dadb`, [0, 0.52, 0]),
+              Q(new S8(0.035, 0.035, 0.08, 5), `#d8dadb`, [0, 0.68, 0]),
+              Q(new S8(0.055, 0.055, 0.38, 8), `#d8dadb`, [0, 0.38, 0], [Math.PI / 2, 0, 0]),
+              Q(new S8(0.075, 0.075, 0.18, 8), `#d8dadb`, [0.12, 0.34, 0], [0, 0, Math.PI / 2]),
             ]),
-          ),
           n,
-          m.filter((e, t) => t % 6 == 1 && E4(e.x, e.z) == 0),
-          (e, t) => {
-            let n = e.x - Math.sin(e.a) * 0.75,
-              r = e.z + Math.cos(e.a) * 0.75;
-            (t.position.set(n, _2(n, r), r), (t.rotation.y = e.a * 3));
-          },
-        ));
-      let _ = u(`hydrant`);
-      (h6(
-        e,
-        w8([
-          Q(new S8(0.12, 0.14, 0.5, 10), `#2a2c2e`, [0, 0.27, 0]),
-          Q(new S8(0.17, 0.17, 0.05, 10), `#2a2c2e`, [0, 0.03, 0]),
-          Q(new C8(0.135, 10, 6, 0, 6.29, 0, 1.6), `#d8dadb`, [0, 0.52, 0]),
-          Q(new S8(0.035, 0.035, 0.08, 5), `#d8dadb`, [0, 0.68, 0]),
-          Q(new S8(0.055, 0.055, 0.38, 8), `#d8dadb`, [0, 0.38, 0], [Math.PI / 2, 0, 0]),
-          Q(new S8(0.075, 0.075, 0.18, 8), `#d8dadb`, [0.12, 0.34, 0], [0, 0, Math.PI / 2]),
-        ]),
-        n,
-        _,
-        d(),
-      ),
-        f(_, 0.2));
-      let v = u(`post`);
-      (h6(
-        e,
-        w8([
-          Q(new x8(0.5, 0.82, 0.52), `#1f4f94`, [0, 0.67, 0]),
-          Q(new S8(0.26, 0.26, 0.5, 16, 1, !1, 0, Math.PI), `#1f4f94`, [0, 1.08, 0], [Math.PI / 2, Math.PI / 2, 0]),
-          Q(new x8(0.02, 0.12, 0.4), `#e9ecef`, [0.255, 0.86, 0]),
-          Q(new x8(0.03, 0.05, 0.34), `#16386b`, [0.25, 1.12, 0]),
-          ...[
-            [0.2, 0.2],
-            [0.2, -0.2],
-            [-0.2, 0.2],
-            [-0.2, -0.2],
-          ].map(([e, t]) => Q(new x8(0.05, 0.28, 0.05), `#17345f`, [e, 0.14, t])),
-        ]),
-        n,
-        v,
-        d(),
-      ),
-        f(v, 0.36));
-      let y = u(`rack`);
-      (h6(
-        e,
-        w8(
-          [-0.45, 0.45]
-            .map((e) => Q(new cf(0.34, 0.026, 7, 14, Math.PI), `#8d9498`, [0, 0.5, e], [0, 0, 0], [1, 1, 1]))
-            .concat([-0.45, 0.45].flatMap((e) => [-0.34, 0.34].map((t) => Q(new S8(0.026, 0.026, 0.5, 7), `#8d9498`, [t, 0.25, e])))),
+          _,
+          d(),
         ),
-        n,
-        y,
-        d(Math.PI / 2),
-      ),
-        f(y, 0.5));
-      let b = u(`stop`);
-      (h6(
-        e,
-        w8([
-          Q(new S8(0.035, 0.035, 2.7, 7), `#7b8287`, [0, 1.35, 0]),
-          Q(new x8(0.03, 0.62, 0.42), `#f2f2ee`, [0, 2.45, 0]),
-          Q(new x8(0.034, 0.2, 0.42), `#f2b134`, [0, 2.64, 0]),
-          Q(new x8(0.036, 0.13, 0.13), `#1c1c1c`, [0, 2.4, 0]),
-        ]),
-        n,
-        b,
-        d(),
-      ),
-        f(b, 0.12));
-      let x = u(`bollard`);
-      (h6(
-        e,
-        w8([
-          Q(new S8(0.07, 0.085, 0.92, 10), `#2a302e`, [0, 0.46, 0]),
-          Q(new C8(0.08, 10, 6), `#2a302e`, [0, 0.94, 0]),
-          Q(new S8(0.074, 0.074, 0.05, 10), `#d9d9d2`, [0, 0.76, 0]),
-        ]),
-        n,
-        x,
-        d(),
-      ),
-        f(x, 0.12));
-      let S = u(`fountain`);
-      (h6(
-        e,
-        w8([
-          Q(new S8(0.15, 0.2, 0.85, 12), `#4f5a55`, [0, 0.42, 0]),
-          Q(new S8(0.24, 0.16, 0.12, 14), `#b5bbbd`, [0, 0.9, 0]),
-          Q(new S8(0.02, 0.02, 0.1, 6), `#d5d8da`, [0.12, 1, 0]),
-        ]),
-        n,
-        S,
-        d(),
-      ),
-        f(S, 0.25));
-      let C = b
-        .filter((e) => {
-          let t = e.x - Math.cos(e.a) * 1.4,
-            n = e.z - Math.sin(e.a) * 1.4;
-          return [
-            [0, 0],
-            [0, 2],
-            [0, -2],
-            [-1.6, 0],
-            [-1.6, 2],
-            [-1.6, -2],
-          ].every(([r, i]) => {
-            let a = t + Math.cos(e.a) * r - Math.sin(e.a) * i,
-              o = n + Math.sin(e.a) * r + Math.cos(e.a) * i;
-            return E4(a, o) == 0 && m4(a, o) > 0.2;
+          f(_, 0.2));
+        let v = u(`post`);
+        (nh6(
+          e,
+          `u7`,
+          () =>
+            w8([
+              Q(new x8(0.5, 0.82, 0.52), `#1f4f94`, [0, 0.67, 0]),
+              Q(new S8(0.26, 0.26, 0.5, 16, 1, !1, 0, Math.PI), `#1f4f94`, [0, 1.08, 0], [Math.PI / 2, Math.PI / 2, 0]),
+              Q(new x8(0.02, 0.12, 0.4), `#e9ecef`, [0.255, 0.86, 0]),
+              Q(new x8(0.03, 0.05, 0.34), `#16386b`, [0.25, 1.12, 0]),
+              ...[
+                [0.2, 0.2],
+                [0.2, -0.2],
+                [-0.2, 0.2],
+                [-0.2, -0.2],
+              ].map(([e, t]) => Q(new x8(0.05, 0.28, 0.05), `#17345f`, [e, 0.14, t])),
+            ]),
+          n,
+          v,
+          d(),
+        ),
+          f(v, 0.36));
+        let y = u(`rack`);
+        (nh6(
+          e,
+          `u8`,
+          () =>
+            w8(
+              [-0.45, 0.45]
+                .map((e) => Q(new cf(0.34, 0.026, 7, 14, Math.PI), `#8d9498`, [0, 0.5, e], [0, 0, 0], [1, 1, 1]))
+                .concat([-0.45, 0.45].flatMap((e) => [-0.34, 0.34].map((t) => Q(new S8(0.026, 0.026, 0.5, 7), `#8d9498`, [t, 0.25, e])))),
+            ),
+          n,
+          y,
+          d(Math.PI / 2),
+        ),
+          f(y, 0.5));
+        let b = u(`stop`);
+        (nh6(
+          e,
+          `u9`,
+          () =>
+            w8([
+              Q(new S8(0.035, 0.035, 2.7, 7), `#7b8287`, [0, 1.35, 0]),
+              Q(new x8(0.03, 0.62, 0.42), `#f2f2ee`, [0, 2.45, 0]),
+              Q(new x8(0.034, 0.2, 0.42), `#f2b134`, [0, 2.64, 0]),
+              Q(new x8(0.036, 0.13, 0.13), `#1c1c1c`, [0, 2.4, 0]),
+            ]),
+          n,
+          b,
+          d(),
+        ),
+          f(b, 0.12));
+        let x = u(`bollard`);
+        (nh6(
+          e,
+          `u10`,
+          () =>
+            w8([
+              Q(new S8(0.07, 0.085, 0.92, 10), `#2a302e`, [0, 0.46, 0]),
+              Q(new C8(0.08, 10, 6), `#2a302e`, [0, 0.94, 0]),
+              Q(new S8(0.074, 0.074, 0.05, 10), `#d9d9d2`, [0, 0.76, 0]),
+            ]),
+          n,
+          x,
+          d(),
+        ),
+          f(x, 0.12));
+        let S = u(`fountain`);
+        (nh6(
+          e,
+          `u11`,
+          () =>
+            w8([
+              Q(new S8(0.15, 0.2, 0.85, 12), `#4f5a55`, [0, 0.42, 0]),
+              Q(new S8(0.24, 0.16, 0.12, 14), `#b5bbbd`, [0, 0.9, 0]),
+              Q(new S8(0.02, 0.02, 0.1, 6), `#d5d8da`, [0.12, 1, 0]),
+            ]),
+          n,
+          S,
+          d(),
+        ),
+          f(S, 0.25));
+        let C = b
+          .filter((e) => {
+            let t = e.x - Math.cos(e.a) * 1.4,
+              n = e.z - Math.sin(e.a) * 1.4;
+            return [
+              [0, 0],
+              [0, 2],
+              [0, -2],
+              [-1.6, 0],
+              [-1.6, 2],
+              [-1.6, -2],
+            ].every(([r, i]) => {
+              let a = t + Math.cos(e.a) * r - Math.sin(e.a) * i,
+                o = n + Math.sin(e.a) * r + Math.cos(e.a) * i;
+              return E4(a, o) == 0 && m4(a, o) > 0.2;
+            });
+          })
+          .map((e) => ({ ...e, x: e.x - Math.cos(e.a) * 1.6, z: e.z - Math.sin(e.a) * 1.6 }));
+        nh6(
+          e,
+          `u12`,
+          () =>
+            w8([
+              Q(new x8(1.5, 0.09, 4), `#3a4046`, [0, 2.5, 0], [0, 0, 0.03]),
+              Q(new x8(0.03, 2, 3.7), `#9fb9c4`, [-0.62, 1.3, 0]),
+              Q(new x8(1.1, 2, 0.03), `#9fb9c4`, [-0.08, 1.3, -1.85]),
+              ...[
+                [-0.62, -1.85],
+                [-0.62, 1.85],
+                [0.5, -1.85],
+              ].map(([e, t]) => Q(new x8(0.07, 2.5, 0.07), `#3a4046`, [e, 1.25, t])),
+              Q(new x8(0.36, 0.06, 2.6), `#6e747a`, [-0.38, 0.48, 0]),
+              Q(new x8(0.05, 1.6, 1), `#f2b134`, [-0.6, 1.35, 1.1]),
+            ]),
+          n,
+          C,
+          d(),
+        );
+        for (let e of C)
+          for (let t of [-1.5, -0.5, 0.5, 1.5]) p2(e.x - Math.cos(e.a) * 0.5 - Math.sin(e.a) * t, e.z - Math.sin(e.a) * 0.5 + Math.cos(e.a) * t, 0.35);
+        let w = hb(sigE);
+        (nh6(
+          e,
+          `u13`,
+          () =>
+            w8([
+              Q(new S8(0.06, 0.085, 3.4, 9), `#23292a`, [0, 1.7, 0]),
+              Q(new S8(0.13, 0.16, 0.35, 9), `#23292a`, [0, 0.17, 0]),
+              Q(new x8(0.24, 0.92, 0.3), `#1b1e1f`, [0, 3.62, 0]),
+              ...[0, 1, 2].map((e) =>
+                Q(new S8(0.12, 0.12, 0.16, 10, 1, !0, 0, Math.PI), `#141617`, [0.17, 3.9 - e * 0.28, 0], [Math.PI / 2, Math.PI / 2, Math.PI / 2]),
+              ),
+            ]),
+          n,
+          w,
+          d(),
+        ),
+          f(w, 0.13));
+        if (w.length) {
+          let E = new El(
+              kit(`bulb`, () => new C8(0.085, 8, 6)),
+              sigMat,
+              w.length * 2,
+            ),
+            D = new co();
+          w.forEach((e, t) => {
+            for (let n of [0, 1])
+              (D.position.set(e.x + Math.cos(e.a) * 0.12, q(e.x, e.z) + (n ? 3.34 : 3.9), e.z + Math.sin(e.a) * 0.12),
+                D.updateMatrix(),
+                E.setMatrixAt(t * 2 + n, D.matrix),
+                E.setColorAt(t * 2 + n, O.set(`#111`)));
           });
-        })
-        .map((e) => ({ ...e, x: e.x - Math.cos(e.a) * 1.6, z: e.z - Math.sin(e.a) * 1.6 }));
-      h6(
+          (E.computeBoundingSphere(), e.add(E), sigs.push({ w, E, key }), (phase = ``));
+        }
+        return { bench: p, C };
+      };
+      let sigMat = new Tc({ toneMapped: !1 }),
+        O = new V(),
+        phase = ``;
+      furnish(
         e,
-        w8([
-          Q(new x8(1.5, 0.09, 4), `#3a4046`, [0, 2.5, 0], [0, 0, 0.03]),
-          Q(new x8(0.03, 2, 3.7), `#9fb9c4`, [-0.62, 1.3, 0]),
-          Q(new x8(1.1, 2, 0.03), `#9fb9c4`, [-0.08, 1.3, -1.85]),
-          ...[
-            [-0.62, -1.85],
-            [-0.62, 1.85],
-            [0.5, -1.85],
-          ].map(([e, t]) => Q(new x8(0.07, 2.5, 0.07), `#3a4046`, [e, 1.25, t])),
-          Q(new x8(0.36, 0.06, 2.6), `#6e747a`, [-0.38, 0.48, 0]),
-          Q(new x8(0.05, 1.6, 1), `#f2b134`, [-0.6, 1.35, 1.1]),
-        ]),
-        n,
-        C,
-        d(),
+        `core`,
+        W,
+        E6.filter((e) => ob.has(e.b) && e.b < W.nCore),
       );
-      for (let e of C) for (let t of [-1.5, -0.5, 0.5, 1.5]) p2(e.x - Math.cos(e.a) * 0.5 - Math.sin(e.a) * t, e.z - Math.sin(e.a) * 0.5 + Math.cos(e.a) * t, 0.35);
-      let w = hb();
-      (h6(
-        e,
-        w8([
-          Q(new S8(0.06, 0.085, 3.4, 9), `#23292a`, [0, 1.7, 0]),
-          Q(new S8(0.13, 0.16, 0.35, 9), `#23292a`, [0, 0.17, 0]),
-          Q(new x8(0.24, 0.92, 0.3), `#1b1e1f`, [0, 3.62, 0]),
-          ...[0, 1, 2].map((e) => Q(new S8(0.12, 0.12, 0.16, 10, 1, !0, 0, Math.PI), `#141617`, [0.17, 3.9 - e * 0.28, 0], [Math.PI / 2, Math.PI / 2, Math.PI / 2])),
-        ]),
-        n,
-        w,
-        d(),
-      ),
-        f(w, 0.13));
-      let T = w.length,
-        E = new El(new C8(0.085, 8, 6), new Tc({ toneMapped: !1 }), T * 2),
-        D = new co(),
-        O = new V();
-      (w.forEach((e, t) => {
-        for (let n of [0, 1])
-          (D.position.set(e.x + Math.cos(e.a) * 0.12, q(e.x, e.z) + (n ? 3.34 : 3.9), e.z + Math.sin(e.a) * 0.12),
-            D.updateMatrix(),
-            E.setMatrixAt(t * 2 + n, D.matrix),
-            E.setColorAt(t * 2 + n, O.set(`#111`)));
-      }),
-        (E.frustumCulled = !1),
-        e.add(E));
-      let k = ``,
-        [A, j] = W.firehouse,
+      let [A, j] = W.firehouse,
         M = null;
       for (let e of W.roads)
         if (e.k == 1)
@@ -6660,16 +7528,22 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           h: M.a + [0.4, 0.3, 2.9, 3.6][t],
         })),
         station: [ne, re],
-        counts: { fence: i.map((e) => e.length), bench: p.length, bin: m.length, shelter: C.length, lights: T },
+        put: furnish,
+        drop(k) {
+          for (let e in lod) lod[e].drop(k);
+          sigs = sigs.filter((e) => e.key != k);
+        },
         tick() {
           let e = cb(0) + `/` + cb(1);
-          if (e === k) return;
-          k = e;
+          if (e === phase) return;
+          phase = e;
           let t = [cb(0), cb(1)];
-          (w.forEach((e, n) => {
-            (E.setColorAt(n * 2, O.set(t[e.ax] ? `#2a0a08` : `#ff3b22`)), E.setColorAt(n * 2 + 1, O.set(t[e.ax] ? `#35ff8a` : `#06240f`)));
-          }),
-            (E.instanceColor.needsUpdate = !0));
+          for (let { w, E } of sigs) {
+            w.forEach((e, n) => {
+              (E.setColorAt(n * 2, O.set(t[e.ax] ? `#2a0a08` : `#ff3b22`)), E.setColorAt(n * 2 + 1, O.set(t[e.ax] ? `#35ff8a` : `#06240f`)));
+            });
+            E.instanceColor.needsUpdate = !0;
+          }
         },
       };
     })(h7, n9)),
@@ -7120,7 +7994,11 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           let t = 1;
           for (; t < P.length - 1 && F[t] < e;) t++;
           let n = (e - F[t - 1]) / (F[t] - F[t - 1] || 1);
-          return [P[t - 1][0] + (P[t][0] - P[t - 1][0]) * n, P[t - 1][1] + (P[t][1] - P[t - 1][1]) * n, Math.atan2(P[t][1] - P[t - 1][1], P[t][0] - P[t - 1][0])];
+          return [
+            P[t - 1][0] + (P[t][0] - P[t - 1][0]) * n,
+            P[t - 1][1] + (P[t][1] - P[t - 1][1]) * n,
+            Math.atan2(P[t][1] - P[t - 1][1], P[t][0] - P[t - 1][0]),
+          ];
         },
         ue = [
           [700, -290],
@@ -7342,12 +8220,14 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
                   [1, 0.92, 0.62],
                 ),
               );
-            for (let t = 0; t < 5; t++) e.push(m5(new cf(15 - t * 2.1, 0.28, 6, 40, Math.PI), `#c9bda2`, [-t * 1.1 - 0.5, 1.4, 0], [0, Math.PI / 2, 0], [1, 0.92, 1]));
+            for (let t = 0; t < 5; t++)
+              e.push(m5(new cf(15 - t * 2.1, 0.28, 6, 40, Math.PI), `#c9bda2`, [-t * 1.1 - 0.5, 1.4, 0], [0, Math.PI / 2, 0], [1, 0.92, 1]));
             e.push(m5(new c(13, 2.4, 32), `#a99f8c`, [-3.4, 0.2, 0]), m5(new c(6, 0.1, 26), `#8a6a4a`, [-1, 1.45, 0]));
             for (let t = 0; t < 4; t++) e.push(m5(new c(0.5, 0.35 * (4 - t), 32), `#b8ae9b`, [3.35 + t * 0.5, 0.17 * (4 - t) - 0.1, 0]));
             let t = 1.81;
             o(h5(e.map((e) => e)), l, -96, -479, t);
-            for (let e = -15; e <= 15; e += 2) for (let n of [2.6, -3, -8]) p2(-96 + Math.cos(t) * n - Math.sin(t) * e, -479 + Math.sin(t) * n + Math.cos(t) * e, 1.6);
+            for (let e = -15; e <= 15; e += 2)
+              for (let n of [2.6, -3, -8]) p2(-96 + Math.cos(t) * n - Math.sin(t) * e, -479 + Math.sin(t) * n + Math.cos(t) * e, 1.6);
           }
           {
             let e = [
@@ -7379,7 +8259,8 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
                   ((i = a), (t = e), (n = r));
               }
             let a = [m5(new s(6.6, 6.6, 0.4, 32), `#b8543c`, [0, 0.2, 0]), m5(new s(1.3, 1.3, 4, 16), `#e9d9b2`, [0, 2.2, 0])];
-            for (let e = 0; e < 16; e++) a.push(m5(new s(0.4, 7.1, 2.3, 3, 1, !0, 0, f5 / 16), e % 2 ? `#c4452f` : `#f5ecd6`, [0, 5.3, 0], [0, (e / 16) * f5, 0]));
+            for (let e = 0; e < 16; e++)
+              a.push(m5(new s(0.4, 7.1, 2.3, 3, 1, !0, 0, f5 / 16), e % 2 ? `#c4452f` : `#f5ecd6`, [0, 5.3, 0], [0, (e / 16) * f5, 0]));
             for (let e = 0; e < 16; e++)
               a.push(
                 m5(
@@ -7584,7 +8465,8 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
               l(b),
               o)
             )
-              for (let e of [1, -1]) (u5.rotation.set(Math.sin(r * 38 + n.ph) * 0.9 * e + (e < 0 ? Math.PI : 0), -n.h, 0, `YXZ`), (u5.position.y = s + 0.16), l(x));
+              for (let e of [1, -1])
+                (u5.rotation.set(Math.sin(r * 38 + n.ph) * 0.9 * e + (e < 0 ? Math.PI : 0), -n.h, 0, `YXZ`), (u5.position.y = s + 0.16), l(x));
           }
           if (p.ducks && Math.hypot(t.x - 230, t.z + 95) < 230)
             for (let t of T) {
@@ -7718,78 +8600,96 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
         },
       };
     })(h7, n9.trees, m9)),
-    (o9 = (function (e, t) {
-      let n = W.signs.length,
-        r = Math.ceil(n / 8) | 0,
-        i = t ? 2048 : 4096,
-        a = i / 8,
-        o = t ? 22 : 44;
-      Math.ceil((r * o) / i);
-      let s = Math.floor(i / o) * 8,
-        c = [];
-      for (let t = 0; t * s < n; t++) {
-        let r = document.createElement(`canvas`);
-        r.width = i;
-        let l = Math.min(s, n - t * s);
-        r.height = Math.ceil(l / 8) * o;
-        let u = r.getContext(`2d`);
-        ((u.textBaseline = `middle`), (u.textAlign = `center`));
-        let d = [],
-          f = [],
-          p = [];
-        for (let e = 0; e < l; e++) {
-          let n = W.signs[t * s + e],
-            [c, l] = n.k == 0 ? x5[(n.n.length * 7 + n.n.charCodeAt(0)) % 6] : b5[n.k],
-            m = (e % 8) * a,
-            h = ((e / 8) | 0) * o;
-          ((u.fillStyle = c), u.fillRect(m, h, a, o), (u.fillStyle = l));
-          let g = o * 0.66,
-            _ = () => (u.font = `${n.k == 3 || n.k == 4 ? `` : `600 `}${g}px ${n.k >= 3 ? `Georgia,serif` : `"Avenir Next","Segoe UI",Arial,sans-serif`}`);
-          _();
-          let v = u.measureText(n.n).width,
-            y = Math.min(1, (a * 0.94) / v);
-          (u.save(), u.translate(m + a / 2, h + o * 0.53), u.scale(Math.max(y, 0.6), 1), y < 0.6 && ((g *= y / 0.6), _()), u.fillText(n.n, 0, 0), u.restore());
-          let b = Math.min(a, Math.max(v * 1.12, o * 3)) / o,
-            x = (m + a / 2 - Math.min(a, Math.max(v * 1.12, o * 3)) / 2 + 1) / i,
-            S = (m + a / 2 + Math.min(a, Math.max(v * 1.12, o * 3)) / 2 - 1) / i,
-            C = 1 - (h + o - 1) / r.height,
-            w = 1 - (h + 1) / r.height,
-            T = Math.cos(n.a),
-            E = Math.sin(n.a),
-            D = -T;
-          !((e) => E4(n.x + E * e, n.z + D * e) != 5)(1.6) && E4(n.x - E * 1.6, n.z - D * 1.6) != 5 && ((E = -E), (D = -D));
-          let O = Math.max(n.y, q(n.x, n.z)) + (n.k == 3 || n.k == 5 ? 4.35 : 3.72),
-            k = Math.min(0.72, Math.max(0.36, (n.w * 0.98) / b)),
-            A = Math.min(n.w * 0.98, k * b),
-            j = D,
-            M = -E,
-            ee = (e, t, n, r, i, a, o, s) => {
-              let c = [e[0] - t * r, s - i, e[1] - n * r],
-                l = [e[0] + t * r, s - i, e[1] + n * r],
-                u = [l[0], s + i, l[2]],
-                m = [c[0], s + i, c[2]];
-              d.push(...c, ...l, ...u, ...c, ...u, ...m);
-              for (let e = 0; e < 6; e++) f.push(a, 0, o);
-              p.push(x, C, S, C, S, w, x, C, S, w, x, w);
-            };
-          if ((ee([n.x + E * 0.16, n.z + D * 0.16], j, M, A / 2, k / 2, E, D, O), n.k <= 3)) {
-            let e = Math.min(2, Math.max(1.1, 0.55 * b * 0.62)),
-              t = [n.x + E * (0.3 + e / 2), n.z + D * (0.3 + e / 2)],
-              r = O + 0.95;
-            for (let n of [1, -1]) ee([t[0] + j * 0.03 * n, t[1] + M * 0.03 * n], -E * n, -D * n, e / 2, 0.275, j * n, M * n, r);
+    (o9 = (function (root, t) {
+      let glowN = 0,
+        mats = new Map();
+      let put = (e, key, L) => {
+        if (!L.length) return;
+        let n = L.length,
+          r = Math.ceil(n / 4) | 0,
+          i = 2048,
+          a = i / 4,
+          o = 44;
+        Math.ceil((r * o) / i);
+        let s = Math.floor(i / o) * 4,
+          c = [];
+        for (let t = 0; t * s < n; t++) {
+          let r = document.createElement(`canvas`);
+          r.width = i;
+          let l = Math.min(s, n - t * s);
+          r.height = Math.ceil(l / 4) * o;
+          let u = r.getContext(`2d`);
+          ((u.textBaseline = `middle`), (u.textAlign = `center`));
+          let d = [],
+            f = [],
+            p = [];
+          for (let e = 0; e < l; e++) {
+            let n = L[t * s + e],
+              [c, l] = n.k == 0 ? x5[(n.n.length * 7 + n.n.charCodeAt(0)) % 6] : b5[n.k],
+              m = (e % 4) * a,
+              h = ((e / 4) | 0) * o;
+            ((u.fillStyle = c), u.fillRect(m, h, a, o), (u.fillStyle = l));
+            let g = o * 0.66,
+              _ = () => (u.font = `${n.k == 3 || n.k == 4 ? `` : `600 `}${g}px ${n.k >= 3 ? `Georgia,serif` : `"Avenir Next","Segoe UI",Arial,sans-serif`}`);
+            _();
+            let v = u.measureText(n.n).width,
+              y = Math.min(1, (a * 0.94) / v);
+            (u.save(),
+              u.translate(m + a / 2, h + o * 0.53),
+              u.scale(Math.max(y, 0.6), 1),
+              y < 0.6 && ((g *= y / 0.6), _()),
+              u.fillText(n.n, 0, 0),
+              u.restore());
+            let b = Math.min(a, Math.max(v * 1.12, o * 3)) / o,
+              x = (m + a / 2 - Math.min(a, Math.max(v * 1.12, o * 3)) / 2 + 1) / i,
+              S = (m + a / 2 + Math.min(a, Math.max(v * 1.12, o * 3)) / 2 - 1) / i,
+              C = 1 - (h + o - 1) / r.height,
+              w = 1 - (h + 1) / r.height,
+              T = Math.cos(n.a),
+              E = Math.sin(n.a),
+              D = -T;
+            !((e) => E4(n.x + E * e, n.z + D * e) != 5)(1.6) && E4(n.x - E * 1.6, n.z - D * 1.6) != 5 && ((E = -E), (D = -D));
+            let O = Math.max(n.y, q(n.x, n.z)) + (n.k == 3 || n.k == 5 ? 4.35 : 3.72),
+              k = Math.min(0.72, Math.max(0.36, (n.w * 0.98) / b)),
+              A = Math.min(n.w * 0.98, k * b),
+              j = D,
+              M = -E,
+              ee = (e, t, n, r, i, a, o, s) => {
+                let c = [e[0] - t * r, s - i, e[1] - n * r],
+                  l = [e[0] + t * r, s - i, e[1] + n * r],
+                  u = [l[0], s + i, l[2]],
+                  m = [c[0], s + i, c[2]];
+                d.push(...c, ...l, ...u, ...c, ...u, ...m);
+                for (let e = 0; e < 6; e++) f.push(a, 0, o);
+                p.push(x, C, S, C, S, w, x, C, S, w, x, w);
+              };
+            if ((ee([n.x + E * 0.16, n.z + D * 0.16], j, M, A / 2, k / 2, E, D, O), n.k <= 3)) {
+              let e = Math.min(2, Math.max(1.1, 0.55 * b * 0.62)),
+                t = [n.x + E * (0.3 + e / 2), n.z + D * (0.3 + e / 2)],
+                r = O + 0.95;
+              for (let n of [1, -1]) ee([t[0] + j * 0.03 * n, t[1] + M * 0.03 * n], -E * n, -D * n, e / 2, 0.275, j * n, M * n, r);
+            }
           }
+          let m = new pc();
+          (m.setAttribute(`position`, new H(d, 3)), m.setAttribute(`normal`, new H(f, 3)), m.setAttribute(`uv`, new H(p, 2)));
+          let h = new Tu(r);
+          ((h.colorSpace = Cr), (h.anisotropy = 8));
+          let g = new hf({ map: h, emissive: `#fff`, emissiveMap: h, emissiveIntensity: 0.12, roughness: 0.7 }),
+            _ = new gl(m, g);
+          (e.add(_), key.startsWith(`core`) ? reach(_, 420) : (e.far ??= []).push([_, 300]), (g.emissiveIntensity = 0.12 + glowN * 0.75), c.push(g));
         }
-        let m = new pc();
-        (m.setAttribute(`position`, new H(d, 3)), m.setAttribute(`normal`, new H(f, 3)), m.setAttribute(`uv`, new H(p, 2)));
-        let h = new Tu(r);
-        ((h.colorSpace = Cr), (h.anisotropy = 8));
-        let g = new hf({ map: h, emissive: `#fff`, emissiveMap: h, emissiveIntensity: 0.12, roughness: 0.7 }),
-          _ = new gl(m, g);
-        ((_.frustumCulled = !1), e.add(_), c.push(g));
-      }
+        mats.set(key, c);
+      };
+      spread(W.signs, (k, l) => put(root, `core` + k, l));
       return {
+        put,
+        drop(k) {
+          for (let e of mats.get(k) || []) (e.map.dispose(), e.dispose());
+          mats.delete(k);
+        },
         setNight(e) {
-          for (let t of c) t.emissiveIntensity = 0.12 + e * 0.75;
+          glowN = e;
+          for (let c of mats.values()) for (let t of c) t.emissiveIntensity = 0.12 + e * 0.75;
         },
       };
     })(h7, matchMedia(`(pointer:coarse)`).matches)),
@@ -7964,7 +8864,10 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
         v = 0;
       return {
         who(e, t) {
-          (((e, t) => document.querySelectorAll(e).forEach((e) => e.setAttribute(`aria-pressed`, t(e))))(`#p-who .card`, (n) => n.dataset.who == e && n.dataset.sex == t),
+          (((e, t) => document.querySelectorAll(e).forEach((e) => e.setAttribute(`aria-pressed`, t(e))))(
+            `#p-who .card`,
+            (n) => n.dataset.who == e && n.dataset.sex == t,
+          ),
             (n(`#v-who`).textContent = Cx[e][t]));
         },
         time(e) {
@@ -8141,7 +9044,9 @@ var hw = (e) => {
   ((c7(`#tbell`).onpointerdown = sS), matchMedia(`(pointer:coarse)`).matches && document.body.classList.add(`touch`));
 }
 window.__g = {
+  W,
   CITY: u2,
+  blocks,
   get cars_() {
     return p9;
   },
@@ -8210,6 +9115,7 @@ window.__g = {
       ($.z = t),
       n != null && ($.h = n),
       ($.v = 0),
+      blocks.sync(e, t),
       ($.y = $.gy = _2(e, t)),
       (hS = !0),
       f9(1e6, 1e6),

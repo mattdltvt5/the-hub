@@ -11,7 +11,7 @@ export async function open({ w = 1000, h = 600, file = process.cwd() + '/dist/in
   if (save) await p.addInitScript((s) => localStorage.setItem('hub-ride', JSON.stringify(s)), save);
   const t = Date.now();
   await p.goto('file://' + file);
-  await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120000, polling: 100 }).catch(async () => errs.push('NOT READY ' + (await p.evaluate(() => document.querySelector('#loadtxt').textContent))));
+  await p.waitForFunction(() => document.body.classList.contains('ready') || /could not/.test(document.querySelector('#loadtxt').textContent), null, { timeout: +(process.env.READY || 45000), polling: 100 }).catch(async () => errs.push('NOT READY ' + (await p.evaluate(() => document.querySelector('#loadtxt').textContent))));
   p.loadMs = Date.now() - t;
   p.errs = errs;
   p.done = () => b.close();
