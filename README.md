@@ -1,0 +1,24 @@
+# Hub & Spoke
+
+A 3D bike ride through Boston that runs in the browser as one HTML file.
+
+    npm install
+    node build.mjs          # writes dist/index.html (--dev keeps the code readable)
+    node tools/lint.mjs     # undefined names and similar mistakes
+
+| Path | What it holds |
+| --- | --- |
+| `src/game.js` | World building, streaming, traffic, people, bike physics, map, photo mode, seasons |
+| `src/vehicles.js` | Cars, trucks, scooters, mopeds, cargo bikes, strollers and other props |
+| `src/places.js` | Landmarks and district names outside the first ride area, by latitude and longitude |
+| `src/data.js` | Unpacks the map data and tidies bike lanes |
+| `src/index.html` | Page, styles, menus |
+| `data/world.json` | Back Bay, Beacon Hill, the Common and Copley: always loaded |
+| `data/outer.json` | Everything else, in 260 m tiles built as the rider gets near |
+| `tools/fetch.py`, `dem.py`, `world.py` | Rebuild `outer.json` from Overture Maps and USGS elevation |
+| `tools/map.py` | Paints the map data to a PNG for checking |
+| `tools/play.mjs` | Opens the game in a headless browser. Set `window.__hold`, then step it with `__g.tick(dt, render)` |
+
+To add a landmark, add a line to `src/places.js`. It then shows up on the map and in the stamp book. New ones go at the end, because saved stamps are stored by position.
+
+Data: OpenStreetMap contributors (ODbL), Overture Maps Foundation, USGS 3DEP, City of Boston building heights (PDDL), Bluebikes station feed.

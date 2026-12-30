@@ -28,6 +28,8 @@ for (let e = W.eCore; e < W.edges.length; e += 4) {
 }
 W.allRoads = W.roads.concat(...[...W.tiles.values()].map((t) => t.roads || []));
 W.allDocks = W.docks.concat(...[...W.tiles.values()].map((t) => t.docks || []));
+// the four granite towers of the Longfellow Bridge
+for (const t of W.tiles.values()) for (const b of t.buildings) if (b.h > 31 && b.h < 32 && Math.abs(b.p[0] + 240) < 60 && Math.abs(b.p[1] + 945) < 45) b.s = 2;
 // bike lanes: bridge short gaps between two pieces of the same street, then mark where a lane truly stops
 {
   const R = W.allRoads.filter((r) => r.k == 1), K = (r, e) => { const i = e ? r.p.length - 2 : 0; return Math.round(r.p[i] / 1.5) + ',' + Math.round(r.p[i + 1] / 1.5); }, at = new Map();

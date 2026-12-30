@@ -1802,7 +1802,8 @@ function* ground(e, D, put, r, n, t) {
                 E4(s - l * 2.2, c - u * 2.2) == 4 &&
                 n() < (a3(i, a) ? 0.78 : 0.35) &&
                 E4(s, c) == 4 &&
-                !e.b &&
+                E4(i - u * 22, a + l * 22) != 2 &&
+                E4(i + u * 22, a - l * 22) != 2 &&
                 (e.w >= 7.4 || t > 0) &&
                 r.parked.push([s, c, Math.atan2(l, u) + (t < 0 && !e.o ? Math.PI : 0)]);
             }
@@ -7106,7 +7107,7 @@ var PH = {
     ((_7 = k), v7(), (PH.d = 1), n7.blip?.(1800, 0.05, 0.05, `square`));
     if (!b) return;
     let i = c7(`#shot img`);
-    (i.src && URL.revokeObjectURL(i.src), (i.src = URL.createObjectURL(b)), (c7(`#shot a`).href = i.src), c7(`#shot`).classList.add(`show`));
+    (i.src && URL.revokeObjectURL(i.src), (i.src = URL.createObjectURL(b)), c7(`#shot`).classList.add(`show`));
   },
 };
 {
