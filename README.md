@@ -2,6 +2,8 @@
 
 A 3D bike ride through Boston that runs in the browser as one HTML file.
 
+To play, download `dist/index.html` and open it in a browser. To build it yourself:
+
     npm install
     node build.mjs          # writes dist/index.html (--dev keeps the code readable)
     node tools/lint.mjs     # undefined names and similar mistakes
