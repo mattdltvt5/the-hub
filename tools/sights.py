@@ -1,0 +1,168 @@
+"""Sports fields with their real markings, and the parts of a few landmarks that open data leaves plain.
+Reads raw/land_use.parquet; edits data/world.json and data/outer.json in place. Runs last, after buses.py."""
+import json,math,collections
+import numpy as np, shapely, pyarrow.parquet as pq
+from shapely import affinity
+from shapely.geometry import Polygon,LineString,Point,MultiPolygon,box
+from shapely.geometry.polygon import orient
+W=json.load(open('data/world.json'));O=json.load(open('data/outer.json'));T=O['tiles'];TS=260
+if O.get('sights'): raise SystemExit('sights already added: run spans.py, rails.py and buses.py first')
+key=lambda x,z:f'{math.floor(x/TS)},{math.floor(z/TS)}'
+def world(g): return shapely.transform(g,lambda c:np.c_[82267.2175*(c[:,0]+71.07)-1.672*(c[:,1]-42.354)+205.66,-0.428*(c[:,0]+71.07)-111131.453*(c[:,1]-42.354)-111.13])
+def polys(g): return [p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon' and p.area>.05] if not g.is_empty else []
+def flat(p,n=1): return [round(v,n) for q in list(p.exterior.coords)[:-1] for v in q]
+B=O['B'];inw=lambda p:B['x0']+20<p.x<B['x1']-20 and B['z0']+20<p.y<B['z1']-20
+core=lambda p:-985<p.x<928 and -745<p.y<752
+solid=shapely.STRtree(SB:=[Polygon(np.reshape(b['p'],(-1,2))).buffer(.3) for t in [W]+list(T.values()) for b in t.get('buildings',[])])
+TURF,CLAY,GREEN,BLUE,TRACK,LINE,PLASTIC=range(7)
+out=collections.defaultdict(list);props=collections.defaultdict(list);n=collections.Counter()
+def home(p): return None if not inw(p) else 'core' if core(p) else (k:=key(p.x,p.y)) if key(p.x,p.y) in T else None
+def put(kind,g,clip=None,tile=None):
+    if clip is not None: g=g.intersection(clip)
+    for p in polys(g):
+        # one block owns a whole field, so markings never split
+        if tile: out[tile].append([kind,flat(orient(p),2),[flat(h if isinstance(h,Polygon) else Polygon(h),2) for h in p.interiors]])
+def grid(r,cw,cl):
+    """courts of about cw x cl in a rotated rectangle: centres, direction of the long side, cell size"""
+    c=list(r.exterior.coords);a,b,d=map(np.array,(c[0],c[1],c[2]));u,v=b-a,d-b;best=None
+    for x,y in((u,v),(v,u)):
+        X,Y=math.hypot(*x),math.hypot(*y);i,j=max(1,round(X/cw)),max(1,round(Y/cl));s=abs(math.log(X/i/cw))+abs(math.log(Y/j/cl))
+        if best is None or s<best[0]: best=(s,x/X,y/Y,X/i,Y/j,i,j)
+    _,x,y,w,l,i,j=best;o=np.array(r.centroid.coords[0])
+    return [(o+x*(a-(i-1)/2)*w+y*(b-(j-1)/2)*l) for a in range(i) for b in range(j)],math.atan2(y[1],y[0]),w,l
+def place(g,c,a): return affinity.translate(affinity.rotate(g,a,origin=(0,0),use_radians=True),*c)   # drawn with the long side along x
+def rect(x0,z0,x1,z1): return box(min(x0,x1),min(z0,z1),max(x0,x1),max(z0,z1))
+def stroke(*L,w=.12): return shapely.union_all([(l if hasattr(l,'geom_type') else LineString(l)).buffer(w/2,cap_style='square',quad_segs=2) for l in L])
+def diamond(P,tile,ours):
+    """finds home plate: the corner whose quarter circle covers the field best"""
+    best=None;ring=P.exterior;R=math.sqrt(P.area*4/math.pi)*1.05
+    for s in np.arange(0,ring.length,2.):
+        q=ring.interpolate(s);c=np.array(q.coords[0])
+        for a in range(0,360,10):
+            t=[math.radians(a+d) for d in range(-45,46,15)];w=Polygon([c]+[c+R*np.array((math.cos(v),math.sin(v))) for v in t])
+            i=w.intersection(P).area/P.area+.015*math.cos(math.radians(a+45))
+            if best is None or i>best[0]: best=(i,c,math.radians(a))
+    _,c,a=best
+    if P.distance(Point(-2032,700))<5: c,a=np.array((-2075.,757.)),math.radians(-51.4)   # Fenway: foul lines run to the two poles
+    f=np.array((math.cos(a),math.sin(a)))
+    big=P.area>7000;d=27.4 if P.area>5500 else 18.3 if P.area>1200 else min(18.3,math.sqrt(P.area)*.6)
+    c=c+f*(7 if big else 4);at=lambda r,t:c+r*np.array((math.cos(a+math.radians(t)),math.sin(a+math.radians(t))))
+    b=[c,at(d,-45),at(d*math.sqrt(2),0),at(d,45)];m=at(d*.672,0)
+    arc=Point(m).buffer(d*1.06,quad_segs=10).intersection(Polygon([at(-6,0),at(d*3,-52),at(d*3,52)])).union(Point(c).buffer(d*.15,quad_segs=5))
+    grass=Polygon(b).buffer(-1.1).difference(shapely.union_all([Point(q).buffer(d*.12,quad_segs=5) for q in b]+[Point(m).buffer(d*.1,quad_segs=5)]))
+    put(CLAY,arc.difference(grass) if ours else arc,P,tile)
+    if big: put(CLAY,P.difference(P.buffer(-4.5)),None,tile)
+    far=lambda t:LineString([at(1,t),at(R*1.3,t)]).intersection(P.buffer(-1))
+    put(LINE,stroke(far(-45),far(45)),P,tile)
+    for q in b[1:]: put(LINE,place(rect(-.3,-.3,.3,.3),q,a+math.pi/4),None,tile)
+    put(LINE,place(rect(-.3,-.3,.3,.3),c,a),None,tile);put(LINE,place(rect(-.1,-.35,.1,.35),m,a),None,tile)
+    if not big: props[tile].append([3,*[round(float(v),1) for v in at(-3.2 if P.contains(Point(at(-3.2,0))) else -2.5,0)],round(a,2),6])
+    return c,a
+def football(P,tile,lines=True):
+    for c,a,w,l in [grid(P.minimum_rotated_rectangle,64,100)]:
+        for q in c:
+            L,H=min(l-3,105)/2,min(w-3,68)/2
+            if L<14 or H<8: continue
+            k=min(1,L/50);A,D=16.5*k,20.2*k
+            if P.buffer(1).intersection(place(rect(-L,-H,L,H),q,a)).area<2.9*L*H: continue
+            g=[[(-L,-H),(L,-H),(L,H),(-L,H),(-L,-H)],[(0,-H),(0,H)],Point(0,0).buffer(9.15*k,quad_segs=6).exterior]+[[(s*L,-D),(s*(L-A),-D),(s*(L-A),D),(s*L,D)] for s in(1,-1)]
+            put(LINE,place(stroke(*g,w=.14),q,a),P,tile)
+            for s in(1,-1): z=place(Point(s*(L+.6),0),q,a);props[tile].append([2,round(z.x,1),round(z.y,1),round(a+(math.pi if s>0 else 0),2),round(max(3,7.3*k),1)])
+seen=[]
+for r in sorted(pq.read_table('raw/land_use.parquet').to_pylist(),key=lambda r:-shapely.from_wkb(r['geometry']).area):
+    t=dict(r['source_tags'] or []);sp=t.get('sport') or '';su=t.get('surface') or ''
+    if r['class'] not in('pitch','track') and not(r['class']=='recreation_ground' and sp=='tennis'): continue
+    P=world(shapely.from_wkb(r['geometry']))
+    if P.geom_type!='Polygon' or P.area<30: continue
+    tile=home(P.centroid)
+    if not tile or any(SB[i].intersection(P).area>P.area*.3 for i in solid.query(P)): continue
+    # the same diamond is sometimes mapped twice
+    if any(q.intersection(P).area>P.area*.5 for q in seen): continue
+    if r['class']=='pitch': seen.append(P)
+    s=sp.split(';')[0];R=P.minimum_rotated_rectangle;n[s or r['class']]+=1
+    if r['class']=='track' or s in('running','athletics'): put(CLAY if su in('sand','dirt') else TRACK,P,None,tile);continue
+    if s in('tennis','pickleball','racquet','futsal'):
+        put(GREEN,P,None,tile);tn=s=='tennis';cs,a,w,l=grid(R,17 if tn else 10,36 if tn else 18)
+        for c in cs:
+            k=min(1,(l-1.5)/(23.8 if tn else 13.4),(w-1)/(11 if tn else 6.1));L,H=(11.9*k,5.5*k) if tn else (6.7*k,3.05*k)
+            if not P.buffer(.5).contains(Point(c)): continue
+            put(BLUE,place(rect(-L,-H,L,H),c,a),P,tile)
+            g=[[(-L,-H),(L,-H),(L,H),(-L,H),(-L,-H)]]
+            if tn: g+=[[(-L,y),(L,y)] for y in(-4.1*k,4.1*k)]+[[(x,-4.1*k),(x,4.1*k)] for x in(-6.4*k,6.4*k)]+[[(-6.4*k,0),(6.4*k,0)]]
+            else: g+=[[(x,-H),(x,H)] for x in(-2.1*k,2.1*k)]+[[(x*2.1*k,0),(x*L,0)] for x in(1,-1)]
+            put(LINE,place(stroke(*g,w=.09),c,a),P,tile)
+            if s!='futsal': props[tile].append([0,round(float(c[0]),1),round(float(c[1]),1),round(a,2),round(2*H+1,1)])
+    elif s=='basketball':
+        put(GREEN,P,None,tile);cs,a,w,l=grid(R,16,28)
+        for c in cs:
+            L,H=min(14.3,l/2-.7),min(7.6,w/2-.5)
+            if L<5 or H<3 or not P.buffer(.5).contains(Point(c)): continue
+            g=[[(-L,-H),(L,-H),(L,H),(-L,H),(-L,-H)]]+([[(0,-H),(0,H)],Point(0,0).buffer(1.8,quad_segs=6).exterior] if L>9 else []);sd=(1,-1) if L>9 else(1,)
+            for q in sd:
+                k=L-5.8;put(TRACK,place(rect(q*k,-2.4,q*L,2.4),c,a),P,tile)
+                y=min(6.6,H-.4);g+=[[(q*L,-2.4),(q*k,-2.4),(q*k,2.4),(q*L,2.4)],[(q*L,-y),(q*(L-1.6),-y)]+[(q*(L-1.6-6.0*math.sin(v)),-y*math.cos(v)) for v in np.linspace(.15,math.pi-.15,14)]+[(q*(L-1.6),y),(q*L,y)]]
+                z=place(Point(q*(L+.3),0),c,a);props[tile].append([1,round(z.x,1),round(z.y,1),round(a+(math.pi if q>0 else 0),2),0])
+            put(LINE,place(stroke(*g,w=.09),c,a),P,tile)
+    elif s=='boules': put(CLAY,P,None,tile)
+    else:
+        real=su!='artificial_turf';put(TURF if real else PLASTIC,P,None,tile)
+        if real and P.area>5000:   # mown stripes
+            c=P.centroid;a=math.atan2(*(np.array(R.exterior.coords[1])-R.exterior.coords[0])[::-1]);E=P.length
+            put(PLASTIC,shapely.union_all([place(rect(-E,k*12,E,k*12+6),(c.x,c.y),a+math.pi/4) for k in range(-12,13)]),P,tile)
+        if s in('baseball','softball'): diamond(P,tile,su!='dirt' and P.area>1200)
+        elif s in('soccer','american_football','multi',''): football(P,tile)
+# no trees on the playing surface
+F=shapely.STRtree(FS:=[p.buffer(.8) for p in seen]);cut=0
+for t in [W]+list(T.values()):
+    L=t.get('trees',[]);step=2 if L and not isinstance(L[0],(list,dict)) else 1
+    at=[(L[i:i+step],(L[i],L[i+1]) if step==2 else (L[i][0],L[i][1]) if isinstance(L[i],list) else (L[i]['x'],L[i]['z'])) for i in range(0,len(L),step)]
+    ok=[r for r,q in at if not any(FS[i].contains(Point(q)) for i in F.query(Point(q)))];cut+=len(at)-len(ok)
+    if len(ok)<len(at): t['trees']=[v for r in ok for v in r]
+print('trees taken off fields',cut)
+# nets, goals and backstops leave mapped paths open
+N=np.reshape(W['nodes']+O['nodes'],(-1,2)).astype(float);way=shapely.STRtree([LineString([N[E[i]],N[E[i+1]]]) for E in(W['edges'],O['edges']) for i in range(0,len(E),4) if E[i+2]&12]);off=0
+for k in props:
+    def clear(q):
+        t,x,z,a,w=q;d=np.array((-math.sin(a),math.cos(a)))*max(w/2,.2)*(1.6 if t==3 else 1);c=np.array((x,z))
+        return not len(way.query(LineString([c-d,c+d]),'dwithin',1.2 if t!=1 else .8))
+    L=[q for q in props[k] if clear(q)];off+=len(props[k])-len(L);props[k]=L
+print('props taken off paths',off)
+W['fields']=out.pop('core',[]);W['props']=props.pop('core',[])
+for k in set(out)|set(props): T[k]['fields']=out[k];T[k]['props']=props[k]
+
+# ---------------------------------------------------------------- landmarks
+nid=[max(p['id'] for t in T.values() for p in t.get('parts',[]))]
+def part(tile,g,m,h,y,lm,**kw):
+    for p in polys(shapely.make_valid(g).simplify(.15)):
+        if p.area<3: continue
+        nid[0]+=1;T[tile].setdefault('parts',[]).append(dict(p=flat(orient(p)),h=round(h,1),m=round(m,1),y=y,id=nid[0],lm=lm,mat='',rs='flat',rh=0,rm='',rd=0,ro=0,**kw))
+def take(tile,x,z):
+    """removes the plain building at a point, to be rebuilt from parts"""
+    L=T[tile]['buildings'];i=next(i for i,b in enumerate(L) if Polygon(np.reshape(b['p'],(-1,2))).contains(Point(x,z)));b=L.pop(i);return Polygon(np.reshape(b['p'],(-1,2))).buffer(0),b['y'],b['h']
+def split(g):
+    """parts carry no holes: cut anything ring-shaped in two"""
+    r=[]
+    for p in polys(g):
+        if p.interiors: x0,z0,x1,z1=p.bounds;c=Polygon(p.interiors[0]).centroid.x;r+=split(p.intersection(box(x0,z0,c,z1)))+split(p.intersection(box(c,z0,x1,z1)))
+        else: r.append(p)
+    return r
+g,y,_=take('-8,2',-2110,740)
+F=next(shapely.Polygon(np.reshape(f[1],(-1,2))) for f in T['-8,2']['fields'] if f[0]==TURF and Polygon(np.reshape(f[1],(-1,2))).distance(Point(-2032,700))<5)
+for k in range(12):
+    d=F.buffer(5+k*2.6 if k else 0);h=1.3+k*.85
+    for p in split(g.intersection(F.buffer(5+(k+1)*2.6)).difference(d)): part('-8,2',p,max(0,h-1.6) if k>2 else 0,h,y,'seat',col=k)
+for p in split(g.difference(F.buffer(5+12*2.6))): part('-8,2',p,0,13.5,y,'ballpark')
+g,y,h=take('3,-6',856,-1467);part('3,-6',g,0,11,y,'arena0');part('3,-6',g,11,h-4,y,'arena1');part('3,-6',g.buffer(-9),h-4,h+3,y,'arena1')
+g,y,h=take('4,-4',1193,-822);part('4,-4',g.buffer(-6,join_style='mitre'),0,17,y,'cityhall0');part('4,-4',g,17,h,y,'cityhall1')
+g,y,h=take('9,0',2430,15);e=np.array((35.1,20.5))/40.6;q=np.array((2423.6,-14.4));m=np.array((-e[1],e[0]));cut=Polygon([q-e*60+m*15,q+e*100+m*15,q+e*100+m*99,q-e*60+m*99])
+part('9,0',g.intersection(cut),0,12,y,'ica0');part('9,0',g,12,h,y,'ica1')
+g,y,h=take('-5,4',-1104,1173);part('-5,4',g,0,17,y,'symphony');part('-5,4',g.buffer(-7,join_style='mitre'),17,23,y,'symphony')
+for p in T['5,-4']['parts']:
+    if p['id']==877: p['m']=17.;p['lm']='cupola'   # the cupola of Faneuil Hall sits on the roof
+T['5,-3']['parts']=[p for p in T['5,-3']['parts'] if p['id']!=869]
+for b in T['5,-4']['buildings']:
+    if Polygon(np.reshape(b['p'],(-1,2))).contains(Point(1458,-790)): b['s']=2
+for k,v in(('-8,2',['fenway']),('-8,1',['citgo']),('5,-3',['customhouse']),('5,0',['southstation']),('5,-4',['quincy']),('4,-2',['oldsouthmh'])): T[k]['sights']=v
+O['sights']=1
+json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
+print('fields',dict(n),'props',sum(len(t.get('props',[])) for t in [W]+list(T.values())),'kB',sum(len(json.dumps([t.get('fields',[]),t.get('props',[])],separators=(',',':'))) for t in [W]+list(T.values()))//1000)

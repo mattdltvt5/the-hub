@@ -353,6 +353,9 @@ for s_,l in zip(O['spans'],sl):
                     lv=[float(np.interp(sl[k].project(x),cums[k],np.array(O['spans'][k]['h'])/100)) for k in SLT.query(x,'dwithin',14) if O['spans'][k] is not s_ and O['spans'][k]['k']!=5 and sl[k].distance(x)<O['spans'][k]['w']/2+max([0]+O['spans'][k]['l']+O['spans'][k]['r'])/10+.3]
                     near=any(abs(v-y)<.9 for v in lv)
                 else: near=abs(q(x.x,x.y)-y)<.7
+                if near:   # and there is something to ride onto just outside it
+                    f=np.array(shapely.shortest_line(wl[j],r).coords[-1])+n*np.sign(o)*1.1;out=Point(f)
+                    near=abs(q(*f)-y)<.9 or any(abs(float(np.interp(sl[k].project(out),cums[k],np.array(O['spans'][k]['h'])/100))-y)<.9 for k in SLT.query(out,'dwithin',14) if O['spans'][k] is not s_ and O['spans'][k]['k']!=5 and sl[k].distance(out)<O['spans'][k]['w']/2+max([0]+O['spans'][k]['l']+O['spans'][k]['r'])/10+.3)
                 if near: s_['e'][i]&=~bit;opened+=1;break
 print('railings opened where a way passes',opened)
 # a fence that runs across a path has a gate there

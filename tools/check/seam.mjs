@@ -61,9 +61,16 @@ console.log(
           const x = N[e * 2],
             z = N[e * 2 + 1];
           if (at.get(e).some((j) => E[j + 2] & 12 && !(E[j + 2] & 5120))) {
-            const h = g.hAt(x, z, 99),
-              o = g.hAt(x, z);
-            if (h - o > 0.35) steps.push(["JOIN", +(h - o).toFixed(2), +x.toFixed(1), +z.toFixed(1), E[i + 2]]);
+            // walk onto the deck from the ground side; decks stacked overhead do not count
+            const f = (e == E[i] ? E[i + 1] : E[i]) * 2;
+            let y = g.hAt(x, z),
+              big = 0;
+            for (let k = 1; k <= m; k++) {
+              const h = g.hAt(x + ((N[f] - x) * k) / m, z + ((N[f + 1] - z) * k) / m, y);
+              if (Math.abs(h - y) > Math.abs(big)) big = h - y;
+              y = h;
+            }
+            if (Math.abs(big) > 0.35) steps.push(["JOIN", +big.toFixed(2), +x.toFixed(1), +z.toFixed(1), E[i + 2]]);
           }
         }
     }

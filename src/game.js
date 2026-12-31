@@ -2,6 +2,7 @@ import * as THREE from "three";
 import W from "./data.js";
 import { car, paint as carPaint, SIZE, PROPS, RIDES, small, train, TRAIN, zakim } from "./vehicles.js";
 import { MORE, AREAS } from "./places.js";
+import { looks, sight, fieldProps } from "./landmarks.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
   nt = THREE.RepeatWrapping,
@@ -254,6 +255,8 @@ var Sy,
         TRIM: 21,
         ARCHG: 22,
         DOORG: 23,
+        SIGN: 24,
+        SEATS: 25,
       }),
       (Cy = [
         [2, 2],
@@ -280,6 +283,8 @@ var Sy,
         [1, 1],
         [2, 1],
         [2, 1],
+        [1, 1],
+        [1, 1],
       ]),
       (wy = [
         (e, t, n) => {
@@ -463,6 +468,69 @@ var Sy,
         (e, t, n) => {
           (_y(e, n, `#cfc4b0`, 110, 256, `rgba(80,65,45,.35)`), my(e, n, 8e3, 0.05));
           for (let r = 0; r < 2; r++) yy(e, t, n, r * 512 + 120, 150, 272, 800, `#4a3a24`, `#e4dac6`);
+        },
+        // signs: clock, the oil sign over Kenmore Square, a lit panel of floodlights, the scoreboard
+        (e, t, n) => {
+          ((e.fillStyle = `#cfc4b0`), e.fillRect(0, 0, 512, 512), (e.translate(256, 256), (e.fillStyle = `#3a352c`)));
+          (e.beginPath(),
+            e.arc(0, 0, 250, 0, 7),
+            e.fill(),
+            (e.fillStyle = `#f7f2e2`),
+            e.beginPath(),
+            e.arc(0, 0, 226, 0, 7),
+            e.fill(),
+            (e.fillStyle = `#1d1b18`));
+          for (let t = 0; t < 12; t++) (e.fillRect(-9, -212, 18, t % 3 ? 34 : 58), e.rotate(Math.PI / 6));
+          for (let [t, r, i] of [
+            [2.62, 128, 22],
+            [0.87, 186, 14],
+          ])
+            (e.save(), e.rotate(t), e.fillRect(-i / 2, -r, i, r + 26), e.restore());
+          (e.setTransform(1, 0, 0, 1, 0, 0), (e.fillStyle = `#fbfaf6`), e.fillRect(512, 0, 512, 512));
+          for (let [t, r] of [
+            [`#d9381e`, 0],
+            [`#ee6a2c`, 46],
+            [`#b3261a`, 92],
+          ])
+            ((e.fillStyle = t),
+              e.beginPath(),
+              e.moveTo(768, 40 + r * 1.35),
+              e.lineTo(944 - r * 1.05, 336 - r * 0.42),
+              e.lineTo(592 + r * 1.05, 336 - r * 0.42),
+              e.fill());
+          ((e.fillStyle = `#1f3f8f`), (e.font = `900 118px Arial, sans-serif`), (e.textAlign = `center`), e.fillText(`CITGO`, 768, 460, 440));
+          ((e.fillStyle = `#39423f`), e.fillRect(0, 512, 512, 512), (e.fillStyle = `#fffbe8`));
+          for (let t = 0; t < 7; t++) for (let r = 0; r < 4; r++) (e.beginPath(), e.arc(44 + t * 70.6, 580 + r * 125, 27, 0, 7), e.fill());
+          ((e.fillStyle = `#2a5846`),
+            e.fillRect(512, 512, 512, 512),
+            (e.fillStyle = `#e9efe6`),
+            (e.font = `700 74px Arial, sans-serif`),
+            (e.textAlign = `left`));
+          for (let [t, r] of [
+            [`VISITOR`, 0],
+            [`BOSTON`, 1],
+          ]) {
+            e.fillText(t, 530, 720 + r * 150, 170);
+            for (let t = 0; t < 9; t++) {
+              ((e.fillStyle = `#1b3d30`), e.fillRect(712 + t * 34, 650 + r * 150, 28, 90), (e.fillStyle = `#e9efe6`));
+              e.fillText((n() * 3.2) | 0, 715 + t * 34, 720 + r * 150, 22);
+            }
+          }
+          ((e.font = `700 40px Arial, sans-serif`),
+            e.fillText(`1  2  3  4  5  6  7  8  9`, 716, 620, 300),
+            e.fillRect(520, 640, 496, 3),
+            e.fillRect(520, 780, 496, 3));
+        },
+        // stadium seats, 6 m of rows
+        (e, t, n) => {
+          ((e.fillStyle = `#8f948f`), e.fillRect(0, 0, G, G));
+          for (let t = 0; t < 7; t++)
+            for (let r = 0; r < 12; r++) {
+              ((e.fillStyle = n() < 0.06 ? `#7d2028` : `#a12a31`),
+                e.fillRect(r * 85 + 6, t * 146 + 20, 72, 74),
+                (e.fillStyle = `rgba(0,0,0,.25)`),
+                e.fillRect(r * 85 + 6, t * 146 + 78, 72, 16));
+            }
         },
       ]),
       (Ty = (e, t, n, r, i, a = 2) => {
@@ -749,6 +817,7 @@ function a2(e, t, n, r) {
   }
   return i;
 }
+var LOOK;
 function o2parts(e, L, n, r) {
   for (let i of L) {
     let t = n(i.p),
@@ -768,6 +837,7 @@ function o2parts(e, L, n, r) {
       u = { bay: 3.2, floor: 3.8 },
       d = `#ffffff`,
       f = o < 4;
+    let look = (LOOK ??= looks(K))[i.lm];
     ((e.seed = i.id % 255),
       i.lm == `trinity`
         ? ((c = i.h > 13 ? K.ARCH : K.ASHLAR), (u = { bay: 3.4, floor: 9 }), (l = K.TILE))
@@ -788,12 +858,22 @@ function o2parts(e, L, n, r) {
                     ? ((c = K.GRID), (u = { bay: 1.6, floor: 4.2 }), (d = [1.05, 1.06, 1.05]))
                     : i.lm == `huntington`
                       ? ((c = i.col == `white` || i.rm == `metal` ? K.WHITE : K.GLASS), (u = { bay: 1.8, floor: 4 }))
-                      : ((c = i.mat == `glass` ? K.GLASS : i.mat == `concrete` ? K.GRID : K.LIME),
+                      : ((c = i.mat == `glass` ? K.GLASS : i.mat == `concrete` ? K.GRID : i.mat == `brick` ? K.BRICK : K.LIME),
                         (u = { bay: 2.6, floor: 4.6 }),
                         i.rm == `glass` && (l = K.GLASS),
                         i.rm == `copper` && (l = K.COPPER),
                         i.rm == `metal` && (l = K.WHITE),
-                        (d = [1.04, 1, 0.94])),
+                        (d = i.mat == `brick` ? [1.06, 0.93, 0.88] : [1.04, 1, 0.94]),
+                        i.rs == `gabled` && i.mat == `brick` && (l = K.SLATE),
+                        // thin rings, drums, domes and steeples have no office windows
+                        !look &&
+                        c != K.GLASS &&
+                        (i.h - i.m < 2.6 || i.rs == `dome` || (i.m > 18 && i.mat == `stone` && i.h - i.m < 12) || (o < 9 && i.h - i.m > o * 2.2))
+                          ? i.mat == `brick` && i.rs != `dome` && o > 4
+                            ? ((c = K.BLANK), (u = { metric: 5 }), (d = `#c2735e`))
+                            : ((c = l = o < 9 ? K.WHITE : K.TRIM), (u = { metric: 4 }), (d = [1.05, 1.04, 1]))
+                          : 0),
+      look && ((c = look.w), (u = look.o), (d = look.d), (l = look.l ?? K.ROOF)),
       f && c != K.MIRROR && c != K.WHITE && ((c = i.lm == `trinity` || i.lm == `oldsouth` ? K.ASHLAR : K.TRIM), (u = { metric: 4 })),
       Array.isArray(d) ? e.col.setRGB(...d) : e.tint(d));
     let p = Math.min(i.rh || ([`gabled`, `hipped`].includes(i.rs) ? 4 : 0), i.h - 0.5),
@@ -873,13 +953,22 @@ function o2parts(e, L, n, r) {
       (h(t, () => m), g());
       let n = e.scale(t, 0.45);
       (e.frustum(t, n, m, i.h, l), e.flat(n, i.h, l));
-    } else (h(t, () => i.h), g(), e.flat(t, i.h, l == K.GLASS ? K.ROOF : l == K.TILE || l == K.COPPER || l == K.SLATE ? l : K.ROOF));
+    } else (h(t, () => i.h), g(), e.flat(t, i.h, [K.TILE, K.COPPER, K.SLATE, K.SEATS, K.TRIM, K.WHITE].includes(l) ? l : K.ROOF));
+    // an overhang has an underside
+    if (look && i.m > 5 && i.lm != `seat`)
+      for (let n of tf.triangulateShape(
+        t.map((e) => new z(...e)),
+        [],
+      ))
+        e.tri(...n.map((e) => [t[e][0], i.m, t[e][1]]), [0, 0], [1, 0], [1, 1], K.TRIM);
   }
 }
 function o2(e, t, { pts: n, addSeg: r, addCirc: i, bridges: a, H: o, deckY: s }) {
   let c = {};
   for (let e of t.lparts) c[e.lm] ??= e.y;
   o2parts(e, t.lparts, n, r);
+  e.y = 0;
+  fieldProps(e, t.props || [], { K, rod: i2, f2: r, p2: i, q: o });
   let l = (e, t, n, r = s2) => {
       let i = Math.cos(r),
         a = Math.sin(r);
@@ -1261,7 +1350,7 @@ function spanGrid() {
     K = (p) => Math.round(p[0] * 10) + `,` + Math.round(p[1] * 10),
     add = (p, dx, dz) => (at.get(K(p)) || at.set(K(p), []).get(K(p))).push([dx, dz]);
   // a sidewalk that pinches in for a few metres and widens again keeps its width
-  let even = (w) => w.map((v, i) => Math.max(v, Math.min(Math.max(...w.slice(Math.max(0, i - 4), i + 1)), Math.max(...w.slice(i, i + 5)))));
+  let even = (w) => w.map((v, i) => Math.max(v, Math.min(Math.max(...w.slice(Math.max(0, i - 10), i + 1)), Math.max(...w.slice(i, i + 11)))));
   for (let s of W.spans) s.k == 1 && ((s.l = even(s.l)), (s.r = even(s.r)));
   for (let s of W.spans)
     for (let i = 1; i < s.q.length; i++) {
@@ -1463,6 +1552,14 @@ function bridgeMesh(x, p) {
   }
 }
 var underDeck = (x, z) => [0, 1, 2, 3, 4].some((i) => deck(x + (i ? Math.cos(i * 1.571) * 2 : 0), z + (i ? Math.sin(i * 1.571) * 2 : 0)) > -1e8);
+// a deck so low here that no car fits below it
+var lowDeck = (x, z) =>
+  [0, 1, 2, 3, 4].some((i) => {
+    let a = x + (i ? Math.cos(i * 1.571) * 2.2 : 0),
+      b = z + (i ? Math.sin(i * 1.571) * 2.2 : 0),
+      h = deck(a, b, q(a, b) + 2.3);
+    return h > -1e8;
+  });
 // tracks, platforms and tunnel mouths of one block
 function railsIn(x, rails, test) {
   let flat = (a, b, o0, o1, ya, yb, t0 = 0, t1 = 1) => {
@@ -1740,7 +1837,8 @@ function b2(e, t = !0, n) {
   for (let t = 0; t < e.length; t += 9) i(e[t], e[t + 2], e[t + 3], e[t + 5], e[t + 6], e[t + 8]);
   return r;
 }
-function groundGeo(e, r) {
+// level: water lies flat, whatever the ground under it does
+function groundGeo(e, r, level) {
   let t = new pc(),
     n = e.length / 3,
     i = new Float32Array(n * 2),
@@ -1749,8 +1847,8 @@ function groundGeo(e, r) {
     let n = e[t * 3],
       o = e[t * 3 + 2];
     ((i[t * 2] = n / r), (i[t * 2 + 1] = o / r));
-    let s = (q(n - 3, o) - q(n + 3, o)) / 6,
-      c = (q(n, o - 3) - q(n, o + 3)) / 6,
+    let s = level ? 0 : (q(n - 3, o) - q(n + 3, o)) / 6,
+      c = level ? 0 : (q(n, o - 3) - q(n, o + 3)) / 6,
       l = Math.hypot(s, 1, c);
     ((a[t * 3] = s / l), (a[t * 3 + 1] = 1 / l), (a[t * 3 + 2] = c / l));
   }
@@ -1789,7 +1887,7 @@ function x2(e, t, n, r = 4, i = 0.5, a, o) {
     t = t.slice();
     for (let e = 1; e < t.length; e += 3) t[e] -= T2;
   }
-  let s = (e) => groundGeo(e, r),
+  let s = (e) => groundGeo(e, r, typeof a == `number`),
     c = new Map();
   for (let e = 0; e < t.length; e += 9) {
     let n = Math.floor((t[e] + t[e + 3] + t[e + 6]) / 3 / 340) + `,` + Math.floor((t[e + 2] + t[e + 5] + t[e + 8]) / 3 / 340),
@@ -2060,24 +2158,42 @@ function junctions() {
   };
   return (jcache = { p, near: h });
 }
+var NO_PAINT = new Proxy({}, { get: () => () => {} });
 // every flat street layer, for the core (D = W) or for one outer block; yields so blocks can be built across frames
 function* ground(e, D, put, r, n, t) {
+  // outer blocks borrow the materials of the core: no need to paint their textures again
+  let paint = D === W ? Ey : NO_PAINT;
   let s = [];
   yield;
   for (let e of D.roads) e.k == 1 && e.p.some((t, n) => n % 2 == 0 && a3(t, e.p[n + 1])) && v2(s, C2(e.p), e.w + 7);
-  (put(`brick`, s, { map: Ey.brick() }, 1.6, 0.62), (s = []));
+  (put(`brick`, s, { map: paint.brick() }, 1.6, 0.62), (s = []));
   yield;
   for (let e of D.greens) (e.k && e.k != 3) || y2(s, C2(e.p), e.h);
-  (put(`grass`, s, { map: Ey.grass(), tint: t?.grass }, 5, 1), (s = []));
+  (put(`grass`, s, { map: paint.grass(), tint: t?.grass }, 5, 1), (s = []));
   yield;
   for (let e of D.greens) e.k == 1 && y2(s, C2(e.p), e.h);
-  (put(`pitch`, s, { color: 9071434 }), (s = []));
+  (put(`pitch`, s, { map: paint.grass(), color: 0xf0f4e4 }, 5), (s = []));
+  yield;
+  // sports fields: turf, mown stripes and plastic grass, clay, courts, running track, white lines
+  for (let [k, mat] of [
+    [0, { map: paint.grass(), color: 0xe8f0d8 }],
+    [6, { map: paint.grass(), color: 0xc4e0b0 }],
+    [1, { map: paint.path(), color: 0xd09a6c }],
+    [2, { map: paint.path(), color: 0x7fae8c }],
+    [3, { map: paint.path(), color: 0x6c9cc8 }],
+    [4, { map: paint.path(), color: 0xc8705a }],
+    [5, { color: 0xeeeee8 }],
+  ]) {
+    for (let e of D.fields || []) e[0] == k && y2(s, C2(e[1]), e[2]);
+    D === W && !s.length && s.push(-984, 0, -744, -984, 0, -743.99, -983.99, 0, -744);
+    (put(`field` + k, s, mat, 4, 0.3), (s = []));
+  }
   yield;
   for (let [name, k, mat] of [
-    [`lot`, 1, { map: Ey.asphalt(), color: 0xd6d2cc }],
-    [`yard`, 4, { map: Ey.path(), color: 0xb9bcc0 }],
-    [`dirt`, 3, { map: Ey.path(), color: 0xb7966b }],
-    [`ballast`, 2, { map: Ey.path(), color: 0x8d8278 }],
+    [`lot`, 1, { map: paint.asphalt(), color: 0xd6d2cc }],
+    [`yard`, 4, { map: paint.path(), color: 0xb9bcc0 }],
+    [`dirt`, 3, { map: paint.path(), color: 0xb7966b }],
+    [`ballast`, 2, { map: paint.path(), color: 0x8d8278 }],
   ]) {
     for (let e of D.lots) e.k == k && y2(s, C2(e.p), e.h);
     if (k == 2) for (let e of D.rails) e.d || v2(s, C2(e.p.map((v) => v / 10)), 3.5);
@@ -2099,7 +2215,7 @@ function* ground(e, D, put, r, n, t) {
       0.1,
     );
     // cars nose in; the angle is stored the way kerbside parking stores it
-    D.stalls[e + 3] && r.parked.push([x, z, Math.PI / 2 - a]);
+    D.stalls[e + 3] && !lowDeck(x, z) && r.parked.push([x, z, Math.PI / 2 - a]);
   }
   D === W && !s.length && s.push(-984, 0, -744, -984, 0, -743.99, -983.99, 0, -744);
   (put(`stall`, s, { color: 0xc9c7c0 }, 4, 0.2), (s = []));
@@ -2109,7 +2225,7 @@ function* ground(e, D, put, r, n, t) {
     v2(s, [...t, t[0]], 1);
   }
   put(`rim`, s, { color: 0x9b948a });
-  let c = D === W && Ey.wave(),
+  let c = D === W && paint.wave(),
     l = () => ({ color: 2902604, roughness: 0.12, metalness: 0.25, normalMap: c, normalScale: new z(0.16, 0.16), envMapIntensity: 1.3 });
   D === W && ((r.wave = c), (r.ponds = []));
   yield;
@@ -2131,13 +2247,13 @@ function* ground(e, D, put, r, n, t) {
   s = [];
   yield;
   for (let e of D.paths) v2(s, C2(e.p), e.w);
-  (put(`path`, s, { map: Ey.path() }, 4, 0.66), (s = []));
+  (put(`path`, s, { map: paint.path() }, 4, 0.66), (s = []));
   yield;
   for (let e of D.roads) e.k && v2(s, C2(e.p), e.w + 0.44);
   (put(`gutter`, s, { color: 0xb9b5ac }, 4, 0.7), (s = []));
   yield;
   for (let e of D.roads) e.k != 1 && e.k != 2 && v2(s, C2(e.p), e.w);
-  put(`service`, s, { map: Ey.asphalt() }, 6, 0.2);
+  put(`service`, s, { map: paint.asphalt() }, 6, 0.2);
   let u = [void 0, !0],
     d = [];
   yield;
@@ -2145,7 +2261,7 @@ function* ground(e, D, put, r, n, t) {
   s = [];
   yield;
   for (let e of D.roads) (e.k == 1 || e.k == 2) && v2(s, C2(e.p), e.w + 1.2);
-  (put(`shoulder`, s, { color: 4868682 }, 6, 0.2, ...u), put(`asphalt`, d, { map: Ey.asphalt() }, 6, 0.2, ...u), (s = []));
+  (put(`shoulder`, s, { color: 4868682 }, 6, 0.2, ...u), put(`asphalt`, d, { map: paint.asphalt() }, 6, 0.2, ...u), (s = []));
   yield;
   for (let e of D.roads)
     for (let [t, n] of [
@@ -2328,6 +2444,7 @@ function* ground(e, D, put, r, n, t) {
                 E4(i - u * 22, a + l * 22) != 2 &&
                 E4(i + u * 22, a - l * 22) != 2 &&
                 (e.w >= 7.4 || t > 0) &&
+                !lowDeck(s, c) &&
                 r.parked.push([s, c, Math.atan2(l, u) + (t < 0 && !e.o ? Math.PI : 0)]);
             }
         }
@@ -2708,8 +2825,15 @@ function raise(x, e) {
     if (w2(d, f, t)) {
       if (e.r && e.h > 5.5) {
         x.tint(`#c98f7c`);
-        let r = t[e.k % n];
-        x.box(d + (r[0] - d) * 0.6, e.h - 0.3, f + (r[1] - f) * 0.6, 0.9, 2, 1.7, K.BLANK, e.k);
+        let r = t[e.k % n],
+          a = 0.6;
+        // stay on the roof when the house bends around a corner
+        for (
+          ;
+          a > 0 && ![-0.9, 0.9].every((i) => w2(d + (r[0] - d) * a + i, f + (r[1] - f) * a + i, t) && w2(d + (r[0] - d) * a - i, f + (r[1] - f) * a + i, t));
+        )
+          a -= 0.15;
+        x.box(d + (r[0] - d) * a, e.h - 0.3, f + (r[1] - f) * a, 0.9, 2, 1.7, K.BLANK, e.k);
       } else e.h > 14 && (x.tint(`#b5b1aa`), x.box(d, e.h, f, 5, 2.8, 4, K.TRIM, 0.35));
     }
   }
@@ -2805,7 +2929,7 @@ float sn=uSnow*smoothstep(.35,.8,vUp)*(li==19?.25:1.);diffuseColor.rgb=mix(diffu
               `#include <emissivemap_fragment>`,
               `#include <emissivemap_fragment>
       vec2 cellId=floor(vT*uBay[li]);float hh=h21(cellId+vLay.y*17.3+vLay.x);float lit=li==${K.SHOP}?1.:step(li==${K.MIRROR}?.86:.58,hh);
-      vec3 warm=mix(vec3(1.,.62,.28),vec3(1.,.86,.66),fract(hh*7.));totalEmissiveRadiance+=gGlass*lit*uNight*warm*(li==${K.SHOP}?tx.rgb*3.2+.25:vec3(.85*(.6+.6*fract(hh*13.))));if(li==${K.GOLD})totalEmissiveRadiance+=uNight*vec3(.5,.3,.06);`,
+      vec3 warm=mix(vec3(1.,.62,.28),vec3(1.,.86,.66),fract(hh*7.));totalEmissiveRadiance+=gGlass*lit*uNight*warm*(li==${K.SHOP}?tx.rgb*3.2+.25:vec3(.85*(.6+.6*fract(hh*13.))));if(li==${K.GOLD})totalEmissiveRadiance+=uNight*vec3(.5,.3,.06);if(li==${K.SIGN}&&(vT.y>.5||vT.x<.5))totalEmissiveRadiance+=uNight*tx.rgb*(vT.y<.5?2.2:.85);`,
             )));
       }),
       n
@@ -4092,6 +4216,7 @@ var blocks = {
       x.one = t.key;
       for (let e of t.buildings) raiseFar(x, e);
       if (t.parts.length) (o2parts(x, t.parts, C2, () => {}), (x.y = 0));
+      for (let e of t.sights || []) sight(e, x, { K, rod: i2, f2() {}, p2() {}, q });
       for (let m of x.meshes(this.mat)) this.addFar(e, m, t);
     }
     // distant ground: a coarse terrain grid wearing a painted map
@@ -4194,7 +4319,7 @@ var blocks = {
         if (!tris.length) return;
         let s = slots[name],
           l = drape(tris, s.y, s.drop),
-          m = new gl(groundGeo(l, s.uv), s.mat);
+          m = new gl(groundGeo(l, s.uv, typeof s.y == `number`), s.mat);
         ((m.renderOrder = s.order), (m.receiveShadow = name != `mask`), (m.matrixAutoUpdate = !1), g.add(m));
       };
     g.name = t.key;
@@ -4226,7 +4351,7 @@ var blocks = {
         }
       if (l.length) {
         let s = slots.base,
-          m = new gl(groundGeo(l, s.uv), s.mat),
+          m = new gl(groundGeo(l, s.uv, typeof s.y == `number`), s.mat),
           d = new gl(m.geometry, slots.depth);
         ((m.renderOrder = s.order), (m.receiveShadow = !0), (d.position.y = -0.35), (d.renderOrder = -500), g.add(m, d));
       }
@@ -4247,6 +4372,8 @@ var blocks = {
     tkNow = t.key;
     if (t.parts.length) o2parts(x, t.parts, C2, f2);
     x.y = 0;
+    for (let e of t.sights || []) sight(e, x, { K, rod: i2, f2, p2, q });
+    if (t.props) fieldProps(x, t.props, { K, rod: i2, f2, p2, q });
     bridgesIn(x, (a, b) => W.key(a, b) == t.key && !inCore(a, b, 0));
     railsIn(x, t.rails, (a, b) => W.key(a, b) == t.key && !inCore(a, b, 0));
     for (let p of t.shore) inCore(p[0], p[1], -2) || f2(...p, 0.3, 2);
