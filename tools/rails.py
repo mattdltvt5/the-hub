@@ -22,6 +22,21 @@ tkey=lambda x,z:f'{math.floor(x/TS)},{math.floor(z/TS)}'
 for t in O['tiles'].values(): t.pop('rails',None);t.pop('lots',None)
 O['core']=core={'rails':[],'lots':[]}
 def tile(x,z): return core if incore(x,z) else O['tiles'].get(tkey(x,z))
+# two halves of one street that stop a few metres apart in the core are joined
+_n=np.array(W['nodes']).reshape(-1,2);_nb=collections.defaultdict(dict)
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        a,b,k,w=E[i:i+4]
+        if k&3: _nb[a][b]=_nb[b][a]=(k,w)
+_c=[n for n in _nb if n<len(_n)];_t=cKDTree(_n[_c])
+for n in _c:
+    if len(_nb[n])!=1: continue
+    p_,(k,w)=next(iter(_nb[n].items()))
+    if k&3!=3 or k&256 or p_>=len(_n): continue
+    u=_n[n]-_n[p_]
+    for m in sorted((_c[j] for j in _t.query_ball_point(_n[n],4.5)),key=lambda m:math.dist(_n[m],_n[n])):
+        v=_n[m]-_n[n]
+        if m not in(n,p_) and m not in _nb[n] and u@v>.95*math.hypot(*u)*math.hypot(*v): W['edges']+=[int(n),int(m),int(k),int(w)];_nb[n][m]=_nb[m][n]=(k,w);print('street joined at',_n[n]);break
 # deck heights of the rail bridges
 dk=[];dh=[]
 for s in O['spans']:
@@ -384,6 +399,59 @@ for t in [W]+list(O['tiles'].values()):
     for k,r in(('bench',1.2),('bin',.9),('hydrant',.8),('rack',1.5),('fountain',1.2)):
         if (t.get('fur') or {}).get(k): t['fur'][k]=stand(t['fur'][k],r,k)
 print('stepped aside, removed',stats)
+# stop and yield signs: O.halts holds [from node, to node, metres before the to node, 0 stop / 1 yield], tile "stopS" the posts
+CA=[];nb=collections.defaultdict(set);wd={}
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        a,b,k,w=E[i:i+4]
+        if k&3: nb[a].add(b);nb[b].add(a);wd[a,b]=wd[b,a]=w/10
+        if k&1: CA.append((a,b))
+        if k&2: CA.append((b,a))
+CS=set(CA);CT=shapely.STRtree([LineString([CN[a],CN[b]]) for a,b in CA]);sigN=set(W['signals'])|set(O['signals']);O['halts']=[];posts=[]
+for t in [W]+list(O['tiles'].values()): t.pop('stopS',None);t.pop('jets',None)
+def ahead(a,b): # metres to the next junction when driving a -> b, and whether it has lights
+    d=0
+    for _ in range(12):
+        if len(nb[b])>2 or b in sigN: return d,b in sigN
+        n=[c for c in nb[b] if c!=a and (b,c) in CS]
+        if not n: return 1e9,False
+        a,b=b,n[0];d+=math.dist(CN[a],CN[b])
+        if d>40: break
+    return 1e9,False
+FT=[]
+for r in rows('infrastructure')+rows('water'):
+    if r['class']=='fountain':
+        tg=dict(r['source_tags'] or []);g=geo(r['geometry']);c=g.centroid
+        if tg.get('indoor')!='yes' and tg.get('drinking_water')!='yes' and inw(c.x,c.y): FT.append((g.area,c.x,c.y,tg.get('fountain')=='splash_pad'))
+    if r['class'] not in('stop','give_way'): continue
+    g=geo(r['geometry'])
+    if not inw(g.x,g.y): continue
+    both=dict(r['source_tags'] or []).get('direction')=='both';o=[]
+    for j in CT.query(g.buffer(2.5),'intersects'):
+        a,b=CA[j];l=CT.geometries[j];s_=l.project(g);d,lit=ahead(a,b);rem=l.length-s_
+        if not lit and d+rem<35: o.append((d+rem,l.distance(g),a,b,rem))
+    o.sort(key=lambda e:(round(e[0]/3),e[1]));seen=[]
+    for d,_,a,b,rem in o:
+        u=(CN[b]-CN[a])/math.dist(CN[a],CN[b])
+        if any(u@v>-.8 for v in seen): continue
+        if seen and not both: break
+        seen.append(u);k=int(r['class']=='give_way');O['halts']+=[int(a),int(b),round(rem,1),k];n=np.array([-u[1],u[0]])
+        for off in np.arange(wd[a,b]/2+.6,wd[a,b]/2+4,.3):
+            m=np.array([g.x,g.y])+n*off;h=Point(m)
+            if len(RL.query(h,'dwithin',.3)) or len(FB.query(h,'dwithin',.4)) or line.contains(h) or WL.query_nearest(h,return_distance=True,all_matches=False)[1][0]<.85: continue
+            t=tile(*m);t=W if t is core else t
+            if t is not None and not any(math.dist(m,q_)<3 for q_ in posts): posts.append(m);t.setdefault('stopS',[]).extend([round(float(m[0]),1),round(float(m[1]),1),round(math.atan2(-u[1],-u[0]),2),k])
+            break
+# fountains: x, z, radius, 0 stone basin / 1 stands in a pool / 2 jets out of the pavement
+WA=shapely.STRtree([Polygon(P2(w['p'])).buffer(0) for w in W['waters']+O['waters']]);fn=0;done=[]
+for ar,x,z,pad in sorted(FT,reverse=True):
+    if any(math.dist((x,z),q_)<9 for q_ in done) or len(FB.query(Point(x,z),'intersects')) or len(RL.query(Point(x,z),'dwithin',1)): continue
+    done.append((x,z));r=min(3.4,math.sqrt(ar/math.pi)*.8) if ar else 1.7;d=WL.query_nearest(Point(x,z),return_distance=True,all_matches=False)[1][0]
+    k=2 if pad else 1 if len(WA.query(Point(x,z),'intersects')) else 0
+    if k<2: r=min(r,d-.9);k=k if r>=.9 else 2
+    t=tile(x,z);t=W if t is core else t
+    if t is not None: t.setdefault('jets',[]).extend([round(x,1),round(z,1),round(max(r,1.2),1),k]);fn+=1
+print('stop lines',len(O['halts'])//4,'posts',len(posts),'fountains',fn)
 TR=cKDTree(np.array([v for t in O['tiles'].values() for v in np.reshape(t.get('trees',[]),(-1,2)).tolist()]))
 # parked cars in the lots, in rows along the longest side
 RD=[LineString(P2(r['p'])).buffer(r['w']/2+.6) for t in [W]+list(O['tiles'].values()) for r in t.get('roads',[])];RD+=[l.buffer(1.1) for l in way];RTr=shapely.STRtree(RD);rnd=np.random.default_rng(7)

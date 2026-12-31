@@ -2114,9 +2114,10 @@ function* ground(e, D, put, r, n, t) {
   D === W && ((r.wave = c), (r.ponds = []));
   yield;
   for (let t of D.waters)
-    if (t.a > 200) {
+    if (t.a > 8) {
       ((s = []), y2(s, C2(t.p), t.h));
-      let n = put(`pond`, s, l(), 6, 0, t.y);
+      // small basins follow the ground
+      let n = put(`pond`, s, l(), 6, 0, t.a > 200 ? t.y : void 0);
       t.a < 2e4 && r.ponds.push(n);
     }
   if (D === W) {
@@ -4990,14 +4991,20 @@ var db = (e, t) => {
   yb = (e, t, n) => {
     let r = e.e,
       i = mb(r, n),
-      a = (t.get(r.b) || []).filter((e) => n >= 0 || e.k & 8),
+      next = e.rt && !e.off && (t.get(r.b) || []).find((t) => t.b == e.rt.n[e.ni + 1]),
+      // nobody turns into a street that leads nowhere
+      a = (t.get(r.b) || []).filter((e) => (n >= 0 ? !e.dead : e.k & 8 && !e.deadB)),
       o = a.filter((e) => e.b != r.a && (t.get(e.b) || []).some((t) => t.b != e.a)),
       s = o.length ? o : a.filter((e) => e.b != r.a);
-    // a bus keeps to its line
-    e.rt && ((s = (t.get(r.b) || []).filter((t) => t.b == e.rt.n[e.ni + 1])), (s.length = Math.min(1, s.length)));
+    // a bus keeps to its line; past the last mapped piece it drives on like any other car
+    if (e.rt && !e.off && !next) {
+      if (intoTunnel(e)) return !0;
+      ((e.off = !0), s.length || (s = (t.get(r.b) || []).filter((e) => e.b != r.a)));
+    }
+    next && (s = [next]);
     if (!s.length) return !1;
     let c = s[(Math.random() * s.length) | 0];
-    if (!e.rt && Math.random() < 0.62) {
+    if (!next && Math.random() < 0.62) {
       let e = -2;
       for (let t of s) {
         let r = mb(t, n),
@@ -5019,29 +5026,34 @@ var db = (e, t) => {
         r = 1 - n;
       gb(e, r * r * d[0] + 2 * r * n * p[0] + n * n * f[0], r * r * d[1] + 2 * r * n * p[1] + n * n * f[1]);
     }
-    e.rt && busStops(e, ++e.ni, c.l);
-    for (gb(e, ...l.f), e.e = c, ob.has(c.b) && e.stops.push([e.q[e.q.length - 1][2], ab(l.dx, l.dz)]); e.q.length > 40 && e.q[2][2] < e.s - 8;) e.q.shift();
+    next && busStops(e, ++e.ni, c.l);
+    gb(e, ...l.f);
+    n >= 0 && c.halt && e.stops.push([Math.max(e.q[e.q.length - 1][2] - c.halt[0], e.q[e.q.length - 2][2]), 2 + c.halt[1]]);
+    for (e.e = c, ob.has(c.b) && e.stops.push([e.q[e.q.length - 1][2], ab(l.dx, l.dz)]); e.q.length > 40 && e.q[2][2] < e.s - 8;) e.q.shift();
     return !0;
   },
   // the street ends at a road tunnel: the car drives on into the dark
-  intoTunnel = (e) => {
-    let a = e.q[e.q.length - 1],
-      p = e.q[e.q.length - 2];
-    if (a.tun !== void 0 || !p) return !1;
+  tunnelAt = (p, a) => {
     for (let [x, z, h, y, wide] of W.O.portals || []) {
       if (!(wide > 1)) continue;
       let c = Math.cos(h),
         n = Math.sin(h),
         go = (x - a[0]) * c + (z - a[1]) * n,
-        side = (a[1] - z) * c - (a[0] - x) * n,
-        k = Math.max(1.5 - wide, Math.min(wide - 1.5, side));
-      if (go < -12 || go > 28 || Math.abs(side) > wide + 2 || (a[0] - p[0]) * c + (a[1] - p[1]) * n <= 0) continue;
-      go > 3 && gb(e, x - n * k, z + c * k);
-      gb(e, x - n * k + c * 9, z + c * k + n * 9);
-      e.q[e.q.length - 1].tun = y;
-      return !0;
+        side = (a[1] - z) * c - (a[0] - x) * n;
+      if (go > -12 && go < 28 && Math.abs(side) < wide + 2 && (a[0] - p[0]) * c + (a[1] - p[1]) * n > 0)
+        return { x, z, y, c, n, go, k: Math.max(1.5 - wide, Math.min(wide - 1.5, side)) };
     }
-    return !1;
+  },
+  intoTunnel = (e) => {
+    let a = e.q[e.q.length - 1],
+      p = e.q[e.q.length - 2],
+      t = a.tun === void 0 && p && tunnelAt(p, a);
+    if (!t) return !1;
+    let { x, z, y, c, n, go, k } = t;
+    go > 3 && gb(e, x - n * k, z + c * k);
+    gb(e, x - n * k + c * 9, z + c * k + n * 9);
+    e.q[e.q.length - 1].tun = y;
+    return !0;
   },
   bb = new Map();
 {
@@ -5055,7 +5067,153 @@ var db = (e, t) => {
   }
   for (let t of e) (nb(bb, t.a, t), nb(bb, t.b, { ...t, a: t.b, b: t.a }));
 }
+// Streets that only lead to a dead end are marked, so that no car drives in there just to disappear.
+// Tunnels and the edge of the map are real ways out.
+{
+  let into = new Map(),
+    way = W.O.halts || [];
+  for (let e of E6) nb(into, e.b, e);
+  let prune = (flag, use) => {
+    let bad = (e) => use(e) && !e[flag] && !e.out && !(T6.get(e.b) || []).some((t) => t.b != e.a && use(t) && !t[flag]),
+      todo = E6.filter(bad);
+    while (todo.length) {
+      let e = todo.pop();
+      if (!bad(e)) continue;
+      e[flag] = !0;
+      for (let t of into.get(e.a) || []) bad(t) && todo.push(t);
+    }
+  };
+  for (let e of E6) {
+    let [x, z] = tb(e.b);
+    e.out = Math.min(x - W.O.B.x0, W.O.B.x1 - x, z - W.O.B.z0, W.O.B.z1 - z) < 25 || !!tunnelAt(tb(e.a), [x, z]);
+  }
+  prune(`dead`, () => !0);
+  prune(`deadB`, (e) => e.k & 8);
+  for (let i = 0; i < way.length; i += 4) {
+    let e = (T6.get(way[i]) || []).find((e) => e.b == way[i + 1]);
+    e && (e.halt = [way[i + 2], way[i + 3]]);
+  }
+}
 var xb = [...bb.values()].flat();
+// a stop (0) or yield (1) sign that faces +x
+function signPost(k) {
+  let P = [Q(new S8(0.03, 0.035, 2.5, 6), `#8b9194`, [0, 1.25, 0])],
+    disc = (r, x, col, n, a) => Q(new S8(r, r, 0.02, n).rotateY(a).rotateZ(-Math.PI / 2), col, [x, 2.45, 0]);
+  if (k) return w8([...P, disc(0.44, 0.045, `#c1272d`, 3, Math.PI / 2), disc(0.24, 0.06, `#f4f4f0`, 3, Math.PI / 2)]);
+  P.push(disc(0.4, 0.045, `#f4f4f0`, 8, Math.PI / 8), disc(0.37, 0.055, `#bf1e2a`, 8, Math.PI / 8));
+  // S T O P, as strokes [y, z, height, width] in a 1 x 0.6 letter box
+  let L = [
+    [
+      [1, 0, 0, 1],
+      [0.5, 0, 0, 1],
+      [0, 0, 0, 1],
+      [0.75, -0.5, 0.5, 0],
+      [0.25, 0.5, 0.5, 0],
+    ],
+    [
+      [1, 0, 0, 1],
+      [0.5, 0, 1, 0],
+    ],
+    [
+      [1, 0, 0, 1],
+      [0, 0, 0, 1],
+      [0.5, -0.5, 1, 0],
+      [0.5, 0.5, 1, 0],
+    ],
+    [
+      [1, 0, 0, 1],
+      [0.5, 0, 0, 1],
+      [0.5, -0.5, 1, 0],
+      [0.75, 0.5, 0.5, 0],
+    ],
+  ];
+  // seen from the front (+x), left is +z
+  L.forEach((l, i) =>
+    l.forEach(([y, z, h, w]) => P.push(Q(new x8(0.012, 0.03 + h * 0.2, 0.03 + w * 0.09), `#ffffff`, [0.07, 2.35 + y * 0.2, (1.5 - i) * 0.155 - z * 0.09]))),
+  );
+  return w8(P);
+}
+var jetTex,
+  jetMat,
+  jetOff = !1;
+// fountains: a stone basin, a pool that is already there, or jets out of the pavement
+function waterworks(e, list, stone, kit) {
+  if (!list.length) return;
+  if (!jetMat) {
+    let c = document.createElement(`canvas`);
+    c.width = 32;
+    c.height = 128;
+    let g = c.getContext(`2d`);
+    for (let i = 0; i < 260; i++) {
+      g.fillStyle = `rgba(235,246,252,${0.25 + Math.random() * 0.6})`;
+      g.fillRect(Math.random() * 32, Math.random() * 128, 1 + Math.random() * 3, 3 + Math.random() * 12);
+    }
+    jetTex = new Tu(c);
+    jetTex.wrapS = jetTex.wrapT = 1e3;
+    jetMat = new Tc({ map: jetTex, transparent: !0, depthWrite: !1, side: 2, opacity: 0.8 });
+    jetMat.visible = !jetOff;
+  }
+  let P = [],
+    U = [],
+    arc = (x, y, z, a, reach, up, w) => {
+      // a jet as two crossed ribbons along a throw
+      let at = (t) => [x + Math.cos(a) * reach * t, y + 4 * up * t * (1 - t), z + Math.sin(a) * reach * t];
+      for (let i = 0; i < 10; i++)
+        for (let [dx, dz, dy] of [
+          [-Math.sin(a), Math.cos(a), 0],
+          [Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0.6],
+        ]) {
+          let p = at(i / 10),
+            q = at((i + 1) / 10),
+            wp = w * (0.5 + (0.9 * i) / 10),
+            wq = w * (0.5 + (0.9 * (i + 1)) / 10),
+            V = [
+              [p[0] - dx * wp, p[1] - dy * wp, p[2] - dz * wp, 0, i / 6],
+              [p[0] + dx * wp, p[1] + dy * wp, p[2] + dz * wp, 1, i / 6],
+              [q[0] + dx * wq, q[1] + dy * wq, q[2] + dz * wq, 1, (i + 1) / 6],
+              [q[0] - dx * wq, q[1] - dy * wq, q[2] - dz * wq, 0, (i + 1) / 6],
+            ];
+          for (let k of [0, 1, 2, 0, 2, 3]) (P.push(V[k][0], V[k][1], V[k][2]), U.push(V[k][3], V[k][4]));
+        }
+    },
+    S = [];
+  for (let i = 0; i < list.length; i += 4) {
+    let [x, z, r, k] = list.slice(i, i + 4),
+      y = q(x, z);
+    k == 1 && E4(x, z) != 2 && (k = 0);
+    if (k == 2) {
+      // paving that follows the lawn
+      let g = new THREE.RingGeometry(0.01, r * 1.35, 28, 3).rotateX(-Math.PI / 2),
+        v = g.attributes.position;
+      for (let i = 0; i < v.count; i++) v.setY(i, q(x + v.getX(i), z + v.getZ(i)) - y + 0.05);
+      S.push(Q(g, `#b5b0a6`, [x, y, z]));
+    }
+    if (k == 0) {
+      S.push(
+        Q(new S8(r, r + 0.1, 0.62, 20, 1, !0), `#b9b2a4`, [x, y + 0.2, z]),
+        Q(new S8(r - 0.28, r - 0.28, 0.62, 20, 1, !0).scale(-1, 1, 1), `#8f8a7f`, [x, y + 0.2, z]),
+        Q(new THREE.RingGeometry(r - 0.28, r, 20).rotateX(-Math.PI / 2), `#cfc8ba`, [x, y + 0.51, z]),
+        Q(new S8(r - 0.27, r - 0.27, 0.02, 20), `#5f8f9c`, [x, y + 0.36, z]),
+        Q(new S8(0.14, 0.24, 1.1, 10), `#a39c8e`, [x, y + 0.55, z]),
+        Q(new S8(r * 0.42, 0.14, 0.16, 16), `#b9b2a4`, [x, y + 1.15, z]),
+      );
+      p2(x, z, r + 0.15);
+      arc(x, y + 1.2, z, 0.3, 0.12, 0.7, 0.1);
+      for (let j = 0; j < 8; j++) arc(x + Math.cos(j * 0.785) * r * 0.36, y + 1.2, z + Math.sin(j * 0.785) * r * 0.36, j * 0.785, r * 0.34, 0.12, 0.11);
+    } else if (k == 1) {
+      arc(x, y, z, 0.3, 0.2, 2.2, 0.16);
+      for (let j = 0; j < 8; j++) arc(x, y, z, j * 0.785, r * 0.7, 1.3, 0.1);
+    } else for (let j = 0; j < 9; j++) arc(x + ((j % 3) - 1) * r * 0.6, y, z + (((j / 3) | 0) - 1) * r * 0.6, j, 0.12, 0.8 + (j % 4) * 0.25, 0.07);
+  }
+  if (S.length) {
+    let m = new gl(w8(S), stone);
+    ((m.castShadow = m.receiveShadow = !0), e.add(m));
+  }
+  let g = new pc();
+  (g.setAttribute(`position`, new ws(new Float32Array(P), 3)), g.setAttribute(`uv`, new ws(new Float32Array(U), 2)));
+  let m = new gl(g, jetMat);
+  ((m.name = `jets`), (m.renderOrder = 5), e.add(m));
+}
 // stands at the edge of the map and is seen from everywhere, so it is always there
 function zakimBridge(e) {
   let S = [836, -1668],
@@ -5221,7 +5379,7 @@ function Sb(e, t, n = 58) {
       }),
     a = [],
     o = [`#e8e8e4`, `#17191c`, `#8b9196`, `#2f4a70`, `#7c2025`, `#b9b3a4`, `#f2f2ee`, `#34403a`],
-    sB = bucket(E6.filter((e) => e.l > 12 && !(e.k & 8192))),
+    sB = bucket(E6.filter((e) => e.l > 12 && !(e.k & 8192) && !e.dead)),
     cars_c = xb.filter((e) => e.l > 8),
     l = !1,
     LB = [],
@@ -5264,7 +5422,7 @@ function Sb(e, t, n = 58) {
         let [x, z] = tb(o.a),
           c = Math.hypot(x - t.x, z - t.z);
         if (c > 330 || c < (n ? 25 : 130) || a.some((t) => t !== e && t.e && (t.rt === o.rt || Math.hypot(t.x - x, t.z - z) < 18))) continue;
-        ((e.rt = o.rt), (e.ni = o.i), (e.bs = []), (e.dwell = 0), vb(e, o.g, e.i), ([e.x, e.z] = _b(e, e.s)), (e.ly = _2(e.x, e.z, startY(o.g))));
+        ((e.rt = o.rt), (e.off = !1), (e.ni = o.i), (e.bs = []), (e.dwell = 0), vb(e, o.g, e.i), ([e.x, e.z] = _b(e, e.s)), (e.ly = _2(e.x, e.z, startY(o.g))));
         let [l, u] = _b(e, e.s + 1);
         ((e.h = Math.atan2(u - e.z, l - e.x)), (e.v = 2), (e.wait = 0), writeSign(e.i, e.rt));
         return;
@@ -5366,7 +5524,7 @@ function Sb(e, t, n = 58) {
     let m = (f[k] = new El(fleet[k], k == `bike` || k == `courier` ? r : gloss, 12));
     ((m.castShadow = !0), (m.frustumCulled = !1), m.setColorAt(0, p6), e.add(m));
   }
-  let m = bucket(E6.filter((e) => e.l > 10 && e.k & 8 && e.k & 96)),
+  let m = bucket(E6.filter((e) => e.l > 10 && e.k & 8 && e.k & 96 && !e.deadB)),
     h = (e, t, n) => {
       e.on = !1;
       for (let r = 0; r < 30; r++) {
@@ -5502,9 +5660,29 @@ function Sb(e, t, n = 58) {
             }
             return !1;
           };
-        for (; t.stops.length && t.stops[0][0] < t.s + 1;) ((t.sig = t.stops[0][0]), t.stops.shift());
+        for (; t.stops.length && t.stops[0][0] < t.s + 1;) (t.stops[0][1] < 2 && (t.sig = t.stops[0][0]), t.stops.shift());
         let k = t.stops[0];
-        if (k && k[0] - t.sig > 26 && !cb(k[1])) {
+        if (k && k[1] > 1) {
+          // a stop sign: halt at the line, look, and go when nobody is coming; a yield sign: slow down
+          let d = k[0] - t.s - T - 1;
+          if (k[1] == 3) d < 12 && (g = Math.min(g, 3.2));
+          else if (d < -3) (t.stops.shift(), (t.held = 0));
+          else if (d < 24) {
+            ((g = Math.min(g, Math.sqrt(Math.max(0, d) * 4.5))), (E = 1));
+            if (d < 1 && t.v < 0.4) {
+              t.held = (t.held || 0) + e;
+              let busy =
+                t.held < 6 &&
+                a.some((o) => {
+                  if (o === t || !o.e || o.v < 2) return !1;
+                  let X = t.x + Math.cos(t.h) * (T + 6) - o.x,
+                    Z = t.z + Math.sin(t.h) * (T + 6) - o.z;
+                  return Math.hypot(X, Z) < 20 && X * Math.cos(o.h) + Z * Math.sin(o.h) > 0 && Math.abs(Math.sin(o.h - t.h)) > 0.6;
+                });
+              t.held > 1.2 && !busy && (t.stops.shift(), (t.held = 0));
+            }
+          }
+        } else if (k && k[0] - t.sig > 26 && !cb(k[1])) {
           let e = k[0] - t.s - T - 2.2;
           if (e < 22 && e > -2.5) {
             let t = Math.sqrt(Math.max(0, e) * 4.5);
@@ -7926,6 +8104,8 @@ function ew(e) {
     m9.season(t, e),
     l9.set(!!t.bare),
     a9.setSeason(e, t),
+    (jetOff = !!t.ice),
+    jetMat && (jetMat.visible = !jetOff),
     fest?.set(e));
   for (let e of n9.ponds)
     (e.material.color.set(t.ice ? 0xcfdde4 : 2902604),
@@ -9072,6 +9252,11 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           d(),
         ),
           f(x, 0.12));
+        // stop and yield signs
+        let SS = [[], []];
+        for (let i = 0, l = D.stopS || []; i < l.length; i += 4) SS[l[i + 3]].push({ x: l[i], z: l[i + 1], a: l[i + 2] });
+        for (let k of [0, 1]) (nh6(e, `sign` + k, () => signPost(k), n, SS[k], d()), f(SS[k], 0.1));
+        waterworks(e, D.jets || [], n, kit);
         let S = u(`fountain`);
         (nh6(
           e,
@@ -9209,6 +9394,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           sigs = sigs.filter((e) => e.key != k);
         },
         tick() {
+          jetTex && (jetTex.offset.y = -((sb * 0.9) % 1));
           let e = cb(0) + `/` + cb(1);
           if (e === phase) return;
           phase = e;

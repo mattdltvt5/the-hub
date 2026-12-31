@@ -256,35 +256,50 @@ if MO:
     def qr(x,z):
         global L
         k,L=L,Lraw;v=q(x,z);L=k;return v
+    # how deep each grid node would like to be, which ones may move at all, and then one least-squares solve for the whole
+    # city: near the wish at the mouths, without folds along any road
+    from scipy.sparse import coo_matrix
+    MP=cKDTree(np.array([p for p,_,_ in MO]));var={};want=[];wt=[];ub_=[]
     for b in range(D['h']):
         for a in range(D['w']):
-            x,z=D['x0']+a*8,D['z0']+b*8;js=AT.query_ball_point((x,z),10.5)
-            if not js or any(0<=0 and (np.array((x,z))-p)@d>1 and math.dist((x,z),p)<22 for p,d,_ in MO): continue
-            dep=max(AD[j] for j in js)
-            near_=min(math.dist((x,z),AP[j]) for j in js)<5.5
-            if near_ and not len(KH.query(box(x-1.2,z-1.2,x+1.2,z+1.2),'intersects')): pass
-            elif len(KM.query(box(x-2.5,z-2.5,x+2.5,z+2.5),'intersects')): nb_+=1;continue
-            v=max(Lraw[b,a]-dep,.25 if SEA.distance(Point(x,z))<60 else -1.1)
-            if v<L[b,a]: L[b,a]=v;nc+=1
-    # an approach that could not be dug to a clean slope stays flat; the others are evened out
-    good=[];tr=[]
-    for p,d,w in MO:
-        P_=[p-d*2];k=key(p);seen={k};run_=0
-        while run_<120:
-            nx=[(k2,l) for k2,l in open_[k] if k2 not in seen]
-            if not nx: break
-            u=P_[-1]-(P_[-2] if len(P_)>1 else p);u=u/(math.hypot(*u) or 1);k2,l=max(nx,key=lambda e:(np.array(e[0])-k)@u/(e[1]+1e-6))
-            for i in range(1,int(l//4)+1): P_.append(np.array(k)+(np.array(k2)-k)*i*4/l)
-            P_.append(np.array(k2,float));k=k2;seen.add(k);run_+=l
-        tr.append(np.array(P_));z_=[q(*x) for x in P_ if X0+9<x[0]<X1-9 and Z0+9<x[1]<Z1-9];r_=qr(*(p-d*2))
-        rise=max([0]+[max(z_[:i+1])-z_[i] for i in range(len(z_))]);rw=[q0(*x) for x in P_ if X0+9<x[0]<X1-9 and Z0+9<x[1]<Z1-9];rise-=max([0]+[max(rw[:i+1])-rw[i] for i in range(len(rw))]);good.append(r_-z_[0]>1.8 and rise<1.3);rows_.append((round(float(r_-z_[0]),1),round(float(rise),1)))
-    print('cover and bump at each mouth',rows_,'clean',sum(good))
-    keep=cKDTree(np.concatenate([t for t,g in zip(tr,good) if g]));drop=cKDTree(np.concatenate([t for t,g in zip(tr,good) if not g]))
-    for b in range(D['h']):
-        for a in range(D['w']):
-            if L[b,a]<L0[b,a]-.01:
-                x,z=D['x0']+a*8,D['z0']+b*8;dk=keep.query((x,z))[0]
-                if dk>11 or drop.query((x,z))[0]<dk-3: L[b,a]=L0[b,a]
+            x,z=D['x0']+a*8,D['z0']+b*8;d0,j0=AT.query((x,z))
+            if d0>24: continue
+            if any((np.array((x,z))-MO[k][0])@MO[k][1]>1 for k in MP.query_ball_point((x,z),22)): nb_+=1;continue
+            if d0<5.5: shut_=len(KH.query(box(x-1.2,z-1.2,x+1.2,z+1.2),'intersects'))
+            else: shut_=len(KM.query(box(x-2.5,z-2.5,x+2.5,z+2.5),'intersects'))
+            top=L0[b,a]-(.25 if SEA.distance(Point(x,z))<60 else -1.1)
+            if shut_ or top<.1: nb_+=1;continue
+            js=AT.query_ball_point((x,z),10.5);dep=max([AD[j] for j in js] or [0])-(Lraw[b,a]-L0[b,a])
+            var[b,a]=len(want);want.append(min(max(dep,0),top));wt.append(.12+.5*(MP.query((x,z))[0]<16) if js else .02);ub_.append(max(top,.11))
+    I_=[];J_=[];V_=[];n_=0
+    for r in allroads:
+        l=LineString(P2(r['p']))
+        if l.length<9 or AT.query(l.centroid.coords[0])[0]>l.length/2+24: continue
+        t=np.arange(0,l.length-.5,3);A_=shapely.get_coordinates(shapely.line_interpolate_point(l,t));d=(shapely.get_coordinates(shapely.line_interpolate_point(l,t+.5))-A_)*2;nr_=AT.query(A_)[0]<26
+        for o in(-.36,0,.36):
+            C=A_+np.stack([-d[:,1],d[:,0]],1)*o*r['w'];co=[]
+            for x,z in C:
+                fx=(x-D['x0'])/8;fz=(z-D['z0'])/8;a,b=int(fx),int(fz);u,v=fx-a,fz-b
+                co.append([((b,a),(1-u)*(1-v)),((b,a+1),u*(1-v)),((b+1,a),(1-u)*v),((b+1,a+1),u*v)])
+            for k in range(3,len(C)-3):
+                if not nr_[k]: continue
+                for m_,c_ in((k-3,1),(k+3,1),(k,-2)):
+                    for node,w in co[m_]:
+                        if node in var: I_.append(n_);J_.append(var[node]);V_.append(w*c_)
+                n_+=1
+    want=np.array(want);wt=np.array(wt);A_=coo_matrix((V_,(I_,J_)),(n_,len(want))).tocsr();rw_=np.ones(n_)
+    ub_=np.array(ub_);dl=np.minimum(want*.3,ub_)
+    for _ in range(6): # projected gradient with momentum; folds that are still too sharp count more in the next round
+        R_=A_.multiply(rw_[:,None]).tocsr();v=np.random.default_rng(1).random(len(want))
+        for _ in range(25): v=R_.T@(R_@v);v/=np.linalg.norm(v)
+        st=1/(1.05*np.linalg.norm(R_.T@(R_@v))+.62**2);y=dl;m_=1
+        for _ in range(500):
+            nw=np.clip(y-st*(R_.T@(R_@y)+wt**2*(y-want)),0,ub_);m2_=(1+math.sqrt(1+4*m_*m_))/2;y=nw+(m_-1)/m2_*(nw-dl);dl=nw;m_=m2_
+        f_=abs(A_@dl);rw_*=np.clip(f_/.7,1,2.5)
+    print('folds left over 1 m',int((f_>1).sum()),'worst',round(float(f_.max()),2))
+    for(b,a),k in var.items():
+        if dl[k]>.03: L[b,a]=L0[b,a]-dl[k];nc+=1
+    print('depth at the mouths',sorted(round(float(q0(*(p-d*3))-q(*(p-d*3))),1) for p,d,_ in MO))
     print('tunnel mouths',len(MO),'nodes dug',nc,'kept for neighbours',nb_)
 O['mouths']=[[round(float(p[0]),1),round(float(p[1]),1),round(math.atan2(d[1],d[0]),3),w] for p,d,w in MO]
 need=[(i,q(*p)+clear(under[j]),j,p) for i,_,j,p in need]
