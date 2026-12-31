@@ -1850,6 +1850,35 @@ function lampNear(x, z) {
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (lampG.has((i + a) * 4096 + j + b)) return !0;
   return !1;
 }
+// true where someone standing still would block a line people ride or walk
+var laneBits = null;
+function onLane(x, z, r = 1.5) {
+  if (!laneBits) {
+    laneBits = new Uint8Array(Math.ceil((MAP.w * MAP.h) / 8) + 8);
+    let e = W.edges,
+      t = W.nodes;
+    for (let n = 0; n < e.length; n += 4) {
+      if (!(e[n + 2] & 12)) continue;
+      let a = e[n] * 2,
+        b = e[n + 1] * 2,
+        l = Math.max(1, Math.ceil(Math.hypot(t[b] - t[a], t[b + 1] - t[a + 1]) / 0.8));
+      for (let i = 0; i <= l; i++) {
+        let u = Math.floor(t[a] + ((t[b] - t[a]) * i) / l - MAP.x0),
+          v = Math.floor(t[a + 1] + ((t[b + 1] - t[a + 1]) * i) / l - MAP.z0),
+          k = v * MAP.w + u;
+        u >= 0 && v >= 0 && u < MAP.w && v < MAP.h && (laneBits[k >> 3] |= 1 << (k & 7));
+      }
+    }
+  }
+  let u = x - MAP.x0,
+    v = z - MAP.z0;
+  for (let i = Math.floor(u - r); i <= u + r; i++)
+    for (let j = Math.floor(v - r); j <= v + r; j++) {
+      let k = j * MAP.w + i;
+      if (laneBits[k >> 3] & (1 << (k & 7)) && Math.hypot(i + 0.5 - u, j + 0.5 - v) < r) return !0;
+    }
+  return !1;
+}
 // Places where a path enters or crosses the roadway: no parked car may stand there.
 var cuts = null;
 function cutsAcross(x, z) {
@@ -2335,6 +2364,21 @@ function* ground(e, D, put, r, n, t) {
         n += s;
       }
     }
+  // no lamp post in the middle of a curb ramp: it steps aside, or goes if there is no room
+  r.lamps = r.lamps.filter((l) => {
+    for (let n = 0; n < 3; n++) {
+      let e = p4(l[0], l[1])?.r.find((e) => {
+        let a = (l[0] - e.x) * e.nx + (l[1] - e.z) * e.nz,
+          b = (l[1] - e.z) * e.nx - (l[0] - e.x) * e.nz;
+        return a > -1 && a < 3 && Math.abs(b) < e.hw + 0.35;
+      });
+      if (!e) return n == 0 || (E4(l[0], l[1]) != 4 && E4(l[0], l[1]) != 5 && E4(l[0], l[1]) != 2);
+      let b = (l[1] - e.z) * e.nx - (l[0] - e.x) * e.nz,
+        d = (b < 0 ? -1 : 1) * (e.hw + 0.6) - b;
+      ((l[0] -= e.nz * d), (l[1] += e.nx * d));
+    }
+    return !1;
+  });
   yield;
   for (let e of D.crossings) {
     let t = C2(e);
@@ -3986,11 +4030,11 @@ function folk(m9) {
           if (k > 0.075) continue;
           let [a, b] = tb(e.a),
             [c, d] = tb(e.b),
-            o = (e.w || 3) / 2 + 0.1,
+            o = (e.w || 3) / 2 + 0.75,
             x = (a + c) / 2 - ((d - b) / e.l) * o * (k > 0.04 ? 1 : -1),
             z = (b + d) / 2 + ((c - a) / e.l) * o * (k > 0.04 ? 1 : -1),
             D = Math.hypot(x - p.x, z - p.z);
-          D < 110 && m4(x, z) > 1.1 && ![T4.BLDG, T4.WATER, T4.ROAD].includes(E4(x, z)) && add(1, { x, z, a: k * 80 }, D);
+          D < 110 && m4(x, z) > 1.1 && !onLane(x, z) && ![T4.BLDG, T4.WATER, T4.ROAD].includes(E4(x, z)) && add(1, { x, z, a: k * 80 }, D);
         }
     for (let e of x7) {
       if (Math.abs(e[1] - p.x) > 170 || Math.abs(e[2] - p.z) > 170) continue;
@@ -4418,14 +4462,36 @@ function b6(e, t, n) {
         let n = Math.cos(t.a),
           r = Math.sin(t.a);
         e.a = t.a;
-        let i = Math.min(e.c, 11);
-        for (let a = 0; a < i; a++) {
-          let o = (a - (i - 1) / 2) * 0.85,
-            s = e.x + n * o,
-            c = e.z + r * o;
-          E4(s, c) != 5 && ((a * 7 + e.c) % 5 && h.push([s, c, t.a + Math.PI / 2]), g.push([s - r * 0.9, c + n * 0.9, 0]));
+        let i = Math.min(e.c, 11),
+          at = (a, m) => [e.x + n * ((a - (i - 1) / 2) * 0.85 + m), e.z + r * ((a - (i - 1) / 2) * 0.85 + m)],
+          fits = (x, z) => {
+            let k = E4(x, z);
+            return k != 5 && k != 2 && !onLane(x, z, 1.1);
+          },
+          move = 0,
+          most = -1;
+        // the row slides along the curb until no path or ramp runs through it; what still blocks one stays out
+        for (let m of [0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10]) {
+          let k = 0;
+          for (let a = 0; a < i; a++) k += fits(...at(a, m));
+          k > most && ((most = k), (move = m));
         }
-        f2(e.x - n * i * 0.42, e.z - r * i * 0.42, e.x + n * i * 0.42, e.z + r * i * 0.42, 1.2, 1);
+        let from = null,
+          to = null,
+          close = () => {
+            from && f2(from[0] - n * 0.35, from[1] - r * 0.35, to[0] + n * 0.35, to[1] + r * 0.35, 1.2, 1);
+            from = null;
+          };
+        for (let a = 0; a < i; a++) {
+          let [s, c] = at(a, move);
+          if (!fits(s, c)) {
+            close();
+            continue;
+          }
+          ((from ||= [s, c]), (to = [s, c]));
+          ((a * 7 + e.c) % 5 && h.push([s, c, t.a + Math.PI / 2]), g.push([s - r * 0.9, c + n * 0.9, 0]));
+        }
+        close();
       }
       if (own) bikes.add(k, h);
       else spread(h, (k, l) => bikes.add(k, l));
@@ -10627,6 +10693,17 @@ var hw = (e) => {
   ((c7(`#tbell`).onpointerdown = sS), matchMedia(`(pointer:coarse)`).matches && document.body.classList.add(`touch`));
 }
 window.__g = {
+  // what the wheels could hit within r meters
+  solids: (x, z, r = 2) => {
+    let out = new Set();
+    for (let i = Math.floor((x - r) / a4); i <= Math.floor((x + r) / a4); i++)
+      for (let j = Math.floor((z - r) / a4); j <= Math.floor((z + r) / a4); j++) {
+        let c = o4.get(i * 4096 + j);
+        for (let e of c?.s || []) (([a, b]) => Math.hypot(a - x, b - z) < r && out.add(e))(E2(x, z, e.ax, e.az, e.bx, e.bz));
+        for (let e of c?.c || []) Math.hypot(e[0] - x, e[1] - z) < r + e[2] && out.add(e);
+      }
+    return [...out];
+  },
   W,
   hAt: _2,
   get trains() {

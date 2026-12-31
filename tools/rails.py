@@ -291,21 +291,75 @@ for t in [W]+list(O['tiles'].values()):
                 if len(FB.query(Point(p.x+n[0]*1.5,p.y+n[1]*1.5),'intersects')) or any(math.dist((p.x,p.y),g[:2])<w for g in GA): continue
                 GA.append([round(p.x,2),round(p.y,2),round(math.atan2(n[1],n[0]),3),round(w,1),round(min(3.1,fb[j]['h']-.5),1)])
 O['garages']=GA;print('real lamps',nl,'garage doors',len(GA))
+# no route through a solid building
+walled=0
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if not E[i+2]&12 or (CN[E[i]]==CN[E[i+1]]).all(): continue
+        l=LineString([CN[E[i]],CN[E[i+1]]])
+        for j in FB.query(l,'intersects'):
+            if E[i+2]&4096 and fb[j]['h']<10: continue
+            if fb[j]['h']>1.2 and FB.geometries[j].buffer(-.25).intersection(l).length>.3: E[i+2]&=~12;walled+=1;break
+print('ways through walls closed',walled)
+# a way on the ground cannot turn onto a deck far above it
+wd=[(Polygon(P2(w['p'])).buffer(0),w['y']) for w in O['wharves']];WDT=shapely.STRtree([w[0] for w in wd]);sl=[LineString(np.array(s_['p'],float).reshape(-1,2)/10) for s_ in O['spans']];SLT=shapely.STRtree(sl);on=set();cliff=0
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&4096: on|={E[i],E[i+1]}
+def lift(nd):
+    g=Point(CN[nd]);y=max([q(g.x,g.y)]+[wd[j][1] for j in WDT.query(g,'intersects')]);b=99
+    for j in SLT.query(g,'dwithin',.8):
+        c=np.array(sl[j].coords);b=min(b,abs(float(np.interp(sl[j].project(g),np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))],np.array(O['spans'][j]['h'])/100))-y))
+    return b if b<99 else 0
+hi_={nd for nd in on if lift(nd)>.8}
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&12 and not E[i+2]&(4096|1024) and (E[i] in hi_ or E[i+1] in hi_): E[i+2]&=~12;cliff+=1
+print('ways that met a deck in mid air closed',cliff)
 # a fence that runs across a path has a gate there
 way=[];wide=[]
 for E in(W['edges'],O['edges']):
     for i in range(0,len(E),4):
         if E[i+2]&12 and not E[i+2]&4096 and (CN[E[i]]!=CN[E[i+1]]).any(): l=LineString([CN[E[i]],CN[E[i+1]]]);way.append(l);wide.append(l.buffer(max(.6,min(E[i+3]/20-.35,6)),cap_style='flat'))
 WT=shapely.STRtree(wide);gates=0
+dk_=[];dh_=[]
+for s_ in O['spans']:
+    if s_['k'] in(0,1):
+        p_=np.array(s_['p'],float).reshape(-1,2)/10
+        for i in range(len(p_)-1): dk_.append(LineString(p_[i:i+2]).buffer(max(1,s_['w']/2-.4),cap_style='flat'));dh_.append((s_['h'][i]+s_['h'][i+1])/200)
+DKT=shapely.STRtree(dk_)
 for t in [W]+list(O['tiles'].values()):
     a=t.get('fences') or [];out=[]
     for i in range(0,len(a),6):
         l=LineString([a[i:i+2],a[i+2:i+4]])
-        if len(WT.query(l,'intersects')): gates+=1
+        if len(WT.query(l,'intersects')) or any(-.6<dh_[j]-q(*l.centroid.coords[0])<1.3 for j in DKT.query(l,'intersects')): gates+=1
         else: out+=a[i:i+6]
     if a: t['fences']=out
 print('gates opened in fences',gates)
 print('cleared off the tracks',gone)
+# trees, lamps and street furniture step aside from the lines people and bikes follow
+WL=shapely.STRtree(way);stats={}
+def step(x,z,r):
+    g=Point(x,z);j,d=WL.query_nearest(g,return_distance=True,all_matches=False)
+    if d[0]>=r: return x,z
+    c=np.array(way[j[0]].coords);u=(c[1]-c[0])/way[j[0]].length;n=np.array([-u[1],u[0]]);o=np.array([x,z])-c[0];k=o@n;s0=1 if k>=0 else -1
+    for off in(r+.05,r+.6,r+1.4,r+2.4):
+        for sd in(s0,-s0):
+            m=np.array([x,z])+n*(sd*off-k);h=Point(*np.round(m,1))
+            if WL.query_nearest(h,return_distance=True,all_matches=False)[1][0]>=r-.06 and not len(RL.query(h,'dwithin',.35)) and not len(FB.query(h,'dwithin',.7)) and not line.contains(h): return round(float(m[0]),1),round(float(m[1]),1)
+def stand(a,r,k):
+    out=[];c=stats.setdefault(k,[0,0])
+    for i in range(0,len(a),2):
+        v=step(a[i],a[i+1],r)
+        if v is None: c[1]+=1;continue
+        c[0]+=v!=(a[i],a[i+1]);out+=v
+    return out
+for t in [W]+list(O['tiles'].values()):
+    for k,r in(('trees',1.15),('lamps',.9)):
+        if t.get(k): t[k]=stand(t[k],r,k)
+    for k,r in(('bench',1.2),('bin',.9),('hydrant',.8),('rack',1.5),('fountain',1.2)):
+        if (t.get('fur') or {}).get(k): t['fur'][k]=stand(t['fur'][k],r,k)
+print('stepped aside, removed',stats)
 TR=cKDTree(np.array([v for t in O['tiles'].values() for v in np.reshape(t.get('trees',[]),(-1,2)).tolist()]))
 # parked cars in the lots, in rows along the longest side
 RD=[LineString(P2(r['p'])).buffer(r['w']/2+.6) for t in [W]+list(O['tiles'].values()) for r in t.get('roads',[])];RD+=[l.buffer(1.1) for l in way];RTr=shapely.STRtree(RD);rnd=np.random.default_rng(7)

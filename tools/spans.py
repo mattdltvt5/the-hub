@@ -438,6 +438,69 @@ for T in [W]+list(O['tiles'].values()):
     for b in T.get('buildings',[]):
         d=low_at(P2(b['p']),L)
         if d>.3 and 'y' in b: b['y']=round(b['y']-d,1);b['h']=round(b['h']+d,1);nb+=1
+# ---- a walkway that passes right under a bridge dips to leave headroom
+SPL=[LineString(np.array(s['p'],float).reshape(-1,2)/10) for s in SP];SPT=shapely.STRtree(SPL);dip=0
+for a,s in enumerate(SP):
+    if s['k']!=0: continue
+    c=np.array(SPL[a].coords);cum=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))];h=np.array(s['h'],float)/100;h0=h.copy()
+    for b in SPT.query(SPL[a],'crosses'):
+        o=SP[b];cb=np.array(SPL[b].coords);cub=np.r_[0,np.cumsum(np.hypot(*np.diff(cb,axis=0).T))]
+        X=SPL[a].intersection(SPL[b])
+        for x in getattr(X,'geoms',[X]):
+            x=x.centroid;d=SPL[a].project(x)
+            if not 10<d<cum[-1]-10: continue
+            y=np.interp(d,cum,h);yo=np.interp(SPL[b].project(x),cub,np.array(o['h'])/100)
+            if .8<yo-y<3: h=np.minimum(h,np.maximum(yo-3+np.maximum(0,np.abs(cum-d)-o['w']/2-1)*.08,max(1,q(x.x,x.y)+.1)))
+    h=np.minimum(h0,np.maximum(h,np.maximum(h0[0]-.09*cum,h0[-1]-.09*(cum[-1]-cum))))
+    if (h<h0-.02).any(): s['h']=[int(round(v*100)) for v in h];dip+=1
+print('walkways dipped under bridges',dip)
+# ---- a walkway drawn over the edge of a road bridge lies level with it
+lev=0;BUF=[l.buffer(o['w']/2+max(o['l']+o['r']+[0])/10+.4) for l,o in zip(SPL,SP)];BFT=shapely.STRtree(BUF)
+for a,s in enumerate(SP):
+    if s['k']!=0: continue
+    c=np.array(SPL[a].coords);h=np.array(s['h'],float)/100;new=h.copy();hit=np.zeros(len(h),bool)
+    for i,x in enumerate(c):
+        for b in BFT.query(Point(x),'intersects'):
+            o=SP[b]
+            if o['k']!=1: continue
+            cb=np.array(SPL[b].coords);cub=np.r_[0,np.cumsum(np.hypot(*np.diff(cb,axis=0).T))];y=np.interp(SPL[b].project(Point(x)),cub,np.array(o['h'])/100)
+            if abs(y-h[i])<.9 and y>new[i]-.9: new[i]=max(y,new[i]) if hit[i] else y;hit[i]=True
+    if hit.sum()<2 or abs(new-h).max()<.12: continue
+    cum=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))]
+    for i in np.where(~hit)[0]: # ease back to its own height within 25 m
+        j=np.where(hit)[0][np.argmin(abs(cum[np.where(hit)[0]]-cum[i]))];new[i]=h[i]+(new[j]-h[j])*max(0,1-abs(cum[i]-cum[j])/25)
+    s['h']=[int(round(v*100)) for v in new];lev+=1
+print('walkways levelled with the bridge beside them',lev)
+# ---- decks that hardly leave the ground, and ways that would pass under one without headroom
+AN=np.array(list(W['nodes'])+list(O['nodes']),float).reshape(-1,2);way_=[]
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&12 and not E[i+2]&4096 and math.dist(AN[E[i]],AN[E[i+1]])>.1: way_.append((E,i,LineString([AN[E[i]],AN[E[i+1]]])))
+WY=shapely.STRtree([e[2] for e in way_]);flat_=0;shut=set();keepS=[]
+for s in SP:
+    p=np.array(s['p'],float).reshape(-1,2)/10;l=LineString(p);cum=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+    over=lambda d:float(np.interp(d,cum,np.array(s['h'])/100)-q(*l.interpolate(d).coords[0]))
+    J=[(j,l.project(l.intersection(way_[j][2]).centroid)) for j in WY.query(l,'crosses')]
+    J=[(j,over(d)) for j,d in J if 3<d<l.length-3]
+    if s['k']==0 and l.length<30 and J and max(over(d) for d in np.linspace(0,l.length,16))<.8:
+        flat_+=1;b=l.buffer(.6)
+        for E in(W['edges'],O['edges']):
+            for i in range(0,len(E),4):
+                if E[i+2]&4096 and b.contains(Point(AN[E[i]])) and b.contains(Point(AN[E[i+1]])): E[i+2]&=~4096
+        x,z=l.centroid.coords[0];T=O['tiles'].get(f'{math.floor(x/260)},{math.floor(z/260)}')
+        if W['B']['x0']<x<W['B']['x1'] and W['B']['z0']<z<W['B']['z1']: T=W
+        if T is not None: T.setdefault('paths',[]).append(dict(p=[round(float(v),1) for a in p for v in a],w=3.0,b=0,s=0))
+        continue
+    keepS.append(s)
+    if s['k']!=5: shut|={j for j,o in J if .3<o<1.7}
+for j in shut: E,i,_=way_[j];E[i+2]&=~12
+# nobody can ride past the edge of the map, so no route may go there
+out_=0;bd=O['B']
+for E,i,l in way_:
+    a,b,c,d=l.bounds
+    if a<bd['x0']+15 or c>bd['x1']-15 or b<bd['z0']+15 or d>bd['z1']-15: E[i+2]&=~12;out_+=1
+print('ways past the edge closed',out_)
+SP=keepS;print('decks laid flat',flat_,'ways without headroom closed',len(shut))
 cm=np.round(L*100).astype(int).ravel();D['dd']=[int(v) for v in np.diff(np.r_[0,cm])];D['li']=[];D['lv']=[];O['spans']=SP
 json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
 print('decks',len(SP),'pieces',len(pc),'street pieces lifted',n0,'edges',ne,'buildings deepened',nb,'json kB',len(json.dumps(SP,separators=(',',':')))//1000)
