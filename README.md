@@ -16,9 +16,10 @@ A 3D bike ride through Boston that runs in the browser as one HTML file.
 | `data/world.json` | Back Bay, Beacon Hill, the Common and Copley: always loaded |
 | `data/outer.json` | Everything else, in 260 m tiles built as the rider gets near |
 | `tools/fetch.py`, `dem.py`, `world.py` | Rebuild `outer.json` from Overture Maps and USGS elevation |
+| `tools/bikes.py` | Then corrects bike lanes and docks with the City of Boston 2024 bike network and the Bluebikes feed |
 | `tools/map.py` | Paints the map data to a PNG for checking |
 | `tools/play.mjs` | Opens the game in a headless browser. Set `window.__hold`, then step it with `__g.tick(dt, render)` |
 
 To add a landmark, add a line to `src/places.js`. It then shows up on the map and in the stamp book. New ones go at the end, because saved stamps are stored by position.
 
-Data: OpenStreetMap contributors (ODbL), Overture Maps Foundation, USGS 3DEP, City of Boston building heights (PDDL), Bluebikes station feed.
+Data: OpenStreetMap contributors (ODbL), Overture Maps Foundation, USGS 3DEP, City of Boston building heights and 2024 bike network (PDDL), Bluebikes station feed.

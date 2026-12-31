@@ -1423,6 +1423,30 @@ diffuseColor.rgb*=(.8+.24*nN(vW*.06)+.18*nN(vW*.37))*uTint;if(uLeaf<.5&&diffuseC
   });
   return (t3--, (f[0].tiles = f), f[0]);
 }
+// Places where a path enters or crosses the roadway: no parked car may stand there.
+var cuts = null;
+function cutsAcross(x, z) {
+  if (!cuts) {
+    cuts = new Set();
+    let e = W.edges,
+      t = W.nodes;
+    for (let n = 0; n < e.length; n += 4) {
+      if (e[n + 2] & 3) continue;
+      let a = e[n] * 2,
+        b = e[n + 1] * 2,
+        l = Math.max(1, Math.ceil(Math.hypot(t[b] - t[a], t[b + 1] - t[a + 1]) / 1.5));
+      for (let i = 0; i <= l; i++) {
+        let x = t[a] + ((t[b] - t[a]) * i) / l,
+          z = t[a + 1] + ((t[b + 1] - t[a + 1]) * i) / l;
+        E4(x, z) == 4 && cuts.add(Math.floor(x / 2.5) * 8192 + Math.floor(z / 2.5));
+      }
+    }
+  }
+  let i = Math.floor(x / 2.5),
+    j = Math.floor(z / 2.5);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (cuts.has((i + a) * 8192 + j + b)) return !0;
+  return !1;
+}
 function rampsOf(L) {
   let out = [];
   {
@@ -1798,6 +1822,7 @@ function* ground(e, D, put, r, n, t) {
               e.w > (e.o ? 6.5 : 8.2) &&
                 !h(i, a, 14) &&
                 !_(s, c) &&
+                !cutsAcross(s, c) &&
                 E4(s + l * 2.2, c + u * 2.2) == 4 &&
                 E4(s - l * 2.2, c - u * 2.2) == 4 &&
                 n() < (a3(i, a) ? 0.78 : 0.35) &&
