@@ -177,6 +177,43 @@ if(min(color.r,min(color.g,color.b))<.985)vColor.rgb=color.rgb;
 }
 export const SIZE = { sedan: [2.37, 0.62], hatch: [2.07, 0.62], suv: [2.36, 0.7], pickup: [2.8, 0.8], van: [2.95, 0.72], taxi: [2.37, 0.62], police: [2.36, 0.7], truck: [3.5, 0.8], bus: [4.75, 0.95] };
 
+// ---- trains: a painted body and a separate skin of windows that light up at night. +x forward, y = 0 on the rail
+export const TRAIN = { red: [21, 2], orange: [19.8, 2], green: [22.6, 2], loco: [21, 1], coach: [25.9, 1] };
+export function train(kind) {
+  const m = new Mesher(), w = new Mesher(), L = TRAIN[kind][0] / 2 - 0.25, cr = kind == 'coach' || kind == 'loco', g = kind == 'green';
+  const W = g ? 1.32 : 1.5, H = g ? 3.55 : kind == 'coach' ? 4.55 : kind == 'loco' ? 4.4 : 3.65, F = g ? 0.38 : cr ? 0.75 : 0.95;
+  const col = { red: '#c4161c', orange: '#e5790b', green: '#0b7a3e', loco: '#7b2682', coach: '#7b2682' }[kind], sil = g ? '#eef0ee' : '#b9bec3', S2 = [1, -1];
+  const ring = (x, k, y0, y1) => { const a = W * k, p = [[y0, a], [y0 + 0.5, a], [y1 - 0.55, a], [y1 - 0.18, a * 0.9], [y1, a * 0.62], [y1 + 0.03, 0]]; return [...p.map(([y, z]) => [x, y, z]), ...p.slice(0, -1).reverse().map(([y, z]) => [x, y, -z])]; };
+  if (kind == 'loco') {
+    m.loft([[-L, 0.96, H - 0.3], [-L + 0.3, 1, H], [L - 2.9, 1, H], [L - 1.7, 0.98, H - 0.15], [L - 0.7, 0.93, 2.75], [L, 0.86, 2.35]].map(([x, k, y]) => ring(x, k, F, y)), (i, j) => { const k = Math.min(j, 10 - j - 1); return k == 0 ? '#e9b62e' : k == 1 ? col : '#c3c8cc'; }, true);
+    for (const e of [-1, 1]) m.box(0.12, 1.5, W * 1.7, e > 0 ? '#e9b62e' : col, [e * L, 1.6, 0]);
+    for (const S of S2) { w.box(0.9, 0.7, 0.04, WHITE, [L - 2.5, 3.0, S * (W + 0.005)]); m.box(0.1, 0.22, 0.22, '#fff6dc', [L + 0.07, 1.9, S * 0.75]); for (let i = 0; i < 6; i++) m.box(1.3, 0.8, 0.03, '#5b5f66', [-L + 2.2 + i * 1.9, 3.0, S * (W + 0.005)]); }
+    w.box(0.05, 0.75, W * 1.5, WHITE, [L - 1.15, 3.2, 0], [0, 0, 0.62]);
+    m.box(5, 0.3, 1.6, '#4d5157', [-1.5, H + 0.12, 0]);
+  } else {
+    const nose = kind == 'coach' ? 0 : 0.35;
+    m.loft([[-L, nose ? 0.93 : 0.99], [-L + 0.3 + nose, 1], [L - 0.3 - nose, 1], [L, nose ? 0.93 : 0.99]].map(([x, k]) => ring(x, k, F, H)), (i, j) => { const k = Math.min(j, 9 - j); return g ? (k == 0 ? col : k == 1 ? '#f1f3f0' : col) : k == 0 ? col : sil; }, true);
+    for (const e of [-1, 1]) { m.box(0.1, H - F - 0.25, W * 1.84, kind == 'coach' ? sil : g ? col : '#1a1d21', [e * (L - 0.01), (H + F) / 2 - 0.05, 0]);
+      if (kind == 'coach') m.box(0.5, 2.2, 0.9, BLACK, [e * L, F + 1.35, 0]);
+      else { w.box(0.05, 1.05, W * 1.5, WHITE, [e * (L + 0.05), H - 1.15, 0]); m.box(0.06, 0.4, W * 1.84, col, [e * (L + 0.05), F + 0.5, 0]); for (const S of S2) m.box(0.08, 0.16, 0.24, '#fff6dc', [e * (L + 0.08), F + 0.55, S * W * 0.62]); } }
+    const doors = kind == 'coach' ? [-L + 1.2, L - 1.2] : g ? [-6.8, -2.3, 2.3, 6.8] : [-7.2, -2.4, 2.4, 7.2];
+    for (const S of S2) {
+      for (const d of doors) m.box(kind == 'coach' ? 1.0 : 1.5, 2.05, 0.04, g ? '#d7dcd8' : '#8f959b', [d, F + 1.12, S * (W + 0.004)]).box(0.03, 2.05, 0.05, BLACK, [d, F + 1.12, S * (W + 0.006)]);
+      if (!g) m.box(2 * L - 0.6, 0.22, 0.02, col, [0, F + 0.62, S * (W + 0.002)]);
+      if (kind == 'coach') m.box(2 * L - 0.6, 0.1, 0.02, '#e9b62e', [0, F + 0.44, S * (W + 0.002)]);
+      const rowsY = kind == 'coach' ? [F + 1.15, F + 2.85] : [F + 1.62];
+      for (const y of rowsY) for (let x = -L + 1.5; x < L - 1.4; x += 1.62) if (doors.every((d) => Math.abs(x - d) > (kind == 'coach' ? 1.3 : 1.45))) w.box(1.3, kind == 'coach' ? 0.7 : 0.95, 0.04, WHITE, [x, y, S * (W * (y > H - 1 ? 0.985 : 1) + 0.006)]);
+      for (const d of doors) if (kind != 'coach') w.box(0.5, 0.95, 0.03, WHITE, [d - 0.36, F + 1.5, S * (W + 0.022)]).box(0.5, 0.95, 0.03, WHITE, [d + 0.36, F + 1.5, S * (W + 0.022)]);
+    }
+    if (g) { m.box(0.9, 0.5, 2.3, BLACK, [0, H - 0.5, 0]).box(7, 0.25, 1.5, '#9aa19c', [-3.5, H + 0.14, 0]).rod([3, H + 0.1, 0], [4.1, H + 0.75, 0], 0.03, BLACK).rod([4.1, H + 0.75, 0], [3.2, H + 1.45, 0], 0.03, BLACK).box(0.06, 0.05, 1.5, BLACK, [3.2, H + 1.47, 0]); }
+    else for (const x of [-5, 5]) m.box(3.2, 0.28, 1.7, '#8c9298', [x, H + 0.14, 0]);
+  }
+  m.box(2 * L - 5, 0.55, W * 1.5, '#1d1f22', [0, F - 0.12, 0]);
+  for (const b of [-1, 1]) for (const a of [-1.1, 1.1]) for (const S of S2) m.geo(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 14), '#3a3d41', [b * (L - 3.2) + a, 0.42, S * 0.72], [Math.PI / 2, 0, 0]);
+  for (const b of [-1, 1]) m.box(3.4, 0.35, 1.9, '#222427', [b * (L - 3.2), 0.5, 0]);
+  return { body: m.done(), win: w.done() };
+}
+
 // ---- small wheels: things people ride, push and pull -----------------------------------------------------------
 const UP = new THREE.Vector3(0, 1, 0);
 Mesher.prototype.rod = function (a, b, r, color, r2 = r, n = 7) {

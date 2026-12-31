@@ -15,11 +15,12 @@ W.signals = W.signals.concat(O.signals);
   for (let i = 0, k = 0; i < D.li.length; i++) lo[(k += D.li[i])] = D.lv[i];
   W.dem = { x0: D.x0, z0: D.z0, s: D.s, w: D.w, h: D.h, d, lo };
 }
+W.rails = O.core.rails; W.lots = O.core.lots; W.stalls = O.core.stalls || [];
 W.tiles = new Map();
 for (const k in O.tiles) {
   const [i, j] = k.split(',').map(Number), t = O.tiles[k];
   t.key = k; t.i = i; t.j = j; t.x = (i + 0.5) * TS; t.z = (j + 0.5) * TS; t.E = []; t.shore = []; t.sig = []; t.waters = []; t.trail = []; t.fur ??= {};
-  for (const n of ["roads", "paths", "crossings", "greens", "buildings", "parts", "trees", "docks", "signs", "fences", "decks"]) t[n] ??= [];
+  for (const n of ["roads", "paths", "crossings", "greens", "buildings", "parts", "trees", "docks", "signs", "fences", "decks", "rails", "lots", "stalls"]) t[n] ??= [];
   W.tiles.set(k, t);
 }
 for (let e = W.eCore; e < W.edges.length; e += 4) {

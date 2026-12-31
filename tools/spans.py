@@ -18,7 +18,7 @@ L=L.reshape(H.shape).copy()
 def q(x,z):
     i=min(max((x-D['x0'])/D['s'],0),D['w']-1.001);j=min(max((z-D['z0'])/D['s'],0),D['h']-1.001);a,b=int(i),int(j);u,v=i-a,j-b
     return (L[b,a]*(1-u)+L[b,a+1]*u)*(1-v)+(L[b+1,a]*(1-u)+L[b+1,a+1]*u)*v
-FAST={'motorway','trunk'};FOOT={'footway','path','cycleway','pedestrian','track','steps','bridleway'}
+FAST={'motorway','trunk'};RAIL={'standard_gauge','light_rail','subway'};FOOT={'footway','path','cycleway','pedestrian','track','steps','bridleway'}
 P2=lambda p:np.reshape(p,(-1,2)).astype(float)
 allroads=W['roads']+[r for t in O['tiles'].values() for r in t.get('roads',[])]
 water=[Polygon(P2(w['p']),[P2(h) for h in w['h']]).buffer(0) for w in W['waters']+O['waters'] if w['a']>3000]
@@ -53,7 +53,10 @@ for r in pq.read_table('raw/segment.parquet').to_pylist():
         inb=lambda:len(BT.query(Point((a+b)/2),'intersects'))>0
         g=dict(a=a,b=b,cls=r['class'],n=n,v=v[i],br=br,road=road,sub=r['subclass'],id=r['id'])
         if road and br and v[i]<4 and 'is_covered' not in f[i] and not(r['class'] in FOOT and inb()): S.append(g)
+        elif r['class'] in RAIL and br and 'is_covered' not in f[i] or r['class'] in RAIL and v[i]>0: S.append(dict(g,br=True,rail=1))
         else:
+            if r['class'] in RAIL:
+                for p in(a,b): plain[key(p)]+=1
             if not(road and br): under.append(g)
             if road and r['class']!='steps' and not br:
                 for p in ((a,) if i==0 else ())+((b,) if i==len(m)-1 else ()): plain[key(p)]+=1
@@ -84,8 +87,9 @@ for s in [s for s in S if s['cls'] in FOOT and not s.get('stair')]:
 under=[u for u in under if id(u) not in gone or not any(e.get('ext') and e['a'] is u['a'] for e in S)]
 # widths
 for s in S:
-    s['foot']=s['cls'] in FOOT;g=None if s['foot'] else game_road(s['a'],s['b']);s['g']=g
-    if s['foot']: s['w']=3.4 if not s.get('stair') else 2.6;s['side']=0
+    s['foot']=s['cls'] in FOOT;g=None if s['foot'] or s.get('rail') else game_road(s['a'],s['b']);s['g']=g
+    if s.get('rail'): s['w']=3.6;s['side']=.5
+    elif s['foot']: s['w']=3.4 if not s.get('stair') else 2.6;s['side']=0
     else:
         s['w']=g['w'] if g else 9.9 if s['cls'] in FAST and s['sub']!='link' else 6.8
         s['side']=.7 if s['cls'] in FAST or s['cls']=='motorway' or (g and g['k']==2) or s['sub']=='link' else 2.6 if s['cls']!='service' else .5
@@ -148,6 +152,7 @@ for si,s in enumerate(S):
             p=SL[si].intersection(SL[j]);lo=min(u['nodes'],key=lambda i:math.hypot(PT[i][0]-p.x,PT[i][1]-p.y))
             for i in s['nodes']:
                 if math.hypot(PT[i][0]-p.x,PT[i][1]-p.y)<10: stack.append((i,lo,clear(u)))
+rail=np.array([all(s.get('rail') for s in own[i]) for i in range(len(PT))]);tram=np.array([all(s['cls']=='light_rail' for s in own[i]) for i in range(len(PT))])
 fast=np.array([all(s['cls'] in FAST or s['sub']=='link' for s in own[i]) for i in range(len(PT))]);foot=np.array([all(s['foot'] for s in own[i]) for i in range(len(PT))])
 over_fast=set(i for i,_,j,_ in need if under[j]['cls'] in FAST and 380<PT[i][1]<800)
 def spread(src,g,sign):
@@ -166,10 +171,11 @@ def spread(src,g,sign):
 Lraw=L.copy()
 def solve(final=False):
     G=np.array([q(*p) for p in PT])
-    grade=np.where(foot,.105,np.where(fast,.075,.06))
+    grade=np.where(foot,.105,np.where(fast,.075,.06));grade[rail]=.045;grade[tram]=.075
     # streets over the turnpike stay nearly level: the highway is what sinks
-    pike=np.array([(not foot[i]) and (not fast[i]) and 440<PT[i][1]<760 and -1700<PT[i][0]<1000 for i in range(len(PT))]);grade[pike]=.055 if final else .03
-    lo=np.where(wet,np.where(foot,3.0,3.6),G+.02);lo[wet]=np.maximum(lo[wet],0)
+    pike=np.array([(not foot[i]) and (not fast[i]) and (not rail[i]) and 440<PT[i][1]<760 and -1700<PT[i][0]<1000 for i in range(len(PT))]);grade[pike]=.055 if final else .03
+    lo=np.where(wet,np.where(foot,3.0,np.where(rail,2.4,3.6)),G+.02);lo[wet]=np.maximum(lo[wet],0)
+    lo[tram]=np.maximum(lo[tram],np.maximum(G[tram],0)+7.6)   # the Lechmere viaduct stays up all the way over
     for i,v,_,_ in need: lo[i]=max(lo[i],v)
     fixed=[(i,G[i]) for i in range(len(PT)) if pin[i]];ub=spread(fixed,grade,1)
     h=None
@@ -259,11 +265,13 @@ for i,p in enumerate(pc):
                 q0=PT[p['a']]*(1-t)+PT[p['b']]*t+p['n']*sg*(off+ex);hh=h[p['a']]*(1-t)+h[p['b']]*t
                 for j in BDT.query(Point(q0),'intersects'):
                     if j!=i and abs(pc[j]['h']-hh)<.9 and not chain(p,pc[j]): p['rail'][k]=0
+for p in pc:
+    if p['s'].get('rail'): p['rail']=[1,1]
 SP=[];run=None
 for p in pc:
     s=p['s']
     if not(run and run['s'] is not None and run['s']['id']==s['id'] and run['end']==p['a'] and run['s']['w']==s['w'] and bool(run['s'].get('stair'))==bool(s.get('stair'))):
-        g=s['g'];k=4 if s.get('stair') else 0 if s['foot'] else 2 if s['side']==.7 else 3 if s['cls']=='service' else 1
+        g=s['g'];k=4 if s.get('stair') else 5 if s.get('rail') else 0 if s['foot'] else 2 if s['side']==.7 else 3 if s['cls']=='service' else 1
         run=dict(s=s,end=None,o=dict(p=[round(v*10) for v in PT[p['a']]],h=[round(h[p['a']]*100)],w=round(s['w'],1),k=k,l=[],r=[],e=[],n=s['n'],b=1 if g and(g.get('cl') or g.get('cr')) else 0,o=g['o'] if g else 1))
         SP.append(run['o'])
     o=run['o'];run['end']=p['b'];run['s']=s;o['p']+=[round(v*10) for v in PT[p['b']]];o['h'].append(round(h[p['b']]*100));o['l'].append(round(p['sd'][0]*10));o['r'].append(round(p['sd'][1]*10));o['e'].append(p['rail'][0]+2*p['rail'][1])
@@ -271,7 +279,7 @@ for p in pc:
 kept=set((p['si'],p['a'],p['b']) for p in pc);KS=[];KU=[];KF=[]
 for si,s in enumerate(S):
     for a,b in zip(s['nodes'],s['nodes'][1:]):
-        if a!=b and((si,a,b) in kept or (s.get('on') and max(h[a]-G[a],h[b]-G[b])>.06)): KU.append(max(h[a]-G[a],h[b]-G[b])>.45 or wet[a] or wet[b]);KS.append(LineString([PT[a],PT[b]]));KF.append(s['foot'])
+        if a!=b and((si,a,b) in kept or (s.get('on') and max(h[a]-G[a],h[b]-G[b])>.06)): KU.append(max(h[a]-G[a],h[b]-G[b])>.45 or wet[a] or wet[b]);KS.append(LineString([PT[a],PT[b]]));KF.append(2 if s.get('rail') else s['foot'])
 KT2=shapely.STRtree(KS)
 def up(m,u,foot,tol,high=0):
     for j in KT2.query(Point(m).buffer(tol)):

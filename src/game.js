@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import W from "./data.js";
-import { car, paint as carPaint, SIZE, PROPS, RIDES, small } from "./vehicles.js";
+import { car, paint as carPaint, SIZE, PROPS, RIDES, small, train, TRAIN } from "./vehicles.js";
 import { MORE, AREAS } from "./places.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
@@ -1366,6 +1366,7 @@ function bridgeMesh(x, p) {
       x.quad(at(or, e, h - 2 * r), at(ol, e, h - 2 * r), at(ol, e, h), at(or, e, h), 0, 0, 1, 0.1, K.WHITE);
     }
   } else if (foot) (x.tint(fied ? `#d9d5cc` : apple ? `#c9c6be` : `#b7b2a7`), top(ol, or, 0));
+  else if (k == 5) (x.tint(`#6f675e`), top(ol, or, 0));
   else {
     let c = p.c;
     (x.tint(k == 2 ? `#50525a` : `#4a4c55`), top(c, -c, -T2));
@@ -1462,6 +1463,135 @@ function bridgeMesh(x, p) {
   }
 }
 var underDeck = (x, z) => [0, 1, 2, 3, 4].some((i) => deck(x + (i ? Math.cos(i * 1.571) * 2 : 0), z + (i ? Math.sin(i * 1.571) * 2 : 0)) > -1e8);
+// tracks, platforms and tunnel mouths of one block
+function railsIn(x, rails, test) {
+  let flat = (a, b, o0, o1, ya, yb, t0 = 0, t1 = 1) => {
+    let L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+      n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L],
+      P = (t, o) => [a[0] + (b[0] - a[0]) * t + n[0] * o, ya + (yb - ya) * t, a[1] + (b[1] - a[1]) * t + n[1] * o];
+    x.quad(P(t0, o1), P(t1, o1), P(t1, o0), P(t0, o0), 0, 0, 1, 1, K.WHITE, !0);
+  };
+  for (let e of rails) {
+    let left = 0.4;
+    for (let i = 1; i < e.h.length; i++) {
+      let a = [e.p[i * 2 - 2] / 10, e.p[i * 2 - 1] / 10],
+        b = [e.p[i * 2] / 10, e.p[i * 2 + 1] / 10],
+        L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 0.05) continue;
+      // rails lie flush where a street crosses
+      let road = !e.d && E4((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) == T4.ROAD,
+        up = road ? -T2 + 0.03 : 0.17,
+        ha = e.h[i - 1] / 100,
+        hb = e.h[i] / 100;
+      x.tint(`#9a958f`);
+      for (let o of [-0.74, 0.74]) {
+        flat(a, b, o - 0.045, o + 0.045, ha + up, hb + up);
+        if (road) continue;
+        x.tint(`#5c4a3e`);
+        let L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          n = [(-(b[1] - a[1]) / L) * 1, (b[0] - a[0]) / L];
+        for (let q of [o - 0.045, o + 0.045]) {
+          let A = [a[0] + n[0] * q, a[1] + n[1] * q],
+            B = [b[0] + n[0] * q, b[1] + n[1] * q],
+            v = [
+              [A[0], ha, A[1]],
+              [B[0], hb, B[1]],
+              [B[0], hb + up, B[1]],
+              [A[0], ha + up, A[1]],
+            ];
+          q > o ? x.quad(v[1], v[0], v[3], v[2], 0, 0, 1, 1, K.WHITE) : x.quad(...v, 0, 0, 1, 1, K.WHITE);
+        }
+        x.tint(`#9a958f`);
+      }
+      if (e.k == 1 && !road) (x.tint(`#b7a98d`), flat(a, b, 1.18, 1.32, ha + 0.24, hb + 0.24));
+      x.tint(`#54483f`);
+      for (; left < L; left += 0.8) {
+        let t = left / L;
+        road || flat(a, b, -1.25, 1.25, ha + 0.05, hb + 0.05, t, Math.min(1, t + 0.24 / L));
+      }
+      left -= L;
+    }
+  }
+  for (let f of W.O.platforms) {
+    let cx = 0,
+      cz = 0,
+      n = f.p.length / 2;
+    for (let i = 0; i < f.p.length; i += 2) ((cx += f.p[i] / n), (cz += f.p[i + 1] / n));
+    if (!test(cx, cz)) continue;
+    let up = f.l == `green` ? 0.3 : 1.05,
+      pts = C2(f.p),
+      deckY = f.y,
+      Y = (p) => (deckY ?? q(p[0], p[1])) + up,
+      area = pts.reduce((s, p, i) => s + p[0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * p[1], 0);
+    area < 0 && pts.reverse();
+    let tris = [];
+    y2(tris, pts, []);
+    x.tint(`#b9b4aa`);
+    for (let i = 0; i < tris.length; i += 9) {
+      let v = [0, 3, 6].map((o) => [tris[i + o], Y([tris[i + o], tris[i + o + 2]]), tris[i + o + 2]]);
+      x.tri(...v, [0, 0], [1, 0], [0, 1], K.WHITE, !0);
+    }
+    let best = 0,
+      dir = [1, 0];
+    for (let i = 0; i < n; i++) {
+      let a = pts[i],
+        b = pts[(i + 1) % n],
+        L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        foot = deckY == null ? 0.5 + up : up + 0.7;
+      if (L > best) ((best = L), (dir = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]));
+      (x.tint(`#8f8a80`), x.quad([b[0], Y(b) - foot, b[1]], [a[0], Y(a) - foot, a[1]], [a[0], Y(a), a[1]], [b[0], Y(b), b[1]], 0, 0, L / 3, 0.4, K.WHITE));
+      x.quad([a[0], Y(a) - foot, a[1]], [b[0], Y(b) - foot, b[1]], [b[0], Y(b), b[1]], [a[0], Y(a), a[1]], 0, 0, L / 3, 0.4, K.WHITE);
+      // the yellow edge
+      let m = L > 12 && [(-(b[1] - a[1]) / L) * 0.35, ((b[0] - a[0]) / L) * 0.35];
+      if (m)
+        (x.tint(`#e2b53a`),
+          x.quad(
+            [a[0] + m[0], Y(a) + 0.015, a[1] + m[1]],
+            [b[0] + m[0], Y(b) + 0.015, b[1] + m[1]],
+            [b[0], Y(b) + 0.015, b[1]],
+            [a[0], Y(a) + 0.015, a[1]],
+            0,
+            0,
+            1,
+            1,
+            K.WHITE,
+            !0,
+          ));
+      deckY == null && f2(...a, ...b, up, 2);
+    }
+    // a roof on posts down the middle, and legs under a raised station
+    let along = pts.map((p) => (p[0] - cx) * dir[0] + (p[1] - cz) * dir[1]),
+      lo = Math.min(...along),
+      hi = Math.max(...along),
+      an = Math.atan2(dir[1], dir[0]),
+      inside = (s) => w2(cx + dir[0] * s, cz + dir[1] * s, [pts]),
+      tone = { green: `#2e6b4a`, red: `#8f2a2a`, cr: `#6a5a72`, orange: `#b9681e` }[f.l];
+    for (let s = lo + 4; s < hi - 3; s += 8) {
+      if (!inside(s)) continue;
+      let X_ = cx + dir[0] * s,
+        Z_ = cz + dir[1] * s,
+        y = Y([X_, Z_]);
+      (x.tint(`#4d5356`), x.box(X_, y, Z_, 0.22, 3.1, 0.22, K.WHITE, an));
+      (x.tint(`#dfe2e2`), x.box(X_, y + 3.1, Z_, 8, 0.16, 2.6, K.WHITE, an), x.tint(tone), x.box(X_, y + 2.92, Z_, 8, 0.2, 2.3, K.WHITE, an));
+      if (deckY != null) (x.tint(`#aaa59b`), E4(X_, Z_) != T4.ROAD && x.box(X_, q(X_, Z_) - 0.5, Z_, 0.9, y - up - 0.6 - q(X_, Z_) + 0.5, 0.9, K.WHITE, an));
+      else p2(X_, Z_, 0.2);
+    }
+  }
+  for (let [a, b, h, y, wide] of W.O.portals) {
+    if (!test(a, b)) continue;
+    let c = Math.cos(h),
+      s = Math.sin(h),
+      H = 5.6,
+      w = wide ? 2.6 : 2.3,
+      P = (f, o, u) => [a + c * f - s * o, y + u, b + s * f + c * o];
+    x.tint(`#050506`);
+    x.quad(P(1.2, w, -0.3), P(1.2, -w, -0.3), P(1.2, -w, H), P(1.2, w, H), 0, 0, 1, 1, K.WHITE);
+    x.quad(P(1.2, -w, -0.3), P(1.2, w, -0.3), P(1.2, w, H), P(1.2, -w, H), 0, 0, 1, 1, K.WHITE);
+    x.tint(`#a9a296`);
+    for (let o of [-w - 0.35, w + 0.35]) x.box(...P(0.6, o, -0.8), 1.8, H + 1.5, 0.7, K.WHITE, h);
+    x.box(...P(0.6, 0, H), 1.8, 0.9, 2 * w + 1.4, K.WHITE, h);
+  }
+}
 // one square of bare ground; twisted ones are cut finer so the streets laid on top never dip under them
 function cell(out, a, b, c, d) {
   let n = Math.min(6, Math.ceil(Math.sqrt(Math.abs(q(a, c) + q(b, d) - q(a, d) - q(b, c)) * 6))) || 1;
@@ -1734,8 +1864,8 @@ function rampsOf(L) {
 // One painter for the surface raster (what is under the wheels), the street map and the far-away ground.
 var PAL = {
     ras: [`#000`, `#280000`, `#500000`, `#780000`, `#a00000`, `#c80000`, `#a00000`, `#c80000`],
-    map: [`#e6dfd0`, `#b9cf98`, `#8fbcd4`, `#f3eee2`, `#fffdf6`, `#cbbfae`, `#f1eadc`, `#c98d6a`],
-    far: [`#9c9486`, `#69793f`, `#31515f`, `#a89d88`, `#56565b`, `#7f776c`, `#706e6c`, `#7f776c`],
+    map: [`#e6dfd0`, `#b9cf98`, `#8fbcd4`, `#f3eee2`, `#fffdf6`, `#cbbfae`, `#f1eadc`, `#c98d6a`, `#dcd6c8`, `#a9a29a`],
+    far: [`#9c9486`, `#69793f`, `#31515f`, `#a89d88`, `#56565b`, `#7f776c`, `#706e6c`, `#7f776c`, `#67656a`, `#5d554e`],
   },
   spill = W.roads.length && {
     roads: W.roads.filter((e) => outOfCore(e.p)),
@@ -1764,11 +1894,20 @@ function paint(c, pal, sets, only = 9) {
       }
       c.fill(`evenodd`);
     };
+  if (pal[8]) for (let D of sets) for (let e of D.lots || []) area(e.p, e.h, pal[8]);
   for (let D of sets) for (let e of D.greens) area(e.p, e.h, pal[1]);
   for (let D of sets) for (let e of D.waters || []) area(e.p, e.h, pal[2]);
   for (let D of sets) for (let e of D.decks || []) line(e.p, e.w, pal[0]);
   for (let D of sets) for (let e of D.paths) line(e.p, Math.max(e.w, 2.4), pal[3]);
   for (let D of sets) for (let e of D.roads) line(e.p, e.w, e.k ? pal[4] : pal[6]);
+  if (pal[9])
+    for (let D of sets)
+      for (let e of D.rails || [])
+        line(
+          e.p.map((v) => v / 10),
+          e.k ? 2.6 : 2,
+          pal[9],
+        );
   for (let D of sets) for (let e of D.buildings) area(e.p, [], pal[5]);
   for (let D of sets) for (let e of D.parts || []) e.m < 3 && area(e.p, [], pal[7]);
 }
@@ -1849,6 +1988,37 @@ function* ground(e, D, put, r, n, t) {
   yield;
   for (let e of D.greens) e.k == 1 && y2(s, C2(e.p), e.h);
   (put(`pitch`, s, { color: 9071434 }), (s = []));
+  yield;
+  for (let [name, k, mat] of [
+    [`lot`, 1, { map: Ey.asphalt(), color: 0xd6d2cc }],
+    [`yard`, 4, { map: Ey.path(), color: 0xb9bcc0 }],
+    [`dirt`, 3, { map: Ey.path(), color: 0xb7966b }],
+    [`ballast`, 2, { map: Ey.path(), color: 0x8d8278 }],
+  ]) {
+    for (let e of D.lots) e.k == k && y2(s, C2(e.p), e.h);
+    if (k == 2) for (let e of D.rails) e.d || v2(s, C2(e.p.map((v) => v / 10)), 3.5);
+    // the core lends its materials to every other block, so it must own at least a speck of each
+    D === W && !s.length && s.push(-984, 0, -744, -984, 0, -743.99, -983.99, 0, -744);
+    (put(name, s, mat, 4, 0.4), (s = []));
+    yield;
+  }
+  for (let e = 0; e < D.stalls.length; e += 4) {
+    let [x, z, a] = [D.stalls[e] / 10, D.stalls[e + 1] / 10, D.stalls[e + 2] / 100],
+      c = Math.cos(a),
+      n = Math.sin(a);
+    v2(
+      s,
+      [
+        [x - n * 1.37 - c * 2.3, z + c * 1.37 - n * 2.3],
+        [x - n * 1.37 + c * 2.3, z + c * 1.37 + n * 2.3],
+      ],
+      0.1,
+    );
+    // cars nose in; the angle is stored the way kerbside parking stores it
+    D.stalls[e + 3] && r.parked.push([x, z, Math.PI / 2 - a]);
+  }
+  D === W && !s.length && s.push(-984, 0, -744, -984, 0, -743.99, -983.99, 0, -744);
+  (put(`stall`, s, { color: 0xc9c7c0 }, 4, 0.2), (s = []));
   yield;
   for (let e of D.waters) {
     let t = C2(e.p);
@@ -2483,6 +2653,7 @@ function S2(e, t) {
   let xl = new n2();
   ((x.y = 0), o2(xl, W, { pts: C2, addSeg: f2, addCirc: p2, bridges: c4, pip: w2, H: q, deckY: _4 }), (x.y = 0), x.tint(`#ffffff`));
   bridgesIn(x, (a, b) => inCore(a, b, 0));
+  railsIn(x, W.rails, (a, b) => inCore(a, b, 0));
   x.y = 0;
   let O = (function (e, t) {
     let n = new hf({ vertexColors: !0, roughness: 0.92, metalness: 0 });
@@ -3958,6 +4129,7 @@ var blocks = {
     if (t.parts.length) o2parts(x, t.parts, C2, f2);
     x.y = 0;
     bridgesIn(x, (a, b) => W.key(a, b) == t.key && !inCore(a, b, 0));
+    railsIn(x, t.rails, (a, b) => W.key(a, b) == t.key && !inCore(a, b, 0));
     for (let p of t.shore) inCore(p[0], p[1], -2) || f2(...p, 0.3, 2);
     tkNow = null;
     yield;
@@ -4714,6 +4886,142 @@ var db = (e, t) => {
   for (let t of e) (nb(bb, t.a, t), nb(bb, t.b, { ...t, a: t.b, b: t.a }));
 }
 var xb = [...bb.values()].flat();
+// The T and the commuter rail: whole trains that keep to their tracks, slow down for stations, wait at the platform
+// and disappear into the tunnels.
+function rapid(e, env) {
+  let paintM = carPaint({ roughness: 0.4, metalness: 0.25 }),
+    winM = new hf({ color: 0x1b2730, roughness: 0.12, metalness: 0.4, emissive: 0xffd9a0, emissiveIntensity: 0 }),
+    mk = (g, m) => {
+      let i = new El(g, m, 34);
+      return ((i.frustumCulled = !1), (i.castShadow = !0), (i.count = 0), (i.visible = !1), e.add(i), i);
+    },
+    M = {},
+    T = W.O.trains.map((t, n) => {
+      let q_ = C2(t.p.map((v) => v / 10)),
+        L = [0];
+      for (let i = 1; i < q_.length; i++) L.push(L[i - 1] + Math.hypot(q_[i][0] - q_[i - 1][0], q_[i][1] - q_[i - 1][1]));
+      let cr = t.l == `cr`,
+        kinds = Array.from({ length: t.c }, (_, i) => (cr ? (i ? `coach` : `loco`) : t.l)),
+        off = [],
+        len = 0;
+      for (let k of kinds) (off.push(len + TRAIN[k][0] / 2), (len += TRAIN[k][0] + 0.4));
+      let end = L.at(-1);
+      return {
+        t,
+        n,
+        q: q_,
+        L,
+        end,
+        kinds,
+        off,
+        len,
+        cr,
+        s: len + (end - len) * ((n * 0.37) % 1),
+        v: 0,
+        dir: 1,
+        wait: 0,
+        done: -1,
+        max: t.l == `green` ? 8.5 : cr ? 15 : 12,
+        cars: kinds.map((k) => ({ k, on: !1 })),
+      };
+    }),
+    at = (t, s) => {
+      s = Math.max(0, Math.min(t.end - 0.01, s));
+      let a = 0,
+        b = t.L.length - 1;
+      for (; b - a > 1;) {
+        let m = (a + b) >> 1;
+        t.L[m] <= s ? (a = m) : (b = m);
+      }
+      let f = (s - t.L[a]) / (t.L[b] - t.L[a] || 1);
+      return [
+        t.q[a][0] + (t.q[b][0] - t.q[a][0]) * f,
+        t.q[a][1] + (t.q[b][1] - t.q[a][1]) * f,
+        (t.t.h[a] + (t.t.h[b] - t.t.h[a]) * f) / 100,
+        t.t.v[a] == `1` && t.t.v[b] == `1`,
+      ];
+    };
+  return {
+    T,
+    // is any train closer than r to a spot on this level?
+    near(x, z, y, r = 9) {
+      for (let t of T)
+        for (let c of t.cars)
+          if (
+            c.on &&
+            Math.abs(c.y - y) < 3 &&
+            Math.abs((x - c.x) * -Math.sin(c.h) + (z - c.z) * Math.cos(c.h)) < 2.4 &&
+            Math.abs((x - c.x) * Math.cos(c.h) + (z - c.z) * Math.sin(c.h)) < TRAIN[c.k][0] / 2 + r
+          )
+            return !0;
+      return !1;
+    },
+    tick(dt, me, cars) {
+      for (let k in M) for (let m of M[k]) m.count = 0;
+      winM.emissiveIntensity = env.night.value * 1.1;
+      for (let t of T) {
+        // s is the front of the train; commuter trains run back the way they came
+        let goal = t.max,
+          front = t.dir > 0 ? t.s : t.s - t.len;
+        if (t.wait > 0) ((t.wait -= dt), (goal = 0));
+        else
+          for (let s of t.t.s) {
+            let g = Math.min(t.end, s + t.len / 2),
+              d = (Math.max(t.len, g) - t.s) * t.dir;
+            if (t.done == s) continue;
+            if (d < 1.2 && d > -4) ((t.done = s), (t.wait = 14), (goal = 0));
+            else if (d > 0) goal = Math.min(goal, Math.sqrt(d * 1.7) + 0.25);
+          }
+        let lim = t.dir > 0 ? t.end - t.s : t.s - t.len;
+        if (t.cr) goal = Math.min(goal, Math.sqrt(Math.max(0, lim) * 1.7) + 0.2);
+        // someone on the track ahead
+        for (let a of [6, 14, 24]) {
+          let [x, z, y, open] = at(t, front + t.dir * a);
+          if (!open) continue;
+          if (Math.abs(($.y ?? q(me.x, me.z)) - y) < 2.5 && Math.hypot(me.x - x, me.z - z) < 3.2) goal = 0;
+          for (let c of cars) if (c.e && Math.abs(c.x - x) < 4 && Math.abs(c.z - z) < 4 && Math.abs((c.ly ?? y) - y) < 2.5) goal = 0;
+        }
+        t.v += Math.max(-2.6 * dt, Math.min(0.9 * dt, goal - t.v));
+        t.v = Math.max(0, t.v);
+        t.s += t.v * dt * t.dir;
+        if (lim < 0.6) {
+          if (t.cr) ((t.wait = 25 + t.n * 3), (t.dir *= -1), (t.done = -1), (t.s = Math.max(t.len, Math.min(t.end, t.s))));
+          else ((t.s = t.len), (t.done = -1), (t.wait = 20 + ((t.n * 7) % 20)));
+        }
+        t.cars.forEach((c, i) => {
+          let m = t.s - t.off[i],
+            hl = TRAIN[c.k][0] / 2 - 3.4,
+            a = at(t, m + hl),
+            b = at(t, m - hl);
+          c.x = (a[0] + b[0]) / 2;
+          c.z = (a[1] + b[1]) / 2;
+          c.on = (a[3] || b[3]) && Math.hypot(c.x - me.x, c.z - me.z) < 1300 * (reachK < 1 ? 0.6 : 1);
+          if (!c.on) return;
+          c.y = (a[2] + b[2]) / 2;
+          c.h = Math.atan2(a[1] - b[1], a[0] - b[0]);
+          let g = (M[c.k] ||= (({ body, win }) => [mk(body, paintM), mk(win, winM)])(train(c.k)));
+          if (g[0].count > 33) return;
+          (f6.position.set(c.x, c.y + 0.17, c.z), f6.rotation.set(0, -c.h, Math.atan2(a[2] - b[2], 2 * hl), `YXZ`), f6.scale.set(1, 1, 1), f6.updateMatrix());
+          for (let m of g) m.setMatrixAt(m.count++, f6.matrix);
+        });
+      }
+      for (let k in M) for (let m of M[k]) ((m.visible = m.count > 0), (m.instanceMatrix.needsUpdate = !0));
+      // a train is solid
+      for (let t of T)
+        for (let c of t.cars) {
+          if (!c.on || Math.abs(c.y - ($.y ?? c.y)) > 3) continue;
+          let dx = $.x - c.x,
+            dz = $.z - c.z,
+            f = dx * Math.cos(c.h) + dz * Math.sin(c.h),
+            o = -dx * Math.sin(c.h) + dz * Math.cos(c.h);
+          if (Math.abs(f) < TRAIN[c.k][0] / 2 + 0.6 && Math.abs(o) < 2.1) {
+            let g = (o < 0 ? -2.1 : 2.1) - o;
+            (($.x -= Math.sin(c.h) * g), ($.z += Math.cos(c.h) * g), ($.v *= 0.3));
+          }
+        }
+    },
+  };
+}
 function Sb(e, t, n = 58) {
   let r = new hf({ vertexColors: !0, roughness: 0.25, metalness: 0.25 }),
     kinds = [`sedan`, `suv`, `van`, `police`, `duck`, `fire`, `hatch`, `pickup`, `taxi`, `truck`, `bus`],
@@ -4979,6 +5287,8 @@ function Sb(e, t, n = 58) {
               (E = e.red + 1);
         for (let e of t.park ? r : s) e.x !== void 0 && nearLevel(e, t) && Math.abs(e.x - t.x) < 16 && Math.abs(e.z - t.z) < 16 && O(e.x, e.z, 1.6, T + 1.4);
         if (t.wait < 4) for (let e of p) e.on && nearLevel(e, t) && Math.abs(e.x - t.x) < 16 && Math.abs(e.z - t.z) < 16 && O(e.x, e.z, 1.25, T + 1.9);
+        // a train on the crossing
+        if (railway && t.wait < 25 && railway.near(t.x + x * (T + 7), t.z + w * (T + 7), t.ly ?? 0, 6) && !railway.near(t.x, t.z, t.ly ?? 0, 2)) g = 0;
         ((D = nearLevel(n, t) && O(n.x, n.z, 1.7, T + 1.7)), (t.red = E), (t.wait = t.v < 0.3 && !E ? t.wait + e : Math.max(0, t.wait - e * 2)));
         {
           let e = Math.hypot(t.x - n.x, t.z - n.z);
@@ -6776,6 +7086,7 @@ var y7 = () => new Promise((e) => setTimeout(e, 20)),
   d9,
   f9,
   p9,
+  railway,
   m9,
   h9,
   g9 = null,
@@ -7788,6 +8099,7 @@ function lw(e, t = !0) {
             (fw.z = $.z));
         })(aw, e),
     uS(aw, e),
+    railway.tick(e, v9 == `ride` ? $ : { x: g7.position.x, z: g7.position.z }, p9.cars),
     p9.tick(e, v9 == `ride` ? $ : { x: g7.position.x, z: g7.position.z }, pC),
     scenes(v9 == `ride` ? $ : fw),
     fest?.tick(e, aw),
@@ -8835,6 +9147,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
     ($.h = r),
     ($.y = $.gy = _2($.x, $.z)),
     (p9 = Sb(h7, l7)),
+    (railway = rapid(h7, l7)),
     (m9 = b8(h7)),
     (a9 = (function (e, t, n, r) {
       let i = Sy(77),
@@ -10157,6 +10470,9 @@ var hw = (e) => {
 window.__g = {
   W,
   hAt: _2,
+  get trains() {
+    return railway;
+  },
   get fest() {
     return fest;
   },

@@ -1,0 +1,252 @@
+"""Adds everything the T and the railroads show above ground, and what open lots are really made of. Run after spans.py.
+Tracks get a height (deck, or terrain), trains get whole routes with the hidden stretches marked, platforms and
+portals are placed, and parking lots, rail yards, work sites and industrial yards stop being plain sidewalk.
+Writes tile "rails"/"lots", and "trains"/"platforms"/"portals" into data/outer.json. python3 tools/rails.py"""
+import json,math,heapq,collections,numpy as np,pyarrow.parquet as pq,shapely
+from shapely.geometry import LineString,Point,Polygon,box
+from shapely.ops import unary_union
+from scipy.spatial import cKDTree
+W=json.load(open('data/world.json'));O=json.load(open('data/outer.json'));TS=260
+X0,X1,Z0,Z1=-2470,2600,-1820,1560;CORE=box(-985,-745,928,752);WIN=box(X0,Z0,X1,Z1)
+D=O['dem'];H=np.cumsum(D['dd']).reshape(D['h'],D['w'])/100.
+def q(x,z):
+    i=min(max((x-D['x0'])/D['s'],0),D['w']-1.001);j=min(max((z-D['z0'])/D['s'],0),D['h']-1.001);a,b=int(i),int(j);u,v=i-a,j-b
+    return (H[b,a]*(1-u)+H[b,a+1]*u)*(1-v)+(H[b+1,a]*(1-u)+H[b+1,a+1]*u)*v
+def xy(a):
+    u,v=a[:,0]+71.07,a[:,1]-42.354
+    return np.stack([82267.2175*u-1.67203801*v+205.662368,-0.427766522*u-111131.453*v-111.134116],-1)
+geo=lambda b:shapely.transform(shapely.from_wkb(b),xy);P2=lambda p:np.reshape(p,(-1,2)).astype(float);dm=lambda v:round(float(v)*10)
+rows=lambda n:pq.read_table(f'raw/{n}.parquet').to_pylist();name=lambda r:(r['names'] or {}).get('primary') or '' if r['names'] else ''
+inw=lambda x,z:X0<x<X1 and Z0<z<Z1;incore=lambda x,z:-985<x<928 and -745<z<752
+tkey=lambda x,z:f'{math.floor(x/TS)},{math.floor(z/TS)}'
+for t in O['tiles'].values(): t.pop('rails',None);t.pop('lots',None)
+O['core']=core={'rails':[],'lots':[]}
+def tile(x,z): return core if incore(x,z) else O['tiles'].get(tkey(x,z))
+# deck heights of the rail bridges
+dk=[];dh=[]
+for s in O['spans']:
+    if s['k']==5:
+        p=P2(s['p'])/10
+        for i in range(len(p)-1): dk.append(LineString(p[i:i+2]));dh.append((s['h'][i]/100,s['h'][i+1]/100))
+DT=shapely.STRtree(dk)
+def deckh(x,z):
+    P=Point(x,z);b=None
+    for j in DT.query(P.buffer(.6)):
+        d=dk[j].distance(P)
+        if d<.6 and(b is None or d<b[0]): t=dk[j].project(P,normalized=True);b=(d,dh[j][0]*(1-t)+dh[j][1]*t)
+    return b and b[1]
+# ---- tracks
+KIND={'standard_gauge':0,'subway':1,'light_rail':2};pts=[];ix={};adj=collections.defaultdict(list);nt=0;vis_line=[]
+def node(x,z):
+    k=(round(x,1),round(z,1))
+    if k not in ix: ix[k]=len(pts);pts.append((float(x),float(z)))
+    return ix[k]
+for r in rows('segment'):
+    if r['subtype']!='rail' or r['class'] not in KIND: continue
+    c=np.array(geo(r['geometry']).coords);l=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))]
+    if l[-1]<.5: continue
+    # finer points so that heights and tile cuts are smooth
+    fl=[(x['between'] or [0,1],x['values']) for x in r['rail_flags'] or []];lv=[(x['between'] or [0,1],x['value']) for x in r['level_rules'] or []]
+    run=[];n=name(r)
+    def flush():
+        global nt
+        if len(run)>1:
+            h=np.array([v[2] for v in run]);g=h.copy();dkd=np.array([v[3] for v in run])
+            for _ in range(6): m=np.r_[h[0],(h[:-2]+h[1:-1]*2+h[2:])/4,h[-1]];h=np.where(dkd,g,np.clip(m,g,g+.5))
+            i=0;keys=[tile((a[0]+b[0])/2,(a[1]+b[1])/2) for a,b in zip(run,run[1:])];dd=[a[3] and b[3] for a,b in zip(run,run[1:])]
+            while i<len(keys):
+                j=i
+                while j<len(keys) and keys[j] is keys[i] and dd[j]==dd[i]: j+=1
+                if keys[i] is not None: keys[i].setdefault('rails',[]).append(dict(p=[dm(v) for a in run[i:j+1] for v in a[:2]],h=[round(v*100) for v in h[i:j+1]],k=KIND[r['class']],d=int(dd[i])));nt+=1
+                i=j
+            vis_line.append(LineString([v[:2] for v in run]))
+        run.clear()
+    for i in range(len(c)-1):
+        L=l[i+1]-l[i]
+        if L<.05: continue
+        m=(l[i]+l[i+1])/2/l[-1];F={f for (a,b),v in fl if a<=m<=b for f in v};V=sum(v for (a,b),v in lv if a<=m<=b)
+        hid='is_tunnel' in F or ('is_covered' in F and V<1) or V<0;k=max(1,math.ceil(L/5));q0=[c[i]+(c[i+1]-c[i])*t/k for t in range(k+1)]
+        for a,b in zip(q0,q0[1:]):
+            A,B=node(*a),node(*b);d=math.dist(a,b)
+            if A!=B: adj[A].append((B,d,hid,n));adj[B].append((A,d,hid,n))
+            if hid or not(inw(*a) and inw(*b)): flush();continue
+            for p in((a,b) if not run else (b,)): h=deckh(*p);run.append((p[0],p[1],q(*p) if h is None else h,h is not None))
+    flush()
+print('track pieces',nt,'km %.1f'%(sum(l.length for l in vis_line)/1000))
+P=np.array(pts);T=cKDTree(P)
+# ---- train routes: shortest run through the track graph without impossible turns
+def path(a,b,avoid=None):
+    dist={};prev={};h=[(0,a,-1)];ang=lambda i,j:math.atan2(P[j][1]-P[i][1],P[j][0]-P[i][0])
+    while h:
+        d,i,f=heapq.heappop(h)
+        if (i,f) in dist: continue
+        dist[i,f]=d
+        if i==b:
+            out=[i];k=(i,f)
+            while k in prev: k=prev[k];out.append(k[0])
+            return out[::-1],d
+        for j,l,hid,n in adj[i]:
+            if f>=0 and math.cos(ang(i,j)-ang(f,i))<.6: continue
+            if (j,i) in dist: continue
+            c=l
+            if avoid is not None and avoid.query(P[j])[0]<2.2: c=l*4
+            heapq.heappush(h,(d+c,j,i));
+            if (j,i) not in prev or prev[j,i][1]>d+c: prev[j,i]=(i,d+c,f)
+    return None
+def path2(a,m,b,avoid=None):
+    """a to b by way of m"""
+    r=path3(a,b,m,avoid);return r
+def near(p,nm='',k=1,r=60):
+    c=[i for i in T.query_ball_point(p,r) if any(nm in e[3] for e in adj[i])];return min(c,key=lambda i:math.dist(P[i],p)) if c else None
+def dij(a,b,avoid):
+    ang=lambda i,j:math.atan2(P[j][1]-P[i][1],P[j][0]-P[i][0]);best={};pv={};h=[(0.,a,-1,None)]
+    while h:
+        d,i,f,up=heapq.heappop(h)
+        if (i,f) in best: continue
+        best[i,f]=d;pv[i,f]=up
+        if i==b:
+            out=[];k=(i,f)
+            while k: out.append(k[0]);k=pv[k]
+            return out[::-1]
+        for j,l,hid,n in adj[i]:
+            if (j,i) in best or (f>=0 and math.cos(ang(i,j)-ang(f,i))<.6): continue
+            heapq.heappush(h,(d+l*(5 if j in avoid else 1),j,i,(i,f)))
+hidden={};
+for i in adj:
+    for j,l,hd,n in adj[i]: hidden[min(i,j),max(i,j)]=hd
+RT=[# line, cars, start, end (approximate), names at the ends
+ ('red',6,(620,-560),(-900,-1000),'Red Line'),('green',2,(1000,-1330),(-260,-1990),'Green Line'),('green',2,(-1800,447),(-2700,350),'Green Line (B)'),
+ ('green',2,(-1130,1210),(-1640,1562),'Green Line (E)'),('cr',6,(1340,470),(-2900,390),''),('cr',6,(1310,500),(-1400,1900),'Northeast Corridor'),('cr',5,(1350,480),(1000,1680),''),
+ ('orange',6,(400,700),(-1160,1568),'Orange Line'),('cr',5,(760,-1580),(420,-1950),'')]
+trains=[]
+def simplify(ids):
+    p=[P[i] for i in ids];hd=[hidden[min(a,b),max(a,b)] for a,b in zip(ids,ids[1:])];out=[]
+    for i,(x,z) in enumerate(p):
+        ho=bool(hd[max(0,i-1)] and hd[min(len(hd)-1,i)]) or not inw(x,z);y=None if ho else deckh(x,z);out.append((x,z,q(x,z) if y is None else y,int(ho)))
+    return out
+for line,cars,A,B,nm in RT:
+    used=set()
+    for t in(0,1):
+        ca=[i for i in T.query_ball_point(A,90) if any(nm in e[3] for e in adj[i]) and i not in used];cb=[i for i in T.query_ball_point(B,110) if any(nm in e[3] for e in adj[i]) and i not in used];best=None
+        ca=sorted(ca,key=lambda i:math.dist(P[i],A))[::max(1,len(ca)//5)][:5];cb=sorted(cb,key=lambda i:math.dist(P[i],B))[::max(1,len(cb)//5)][:5]
+        for a in ca:
+            for b in cb:
+                r=dij(a,b,used)
+                if r:
+                    L=sum(math.dist(P[i],P[j])*(5 if j in used else 1) for i,j in zip(r,r[1:]))
+                    if best is None or L<best[0]: best=(L,r)
+        if not best: print('no way',line,t,len(ca),len(cb));continue
+        ids=best[1];used|={i for v in ids for i in T.query_ball_point(P[v],1.2)};v=simplify(ids)
+        # keep a train's length of hidden track at each end, drop long tunnels
+        L=np.r_[0,np.cumsum([math.dist(a[:2],b[:2]) for a,b in zip(v,v[1:])])];vs=[i for i in range(len(v)) if not v[i][3]]
+        if not vs: print('all hidden',line);continue
+        lo=np.searchsorted(L,L[vs[0]]-190);hi=np.searchsorted(L,L[vs[-1]]+190);v=v[max(0,lo):hi+1]
+        trains.append(dict(l=line,c=cars,p=[dm(c) for a in v for c in a[:2]],h=[round(a[2]*100) for a in v],v=''.join('01'[1-a[3]] for a in v)))
+# right-hand running: each pair runs opposite ways, with the other track on the left
+for a,b in zip(trains[::2],trains[1::2]):
+    pa,pb=P2(a['p']),P2(b['p']);i=len(pa)//2;d=pa[min(i+3,len(pa)-1)]-pa[i-3];o=pb[np.argmin(np.hypot(*(pb-pa[i]).T))]-pa[i]
+    flip=a if d[0]*o[1]-d[1]*o[0]>0 else b   # z points down the map: a positive cross product is the right-hand side
+    n=len(flip['h']);flip['p']=[v for k in range(n-1,-1,-1) for v in flip['p'][2*k:2*k+2]];flip['h']=flip['h'][::-1];flip['v']=flip['v'][::-1]
+# ---- platforms you can see, and where trains stop
+pl=[];ST=shapely.STRtree(vis_line)
+for r in rows('infrastructure'):
+    if r['class']!='platform': continue
+    tg=dict(r['source_tags'] or []);g=geo(r['geometry'])
+    if tg.get('railway')!='platform' or tg.get('location')=='underground' or (r['level'] or 0)<0 or 'light_rail' not in tg and 'train' not in tg and 'subway' not in tg: continue
+    if g.geom_type=='LineString': g=g.buffer(1.6,cap_style='flat')
+    c=g.representative_point()
+    if not WIN.contains(c) or not len(ST.query(g.buffer(5),'intersects')): continue
+    for h in(g.geoms if g.geom_type=='MultiPolygon' else [g]):
+        if h.area<25: continue
+        h=h.simplify(.25);hs=[y for y in(deckh(*p) for i in ST.query(h.buffer(5),'intersects') for p in list(vis_line[i].coords) if h.buffer(6).contains(Point(p))) if y is not None]
+        y=np.median(hs) if hs else None;ln='green' if 'light_rail' in tg else 'red' if 'subway' in tg else 'cr'
+        pl.append(dict(p=[round(v,1) for a in h.exterior.coords[:-1] for v in a],y=round(float(y),2) if y is not None else None,l=ln,n=name(r).split(' - ')[0].split(' (')[0],c=1 if tg.get('covered')=='yes' else 0))
+# the raised Science Park and Charles stations: OSM keeps their platforms, all good; mark stops on the routes
+for t in trains:
+    p=P2(t['p'])/10;L=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];st=[]
+    for f in pl:
+        if f['l']!=t['l']: continue
+        g=Polygon(P2(f['p']));c=g.centroid;i=np.argmin(np.hypot(p[:,0]-c.x,p[:,1]-c.y))
+        if g.distance(Point(p[i]))<4.5 and t['v'][i]=='1' and all(abs(L[i]-s)>120 for s in st): st.append(round(float(L[i]),1))
+    t['s']=sorted(st)
+# ---- portals: where a track goes from daylight into a tunnel
+po=[]
+for t in trains:
+    p=P2(t['p'])/10;v=t['v'];L=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+    for i in range(1,len(v)):
+        if v[i]==v[i-1]: continue
+        sg=1 if v[i]=='0' else -1;j=i if sg>0 else i-1;k=j;
+        while 0<=k<len(v) and v[k]=='0': k+=sg
+        if abs(L[min(max(k,0),len(v)-1)]-L[j])<45 or not(X0+12<p[j][0]<X1-12 and Z0+12<p[j][1]<Z1-12): continue
+        d=p[j]-p[max(0,min(len(p)-1,j-3*sg))];d/=math.hypot(*d) or 1;o=p[j-sg]
+        if all(math.dist(o,a[:2])>2 for a in po): po.append([round(float(o[0]),1),round(float(o[1]),1),round(math.atan2(d[1],d[0]),3),t['h'][j-sg]/100,1 if t['l']=='cr' else 0])
+# ---- what open ground is made of
+allb=W['buildings']+W['lparts']+[b for t in O['tiles'].values() for b in t.get('buildings',[])+t.get('parts',[])]
+BL=[shapely.make_valid(Polygon(P2(b['p']))) for b in allb if len(b['p'])>=6];BT=shapely.STRtree(BL)
+G=[shapely.make_valid(Polygon(P2(g['p']))) for t in [W]+list(O['tiles'].values()) for g in t.get('greens',[]) if len(g['p'])>=6];GT=shapely.STRtree(G)
+sea=unary_union([Polygon(P2(w['p']),[P2(h) for h in w['h']]).buffer(0) for w in W['waters']+O['waters']]);shapely.prepare(sea)
+def src():
+    for r in rows('infrastructure'):
+        tg=dict(r['source_tags'] or [])
+        if r['class']=='parking' and tg.get('parking','surface') in('surface','street_side','lane','rooftop')[:3] and not tg.get('building') and (r['level'] or 0)>=0: yield 1,geo(r['geometry'])
+    for r in rows('land_use'):
+        k={'railway':2,'construction':3,'industrial':4,'brownfield':3}.get(r['class'])
+        if k: yield k,geo(r['geometry'])
+def polys(g): return [p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon']
+seen=[];tot=collections.Counter();cars=0
+raw=[(k,shapely.make_valid(g)) for k,g in src() if g.geom_type in('Polygon','MultiPolygon') and g.intersects(WIN)]
+trk=unary_union([l.buffer(3.4,cap_style='flat') for l in vis_line])
+park=unary_union([g for k,g in raw if k==1])
+# yards the map does not outline: ground wrapped by several tracks
+raw.append((2,trk.buffer(3).buffer(-3)))
+for k,g in raw:
+    g=g.intersection(WIN)
+    if k in(3,4): g=g.difference(park).difference(trk)
+    js=BT.query(g,'intersects');cut=[BL[j] for j in js]+[G[j] for j in GT.query(g,'intersects')]
+    if cut: g=g.difference(unary_union(cut))
+    g=g.difference(sea);x0,z0,x1,z1=g.bounds if not g.is_empty else (0,0,-1,-1)
+    for part in [(core,CORE)]+[(O['tiles'].get(f'{i},{j}'),box(i*TS,j*TS,i*TS+TS,j*TS+TS).difference(CORE)) for i in range(math.floor(x0/TS),math.floor(x1/TS)+1) for j in range(math.floor(z0/TS),math.floor(z1/TS)+1)]:
+        if part[0] is None: continue
+        for p in polys(g.intersection(part[1])):
+            p=p.simplify(.2)
+            if p.area<30 or p.geom_type!='Polygon': continue
+            part[0].setdefault('lots',[]).append(dict(p=[round(v,1) for a in p.exterior.coords[:-1] for v in a],h=[[round(v,1) for a in h.coords[:-1] for v in a] for h in p.interiors if Polygon(h).area>4],k=k));tot[k]+=p.area
+# nothing grows or stands on the tracks
+line=unary_union([l.buffer(2.3) for l in vis_line]);shapely.prepare(line);gone=0
+for t in O['tiles'].values():
+    for k,n in(('trees',2),('fences',6)):
+        a=t.get(k)
+        if not a: continue
+        out=[]
+        for i in range(0,len(a),n):
+            g=Point(a[i:i+2]) if n==2 else LineString([a[i:i+2],a[i+2:i+4]])
+            if line.intersects(g): gone+=1
+            else: out+=a[i:i+n]
+        t[k]=out
+    for k,a in(t.get('fur') or {}).items(): t['fur'][k]=[v for i in range(0,len(a),2) if not line.contains(Point(a[i:i+2])) for v in a[i:i+2]]
+a=W['trees'];
+print('cleared off the tracks',gone)
+TR=cKDTree(np.array([v for t in O['tiles'].values() for v in np.reshape(t.get('trees',[]),(-1,2)).tolist()]))
+# parked cars in the lots, in rows along the longest side
+RD=[LineString(P2(r['p'])).buffer(r['w']/2+.6) for t in [W]+list(O['tiles'].values()) for r in t.get('roads',[])];RTr=shapely.STRtree(RD);rnd=np.random.default_rng(7)
+for t in [core]+list(O['tiles'].values()):
+    out=[]
+    for f in t.get('lots',[]):
+        if f['k']!=1: continue
+        g=Polygon(P2(f['p']),[P2(h) for h in f['h'] if len(h)>5]).buffer(0)
+        if g.area<140: continue
+        c=np.array(g.minimum_rotated_rectangle.exterior.coords);e=np.diff(c,axis=0);l=np.hypot(*e.T);i=int(np.argmax(l));u=e[i]/l[i];n=np.array([-u[1],u[0]]);o=c[i];
+        if (np.array(g.centroid.coords[0])-o)@n<0: n=-n
+        W_=l[(i+1)%4];y=2.9;fl=0
+        while y<W_-1.5:
+            for x in np.arange(1.6,l[i]-1.2,2.75):
+                m=o+u*x+n*y;b=LineString([m-n*2.3,m+n*2.3]).buffer(.95,cap_style='flat')
+                if g.contains(b) and TR.query(m)[0]>2.6 and not line.intersects(b) and not len(RTr.query(b,'intersects')): out+=[dm(m[0]),dm(m[1]),round(math.atan2(n[1],n[0])*100)+(0 if rnd.random()<.8 else 314),int(rnd.random()<.62)]
+            fl^=1;y+=12 if fl else 5.3
+    if out: t['stalls']=out;cars+=len(out)//4
+    else: t.pop('stalls',None)
+O['trains'],O['platforms'],O['portals']=trains,pl,po
+json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
+for t in trains: L=P2(t['p'])/10;print(t['l'],'m',round(np.hypot(*np.diff(L,axis=0).T).sum()),'open',t['v'].count('1'),'of',len(t['v']),L[0],L[-1],'stops',t['s'])
+print('platforms',len(pl),collections.Counter(p['n'] for p in pl),'portals',len(po));print('lots m2',{k:round(v) for k,v in tot.items()},'stalls',cars)
+print('kB added',sum(len(json.dumps(t.get(k,[]),separators=(',',':'))) for t in [core]+list(O['tiles'].values()) for k in('rails','lots','stalls'))//1000,len(json.dumps(trains))//1000)
