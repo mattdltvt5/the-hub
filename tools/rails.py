@@ -180,6 +180,7 @@ for t in trains:
         if abs(L[min(max(k,0),len(v)-1)]-L[j])<45 or not(X0+12<p[j][0]<X1-12 and Z0+12<p[j][1]<Z1-12): continue
         d=p[j]-p[max(0,min(len(p)-1,j-3*sg))];d/=math.hypot(*d) or 1;o=p[j-sg]
         if all(math.dist(o,a[:2])>2 for a in po): po.append([round(float(o[0]),1),round(float(o[1]),1),round(math.atan2(d[1],d[0]),3),t['h'][j-sg]/100,1 if t['l']=='cr' else 0])
+for x,z,a,w in O.get('mouths',[]): po.append([x,z,a,round(float(q(x-2*math.cos(a),z-2*math.sin(a))),2),round(w/2+.5,2)])
 # ---- what open ground is made of
 allb=W['buildings']+W['lparts']+[b for t in O['tiles'].values() for b in t.get('buildings',[])+t.get('parts',[])]
 BL=[shapely.make_valid(Polygon(P2(b['p']))) for b in allb if len(b['p'])>=6];BT=shapely.STRtree(BL)
@@ -261,6 +262,35 @@ for t in O['tiles'].values():
             else: out+=a[i:i+n]
         t[k]=out
     for k,a in(t.get('fur') or {}).items(): t['fur'][k]=[v for i in range(0,len(a),2) if not line.contains(Point(a[i:i+2])) for v in a[i:i+2]]
+# real lamp posts where people have mapped them, garage doors where a driveway meets a wall
+fb=[b for t in [W]+list(O['tiles'].values()) for b in t.get('buildings',[]) if len(b['p'])>=6 and not(b.get('m') or 0)>2.5];FB=shapely.STRtree([shapely.make_valid(Polygon(P2(b['p']))) for b in fb])
+RL=shapely.STRtree([LineString(P2(r['p'])).buffer(r['w']/2+.1) for t in [W]+list(O['tiles'].values()) for r in t.get('roads',[]) if not r.get('hi')])
+for t in [W]+list(O['tiles'].values()): t.pop('lamps',None)
+nl=0
+for r in pq.read_table('raw/infrastructure.parquet').to_pylist():
+    if r['class'] not in('street_lamp','lighting'): continue
+    g=geo(r['geometry']).centroid
+    if not WIN.contains(g) or len(FB.query(g,'intersects')) or len(RL.query(g,'intersects')) or line.contains(g): continue
+    t=W if incore(g.x,g.y) else O['tiles'].get(tkey(g.x,g.y))
+    if t is not None: t.setdefault('lamps',[]).extend([round(g.x,1),round(g.y,1)]);nl+=1
+GA=[]
+for t in [W]+list(O['tiles'].values()):
+    for r in t.get('roads',[]):
+        if r['k']!=0 or r.get('hi'): continue
+        l=LineString(P2(r['p']))
+        for j in FB.query(l,'intersects'):
+            B_=FB.geometries[j]
+            if B_.geom_type!='Polygon' or l.intersection(B_).length<4 or fb[j]['h']<3.4: continue
+            c=np.array(B_.exterior.coords);ccw=B_.exterior.is_ccw
+            for a,b in zip(c,c[1:]):
+                s=LineString([a,b])
+                if s.length<3.4 or not s.intersects(l): continue
+                p=s.intersection(l)
+                if p.geom_type!='Point': continue
+                w=min(r['w'],4.6,s.length-.6);d=min(max(s.project(p),w/2+.3),s.length-w/2-.3);p=s.interpolate(d);u=(b-a)/s.length;n=np.array([u[1],-u[0]]) if ccw else np.array([-u[1],u[0]])
+                if len(FB.query(Point(p.x+n[0]*1.5,p.y+n[1]*1.5),'intersects')) or any(math.dist((p.x,p.y),g[:2])<w for g in GA): continue
+                GA.append([round(p.x,2),round(p.y,2),round(math.atan2(n[1],n[0]),3),round(w,1),round(min(3.1,fb[j]['h']-.5),1)])
+O['garages']=GA;print('real lamps',nl,'garage doors',len(GA))
 # a fence that runs across a path has a gate there
 way=[];wide=[]
 for E in(W['edges'],O['edges']):

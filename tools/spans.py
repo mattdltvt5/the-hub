@@ -215,8 +215,87 @@ if low:
             if len(KT.query(box(x-5,z-5,x+5,z+5),'intersects')): blocked+=1; continue
             L[b,a]=max(L[b,a]-dep,.25 if SEA.distance(pt)<60 else -1.2);cut+=1
     print('sunk nodes',cut,'kept for neighbours',blocked)
+# ---- tunnel mouths: the road dives over the last stretch and goes in under its neighbours
+MO=[];con=collections.defaultdict(list);open_=collections.defaultdict(list)
+for r in pq.read_table('raw/segment.parquet').to_pylist():
+    n=(r.get('names') or {}).get('primary') or ''
+    if r['subtype']!='road' or not(r['class'] in FAST or re.match('Huntington|Legends',n)): continue
+    c=xy(np.array(shapely.from_wkb(r['geometry']).coords)[:,:2])
+    if c[:,0].max()<X0 or c[:,0].min()>X1 or c[:,1].max()<Z0 or c[:,1].min()>Z1: continue
+    g=LineString(c);iv=[f['between'] or [0,1] for f in r['road_flags'] or [] if 'is_tunnel' in f['values']];cut=sorted({0,1,*[t for a in iv for t in a]})
+    for a,b in zip(cut,cut[1:]):
+        if (b-a)*g.length<.1: continue
+        t=any(x<=(a+b)/2<=y for x,y in iv);l=shapely.ops.substring(g,a,b,normalized=True);p=np.array(l.coords)
+        far=lambda e:np.array(l.interpolate(min(12,l.length) if e==0 else max(0,l.length-12)).coords[0])
+        for e in(0,-1): con[key(p[e])].append((t,p[e],p[e]-far(e)))
+        if not t:
+            for x,y in zip(p,p[1:]): d=math.dist(x,y);open_[key(x)].append((key(y),d));open_[key(y)].append((key(x),d))
+for k,v in con.items():
+    a=[x for x in v if not x[0]];b=[x for x in v if x[0]]
+    if len(a)!=1 or len(b)!=1 or not(X0+15<k[0]<X1-15 and Z0+15<k[1]<Z1-15): continue
+    r=game_road(k-a[0][2]*.3,k-a[0][2]*.1) if math.hypot(*a[0][2])>1 else None
+    if r is None or r.get('hi') or (SL and min(l.distance(Point(k)) for l,s in zip(SL,S) if not s['foot'])<4): continue
+    d=a[0][2]/math.hypot(*a[0][2]);MO.append((np.array(k),d,r['w']))
+AP=[];AD=[]
+for p,d,w in MO:
+    D_={key(p):0};hq=[(0,key(p))]
+    while hq:
+        x,k=heapq.heappop(hq)
+        if x>D_[k]: continue
+        for k2,l in open_[k]:
+            m=max(1,int(l//3))
+            for i in range(m+1):
+                if x+l*i/m<112: AP.append((k[0]+(k2[0]-k[0])*i/m,k[1]+(k2[1]-k[1])*i/m));AD.append(5.6-(x+l*i/m)*.05)
+            if x+l<112 and x+l<D_.get(k2,1e9): D_[k2]=x+l;heapq.heappush(hq,(x+l,k2))
+if MO:
+    AT=cKDTree(np.array(AP));AD=np.array(AD);solid=[LineString(P2(r['p'])).buffer(r['w']/2+.3) for r in allroads if r['k']==1]+[LineString(P2(r['p'])).buffer(.8) for r in W['paths']+[p for t in O['tiles'].values() for p in t.get('paths',[])] if not r.get('b')]+[BT.geometries[j].buffer(-1) for j in range(len(BT.geometries))]
+    KM=shapely.STRtree(solid);KH=shapely.STRtree([LineString(P2(r['p'])).buffer(r['w']/2) for r in allroads if r['k']==1]+[BT.geometries[j].buffer(-1) for j in range(len(BT.geometries))]);nc=nb_=0;L0=L.copy();rows_=[]
+    def q0(x,z):
+        global L
+        k,L=L,L0;v=q(x,z);L=k;return v
+    def qr(x,z):
+        global L
+        k,L=L,Lraw;v=q(x,z);L=k;return v
+    for b in range(D['h']):
+        for a in range(D['w']):
+            x,z=D['x0']+a*8,D['z0']+b*8;js=AT.query_ball_point((x,z),10.5)
+            if not js or any(0<=0 and (np.array((x,z))-p)@d>1 and math.dist((x,z),p)<22 for p,d,_ in MO): continue
+            dep=max(AD[j] for j in js)
+            near_=min(math.dist((x,z),AP[j]) for j in js)<5.5
+            if near_ and not len(KH.query(box(x-1.2,z-1.2,x+1.2,z+1.2),'intersects')): pass
+            elif len(KM.query(box(x-2.5,z-2.5,x+2.5,z+2.5),'intersects')): nb_+=1;continue
+            v=max(Lraw[b,a]-dep,.25 if SEA.distance(Point(x,z))<60 else -1.1)
+            if v<L[b,a]: L[b,a]=v;nc+=1
+    # an approach that could not be dug to a clean slope stays flat; the others are evened out
+    good=[];tr=[]
+    for p,d,w in MO:
+        P_=[p-d*2];k=key(p);seen={k};run_=0
+        while run_<120:
+            nx=[(k2,l) for k2,l in open_[k] if k2 not in seen]
+            if not nx: break
+            u=P_[-1]-(P_[-2] if len(P_)>1 else p);u=u/(math.hypot(*u) or 1);k2,l=max(nx,key=lambda e:(np.array(e[0])-k)@u/(e[1]+1e-6))
+            for i in range(1,int(l//4)+1): P_.append(np.array(k)+(np.array(k2)-k)*i*4/l)
+            P_.append(np.array(k2,float));k=k2;seen.add(k);run_+=l
+        tr.append(np.array(P_));z_=[q(*x) for x in P_ if X0+9<x[0]<X1-9 and Z0+9<x[1]<Z1-9];r_=qr(*(p-d*2))
+        rise=max([0]+[max(z_[:i+1])-z_[i] for i in range(len(z_))]);rw=[q0(*x) for x in P_ if X0+9<x[0]<X1-9 and Z0+9<x[1]<Z1-9];rise-=max([0]+[max(rw[:i+1])-rw[i] for i in range(len(rw))]);good.append(r_-z_[0]>1.8 and rise<1.3);rows_.append((round(float(r_-z_[0]),1),round(float(rise),1)))
+    print('cover and bump at each mouth',rows_,'clean',sum(good))
+    keep=cKDTree(np.concatenate([t for t,g in zip(tr,good) if g]));drop=cKDTree(np.concatenate([t for t,g in zip(tr,good) if not g]))
+    for b in range(D['h']):
+        for a in range(D['w']):
+            if L[b,a]<L0[b,a]-.01:
+                x,z=D['x0']+a*8,D['z0']+b*8;dk=keep.query((x,z))[0]
+                if dk>11 or drop.query((x,z))[0]<dk-3: L[b,a]=L0[b,a]
+    print('tunnel mouths',len(MO),'nodes dug',nc,'kept for neighbours',nb_)
+O['mouths']=[[round(float(p[0]),1),round(float(p[1]),1),round(math.atan2(d[1],d[0]),3),w] for p,d,w in MO]
 need=[(i,q(*p)+clear(under[j]),j,p) for i,_,j,p in need]
 h,G,lo,ub=solve(True)
+# the hairpin of the Fiedler ramp is a level landing
+A_=[i for i in range(len(PT)) if foot[i] and math.dist(PT[i],(-36.4,-304.6))<3.2]
+if A_:
+    mean=np.mean(h[A_]);R_=[i for i in range(len(PT)) if foot[i] and 'Fiedler' in own[i][0]['n'] and math.dist(PT[i],(-36.4,-304.6))<24 and not pin[i] and i not in A_];h[A_]=mean
+    for _ in range(300):
+        for i in R_:
+            if adj[i]: ww=[1/max(d,.3) for _,d,_ in adj[i]];h[i]=sum(h[j]*x for (j,_,_),x in zip(adj[i],ww))/sum(ww)
 rep=collections.defaultdict(list)
 for i,v,j,p in need:
     s=own[i][0];rep[(s['n'] or s['id'][:8],s['cls'])].append((h[i]-(v-clear(under[j])),under[j]['n'] or under[j]['cls'],round(p[0]),round(p[1]),clear(under[j])))

@@ -1577,6 +1577,18 @@ function railsIn(x, rails, test) {
       else p2(X_, Z_, 0.2);
     }
   }
+  // garage doors where a driveway meets a wall
+  for (let [a, b, h, w, H] of W.O.garages) {
+    if (!test(a, b)) continue;
+    let c = Math.cos(h),
+      s = Math.sin(h),
+      y = q(a + c, b + s) + (m4(a + c, b + s) < 0 ? -T2 : 0),
+      P = (f, o, u) => [a + c * f + s * o, y + u, b + s * f - c * o],
+      face = (f, o0, o1, u0, u1) => x.quad(P(f, o0, u0), P(f, o1, u0), P(f, o1, u1), P(f, o0, u1), 0, 0, 1, 1, K.WHITE);
+    (x.tint(`#77736b`), face(0.06, -w / 2 - 0.22, w / 2 + 0.22, -0.4, H + 0.24));
+    x.tint(`#c3c6c6`);
+    for (let u = 0; u < H - 0.1; u += 0.5) face(0.09, -w / 2, w / 2, u + 0.03, Math.min(H, u + 0.5));
+  }
   for (let f of W.O.wharves) {
     if (!test(f.p[0], f.p[1])) continue;
     let tris = [],
@@ -1602,12 +1614,21 @@ function railsIn(x, rails, test) {
     if (!test(a, b)) continue;
     let c = Math.cos(h),
       s = Math.sin(h),
-      H = 5.6,
-      w = wide ? 2.6 : 2.3,
+      H = wide > 1 ? 4.9 : 5.6,
+      w = wide > 1 ? wide : wide ? 2.6 : 2.3,
       P = (f, o, u) => [a + c * f - s * o, y + u, b + s * f + c * o];
     x.tint(`#050506`);
     x.quad(P(1.2, w, -0.3), P(1.2, -w, -0.3), P(1.2, -w, H), P(1.2, w, H), 0, 0, 1, 1, K.WHITE);
     x.quad(P(1.2, -w, -0.3), P(1.2, w, -0.3), P(1.2, w, H), P(1.2, -w, H), 0, 0, 1, 1, K.WHITE);
+    if (wide > 1) {
+      let A = P(1.1, w, 0),
+        B = P(1.1, -w, 0);
+      (f2(A[0], A[2], B[0], B[2], 4, 3), (lastSeg.dk = [y - 1, y + 3]));
+      x.tint(`#ffd9a0`);
+      for (let o of [-w * 0.55, w * 0.55])
+        for (let u of [0.3])
+          x.quad(P(1.19, o + 0.5, H - u), P(1.19, o - 0.5, H - u), P(1.19, o - 0.5, H - u + 0.12), P(1.19, o + 0.5, H - u + 0.12), 0, 0, 1, 1, K.WHITE);
+    }
     x.tint(`#a9a296`);
     for (let o of [-w - 0.35, w + 0.35]) x.box(...P(0.6, o, -0.8), 1.8, H + 1.5, 0.7, K.WHITE, h);
     x.box(...P(0.6, 0, H), 1.8, 0.9, 2 * w + 1.4, K.WHITE, h);
@@ -1815,6 +1836,19 @@ diffuseColor.rgb*=(.8+.24*nN(vW*.06)+.18*nN(vW*.37))*uTint;if(uLeaf<.5&&diffuseC
     return ((n.renderOrder = t3), (n.receiveShadow = !0), e.add(n), n);
   });
   return (t3--, (f[0].tiles = f), f[0]);
+}
+// true where the lamp posts are known, so none need to be guessed
+var lampG = null;
+function lampNear(x, z) {
+  if (!lampG) {
+    lampG = new Set();
+    for (let t of [W, ...W.tiles.values()])
+      for (let i = 0; i < (t.lamps || []).length; i += 2) lampG.add(Math.floor(t.lamps[i] / 30) * 4096 + Math.floor(t.lamps[i + 1] / 30));
+  }
+  let i = Math.floor(x / 30),
+    j = Math.floor(z / 30);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (lampG.has((i + a) * 4096 + j + b)) return !0;
+  return !1;
 }
 // Places where a path enters or crosses the roadway: no parked car may stand there.
 var cuts = null;
@@ -2274,12 +2308,13 @@ function* ground(e, D, put, r, n, t) {
             a = o[0] + l * t - u * i,
             s = o[1] + u * t + l * i,
             c = E4(a, s);
-          c != 4 && c != 5 && c != 2 && r.lamps.push([a, s, Math.atan2(-n * -u, -n * l)]);
+          c != 4 && c != 5 && c != 2 && !lampNear(a, s) && r.lamps.push([a, s, Math.atan2(-n * -u, -n * l)]);
         }
       i += c;
     }
   }
   yield;
+  for (let i = 0, e = D.lamps || []; i < e.length; i += 2) E4(e[i], e[i + 1]) != 4 && E4(e[i], e[i + 1]) != 2 && r.lamps.push([e[i], e[i + 1], 0]);
   for (let e of D.paths)
     if (!e.s && !e.b) {
       let t = C2(e.p),
@@ -2295,7 +2330,7 @@ function* ground(e, D, put, r, n, t) {
           let n = e.w / 2 + 0.6,
             i = a[0] + c * t - l * n,
             o = a[1] + l * t + c * n;
-          E4(i, o) == 1 && r.lamps.push([i, o, 0]);
+          E4(i, o) == 1 && !lampNear(i, o) && r.lamps.push([i, o, 0]);
         }
         n += s;
       }
@@ -4019,6 +4054,18 @@ var blocks = {
     ((tex.colorSpace = Cr), (tex.anisotropy = 8), (tex.flipY = !1));
     let D = W.dem,
       low = (x, z) => qOf(D.lo, x, z),
+      // the mask under it stays below the deepest cut nearby, or it would cover sunken roads
+      deep = new Map(),
+      under = (x, z) => {
+        let k = x * 1e5 + z,
+          v = deep.get(k);
+        if (v === undefined) {
+          v = low(x, z) - 2.5;
+          for (let a = -24; a <= 24; a += 8) for (let b = -24; b <= 24; b += 8) v = Math.min(v, q(x + a, z + b) - 0.6);
+          deep.set(k, v);
+        }
+        return v;
+      },
       lines = (a, b, c, d) => {
         let v = [a, c, d, b];
         for (let e = Math.ceil(a / 24) * 24; e < b; e += 24) v.push(e);
@@ -4052,8 +4099,14 @@ var blocks = {
         u = g.attributes.uv.array;
       for (let i = 0; i < u.length / 2; i++) ((u[i * 2] = (l[i * 3] - MAP.x0) / MAP.w), (u[i * 2 + 1] = (l[i * 3 + 2] - MAP.z0) / MAP.h));
       let f = new gl(g, m),
-        d = new gl(g, slots.depth);
-      ((f.renderOrder = 201), (f.matrixAutoUpdate = !1), (d.position.y = -2.5), (d.renderOrder = -499), e.add(f, d));
+        d = new gl(
+          groundGeo(
+            l.map((v, i) => (i % 3 == 1 ? under(l[i - 1], l[i + 1]) : v)),
+            1,
+          ),
+          slots.depth,
+        );
+      ((f.renderOrder = 201), (f.matrixAutoUpdate = !1), (d.renderOrder = -499), e.add(f, d));
     }
     // shoreline pieces by block, for walls that keep the rider out of the harbor
     for (let w of W.waters.filter((e) => e.a > 1e6).concat(W.O.waters))
