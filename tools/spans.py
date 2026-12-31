@@ -1,0 +1,354 @@
+"""Works out every bridge in the ridden world as a real second level: who passes over whom, deck heights with
+sensible ramps and clearance, and sunken highways where the street above cannot climb. Rewrites the terrain in
+data/outer.json, flags bridge pieces in both data files and stores the decks as outer.json "spans".
+Reads the flat city from data/flat/ (what world.py and bikes.py make; copy it there) and writes data/.
+python3 tools/spans.py [report]"""
+import json,re,math,collections,sys,heapq,numpy as np,pyarrow.parquet as pq,shapely
+from shapely.geometry import LineString,Point,Polygon,MultiPolygon,box
+from shapely.ops import unary_union
+from scipy.spatial import cKDTree
+W=json.load(open('data/flat/world.json'));O=json.load(open('data/flat/outer.json'));N=W['names']+O['names']
+X0,X1,Z0,Z1=-2470,2600,-1820,1560;T2=.17
+def xy(a):
+    a=np.asarray(a,float);u,v=a[...,0]+71.07,a[...,1]-42.354
+    return np.stack([82267.2175*u-1.67203801*v+205.662368,-0.427766522*u-111131.453*v-111.134116],-1)
+D=O['dem'];H=np.cumsum(D['dd']).reshape(D['h'],D['w'])/100.;L=H.ravel().copy()
+if D['li']: L[np.cumsum(D['li'])]=np.array(D['lv'])/100.
+L=L.reshape(H.shape).copy()
+def q(x,z):
+    i=min(max((x-D['x0'])/D['s'],0),D['w']-1.001);j=min(max((z-D['z0'])/D['s'],0),D['h']-1.001);a,b=int(i),int(j);u,v=i-a,j-b
+    return (L[b,a]*(1-u)+L[b,a+1]*u)*(1-v)+(L[b+1,a]*(1-u)+L[b+1,a+1]*u)*v
+FAST={'motorway','trunk'};FOOT={'footway','path','cycleway','pedestrian','track','steps','bridleway'}
+P2=lambda p:np.reshape(p,(-1,2)).astype(float)
+allroads=W['roads']+[r for t in O['tiles'].values() for r in t.get('roads',[])]
+water=[Polygon(P2(w['p']),[P2(h) for h in w['h']]).buffer(0) for w in W['waters']+O['waters'] if w['a']>3000]
+SEA=unary_union(water);shapely.prepare(SEA)
+blds=[Polygon(P2(b['p'])).buffer(0) for b in W['buildings']+[b for t in O['tiles'].values() for b in t.get('buildings',[])] if len(b['p'])>=6];BT=shapely.STRtree(blds)
+# game roads as short pieces, for widths and lanes
+RS=[];RI=[]
+for r in allroads:
+    p=P2(r['p'])
+    for a,b in zip(p,p[1:]): RS.append(LineString([a,b]));RI.append(r)
+RT=shapely.STRtree(RS)
+ang=lambda a,b:math.atan2(b[1]-a[1],b[0]-a[0])
+def game_road(a,b):
+    m=Point((a+b)/2);best=None
+    for j in RT.query(m.buffer(1.6)):
+        c=np.array(RS[j].coords);d=RS[j].distance(m)
+        if d<1.6 and abs(math.sin(ang(a,b)-ang(*c)))<.2 and RI[j]['k'] in(0,1,2) and (best is None or d<best[0]): best=(d,RI[j])
+    return best and best[1]
+rg=lambda r,k='values':[((x.get('between') or [0,1]),x[k]) for x in (r or [])]
+S=[];under=[];plain=collections.Counter();steps=[]
+key=lambda p:(round(p[0],1),round(p[1],1))
+for r in pq.read_table('raw/segment.parquet').to_pylist():
+    if r['subtype'] not in('road','rail'): continue
+    c=xy(np.array(shapely.from_wkb(r['geometry']).coords)[:,:2]);l=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))]
+    if l[-1]<.2 or c[:,0].max()<X0 or c[:,0].min()>X1 or c[:,1].max()<Z0 or c[:,1].min()>Z1: continue
+    m=(l[1:]+l[:-1])/2/l[-1];fl=rg(r['road_flags'] or r['rail_flags']);lv=rg(r['level_rules'],'value');n=(r.get('names') or {}).get('primary') or ''
+    f=[{x for (s,e),v in fl if s<=t<=e for x in v} for t in m];v=[sum(v for (s,e),v in lv if s<=t<=e) for t in m]
+    road=r['subtype']=='road'
+    for i in range(len(m)):
+        if 'is_tunnel' in f[i] or v[i]<0: continue
+        a,b=c[i],c[i+1];br='is_bridge' in f[i]
+        inb=lambda:len(BT.query(Point((a+b)/2),'intersects'))>0
+        g=dict(a=a,b=b,cls=r['class'],n=n,v=v[i],br=br,road=road,sub=r['subclass'],id=r['id'])
+        if road and br and v[i]<4 and 'is_covered' not in f[i] and not(r['class'] in FOOT and inb()): S.append(g)
+        else:
+            if not(road and br): under.append(g)
+            if road and r['class']!='steps' and not br:
+                for p in ((a,) if i==0 else ())+((b,) if i==len(m)-1 else ()): plain[key(p)]+=1
+                if i>0: plain[key(a)]+=1
+                if i<len(m)-1: plain[key(b)]+=1
+            if road and r['class']=='steps': steps.append(g)
+# stairs that lead up to a bridge belong to it
+ends=collections.Counter(key(p) for s in S for p in(s['a'],s['b']));grow=True
+while grow:
+    grow=False
+    for s in steps[:]:
+        if (ends[key(s['a'])] or ends[key(s['b'])]) and not (plain[key(s['a'])] and plain[key(s['b'])] and not s['n']) :
+            steps=[t for t in steps if t is not s];s['stair']=1;S.append(s);ends[key(s['a'])]+=1;ends[key(s['b'])]+=1;grow=True
+# a footbridge starts to climb on its approach: take in the unbranched path that leads to it
+at=collections.defaultdict(list)
+for u in under:
+    if u['road'] and u['cls'] in FOOT and u['cls']!='steps' and u['sub'] not in('sidewalk','crosswalk'): at[key(u['a'])].append(u);at[key(u['b'])].append(u)
+gone=set()
+for s in [s for s in S if s['cls'] in FOOT and not s.get('stair')]:
+    for p in(s['a'],s['b']):
+        k=key(p);left=48
+        while left>0 and ends[k]==1 and plain[k]==1:
+            c=[u for u in at[k] if id(u) not in gone]
+            if len(c)!=1: break
+            u=c[0];l=math.hypot(*(u['b']-u['a']));gone.add(id(u));o=key(u['b']) if key(u['a'])==k else key(u['a'])
+            if len(BT.query(LineString([u['a'],u['b']]),'intersects')): break
+            S.append(dict(u,v=s['v'],br=True,ext=1));plain[k]-=1;plain[o]-=1;ends[k]+=1;ends[o]+=1;left-=l;k=o
+under=[u for u in under if id(u) not in gone or not any(e.get('ext') and e['a'] is u['a'] for e in S)]
+# widths
+for s in S:
+    s['foot']=s['cls'] in FOOT;g=None if s['foot'] else game_road(s['a'],s['b']);s['g']=g
+    if s['foot']: s['w']=3.4 if not s.get('stair') else 2.6;s['side']=0
+    else:
+        s['w']=g['w'] if g else 9.9 if s['cls'] in FAST and s['sub']!='link' else 6.8
+        s['side']=.7 if s['cls'] in FAST or s['cls']=='motorway' or (g and g['k']==2) or s['sub']=='link' else 2.6 if s['cls']!='service' else .5
+# footways that are just the sidewalk of a road bridge need no deck of their own
+DR=[s for s in S if not s['foot']];DT=shapely.STRtree([LineString([s['a'],s['b']]) for s in DR])
+for s in S:
+    if s['foot'] and not s.get('stair'):
+        m=Point((s['a']+s['b'])/2)
+        for j in DT.query(m.buffer(16)):
+            d=DR[j]
+            if d['v']==s['v'] and abs(math.sin(ang(s['a'],s['b'])-ang(d['a'],d['b'])))<.3 and DT.geometries[j].distance(m)<d['w']/2+5.2 and d['side']>1:
+                s['on']=1;off=DT.geometries[j].distance(m)+1.5-d['w']/2;d['side']=min(5.5,max(d['side'],off));break
+# ---- graph of deck points
+pts=[];ix={};adj=collections.defaultdict(list)
+def node(p):
+    k=key(p)
+    if k not in ix: ix[k]=len(pts);pts.append((float(p[0]),float(p[1])))
+    return ix[k]
+for s in S:
+    a,b=s['a'],s['b'];l=math.hypot(*(b-a));n=max(1,math.ceil(l/4));s['nodes']=[node(a+(b-a)*i/n) for i in range(n+1)]
+    for i,j in zip(s['nodes'],s['nodes'][1:]):
+        d=math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1])
+        if i!=j: adj[i].append((j,d,.55 if s.get('stair') else 1));adj[j].append((i,d,.55 if s.get('stair') else 1))
+PT=np.array(pts);tree=cKDTree(PT);own=collections.defaultdict(list)
+for s in S:
+    for i in s['nodes']: own[i].append(s)
+wide=lambda i:max(s['w']/2+s['side'] for s in own[i])
+for i in range(len(PT)):
+    for j in tree.query_ball_point(PT[i],20):
+        if j<=i: continue
+        a,b=own[i][0],own[j][0];d=math.hypot(*(PT[i]-PT[j]))
+        if a['v']==b['v'] and not a.get('stair') and not b.get('stair') and d<wide(i)+wide(j)+1.5 and abs(math.sin(ang(a['a'],a['b'])-ang(b['a'],b['b'])))<.35:
+            t=PT[j]-PT[i];u=(a['b']-a['a'])/math.hypot(*(a['b']-a['a']))
+            if abs(t@u)<2.6: adj[i].append((j,d*.04+abs(t@u),0));adj[j].append((i,d*.04+abs(t@u),0))
+G=np.array([q(*p) for p in PT]);wet=np.array([SEA.intersects(Point(p)) for p in PT])
+pin=np.zeros(len(PT),bool);deg=np.array([len([e for e in adj[i] if e[2]]) for i in range(len(PT))])
+for i in range(len(PT)):
+    k=key(PT[i])
+    if (plain[k] or deg[i]==1) and not wet[i]: pin[i]=True
+    # the edge of the map
+    if not(X0+15<PT[i][0]<X1-15 and Z0+15<PT[i][1]<Z1-15): pin[i]=False
+# ---- crossings
+clear=lambda u:3.0 if u['cls'] in FOOT else (4.6 if u['road'] and u['cls'] not in FAST else 4.5) if u['road'] else 3.6
+UL=[LineString([u['a'],u['b']]) for u in under];UT=shapely.STRtree(UL);SL=[LineString([s['a'],s['b']]) for s in S];ST=shapely.STRtree(SL)
+need=[];stack=[]
+for si,s in enumerate(S):
+    if s.get('stair') or s.get('ext'): continue
+    for j in UT.query(SL[si],'crosses'):
+        u=under[j]
+        if u['v']>=s['v'] and s['v']>0 and u['v']>0: continue
+        p=SL[si].intersection(UL[j])
+        if not u['road'] and u['cls'] not in('standard_gauge','light_rail','subway'): continue
+        half=6 if u['cls'] in FAST else 2 if u['cls'] in FOOT else 4
+        for i in s['nodes']:
+            d=math.hypot(PT[i][0]-p.x,PT[i][1]-p.y)
+            if d<=half+4: need.append((i,q(p.x,p.y)+clear(u),j,(p.x,p.y)))
+    for j in ST.query(SL[si],'crosses'):
+        u=S[j]
+        if u['v']<s['v'] and not u.get('on') and not u.get('stair') and not s.get('on'):
+            p=SL[si].intersection(SL[j]);lo=min(u['nodes'],key=lambda i:math.hypot(PT[i][0]-p.x,PT[i][1]-p.y))
+            for i in s['nodes']:
+                if math.hypot(PT[i][0]-p.x,PT[i][1]-p.y)<10: stack.append((i,lo,clear(u)))
+fast=np.array([all(s['cls'] in FAST or s['sub']=='link' for s in own[i]) for i in range(len(PT))]);foot=np.array([all(s['foot'] for s in own[i]) for i in range(len(PT))])
+over_fast=set(i for i,_,j,_ in need if under[j]['cls'] in FAST and 380<PT[i][1]<800)
+def spread(src,g,sign):
+    """sign +1: lowest ceiling reachable from fixed points; -1: highest floor implied by the needs"""
+    best=np.full(len(PT),np.inf);h=[]
+    for i,v in src: v*=sign; h.append((v,i))
+    heapq.heapify(h)
+    while h:
+        v,i=heapq.heappop(h)
+        if v>=best[i]: continue
+        best[i]=v
+        for j,d,k in adj[i]:
+            n=v+d*(g[i] if k==1 or k==0 else .62)
+            if n<best[j]: heapq.heappush(h,(n,j))
+    return best*sign
+Lraw=L.copy()
+def solve(final=False):
+    G=np.array([q(*p) for p in PT])
+    grade=np.where(foot,.105,np.where(fast,.075,.06))
+    # streets over the turnpike stay nearly level: the highway is what sinks
+    pike=np.array([(not foot[i]) and (not fast[i]) and 440<PT[i][1]<760 and -1700<PT[i][0]<1000 for i in range(len(PT))]);grade[pike]=.055 if final else .03
+    lo=np.where(wet,np.where(foot,3.0,3.6),G+.02);lo[wet]=np.maximum(lo[wet],0)
+    for i,v,_,_ in need: lo[i]=max(lo[i],v)
+    fixed=[(i,G[i]) for i in range(len(PT)) if pin[i]];ub=spread(fixed,grade,1)
+    h=None
+    for rnd in range(4):
+        f=spread([(i,lo[i]) for i in range(len(PT))],grade,-1);h=np.minimum(f,ub);h[pin]=G[pin]
+        for i,j,c in stack: lo[i]=max(lo[i],h[j]+c)
+    floor=np.minimum(f,ub);nb=[[(j,1/max(d,.3)) for j,d,k in adj[i]] for i in range(len(PT))]
+    I=np.repeat(range(len(PT)),[len(n) for n in nb]);J=np.array([j for n in nb for j,_ in n]);w=np.array([x for n in nb for _,x in n]);sw=np.bincount(I,w,len(PT))
+    for _ in range(500):
+        a=np.bincount(I,w*h[J],len(PT))/np.maximum(sw,1e-9);h=np.where(sw>0,np.clip(h*.3+a*.7,floor,np.maximum(ub,floor)),h);h[pin]=G[pin]
+    return h,G,lo,ub
+h,G,lo,ub=solve()
+# ---- sink the lower road where the deck above could not get high enough
+low=[]
+for i,v,j,p in need:
+    d=v-h[i]
+    if d>.25 and (under[j]['cls'] in FAST or not under[j]['road'] or 'Haul' in under[j]['n'] or 'Bypass' in under[j]['n']): low.append((p,min(d,9.5)))
+if low:
+    LP=np.array([p for p,_ in low]);LD=np.array([d for _,d in low]);LT=cKDTree(LP)
+    ug=[UL[j] for j,u in enumerate(under) if u['cls'] in FAST or (not u['road'] and u['cls'] in('standard_gauge','subway','light_rail')) or 'Haul' in u['n'] or 'Bypass' in u['n']]
+    U=shapely.STRtree(ug)
+    solid=[LineString(P2(r['p'])).buffer(r['w']/2+.3) for r in allroads if r['k']==1 and 'Haul' not in N[r['n']] and 'Bypass' not in N[r['n']]]
+    onb=unary_union([l.buffer(9 if not s['foot'] else 6) for l,s in zip(SL,S) if not s.get('stair')])
+    solid=[g for g in shapely.difference(solid,onb) if not g.is_empty]+[LineString(P2(r['p'])).buffer(.8) for r in W['paths']+[p for t in O['tiles'].values() for p in t.get('paths',[])] if not r.get('b')]
+    solid=[g for g in solid if not g.is_empty];solid+=[Point(PT[i]).buffer((3 if foot[i] else wide(i))+1) for i in range(len(PT)) if pin[i]];KT=shapely.STRtree(solid);cut=0;blocked=0
+    for b in range(D['h']):
+        for a in range(D['w']):
+            x,z=D['x0']+a*8,D['z0']+b*8
+            js=LT.query_ball_point((x,z),160)
+            if not js: continue
+            pt=Point(x,z);near=U.query_nearest(pt,return_distance=True,all_matches=False)
+            if near[1][0]>13: continue
+            d=np.hypot(LP[js,0]-x,LP[js,1]-z);dep=(LD[js]-np.maximum(0,d-18)*.045).max()
+            if dep<=.1: continue
+            if len(KT.query(box(x-5,z-5,x+5,z+5),'intersects')): blocked+=1; continue
+            L[b,a]=max(L[b,a]-dep,.25 if SEA.distance(pt)<60 else -1.2);cut+=1
+    print('sunk nodes',cut,'kept for neighbours',blocked)
+need=[(i,q(*p)+clear(under[j]),j,p) for i,_,j,p in need]
+h,G,lo,ub=solve(True)
+rep=collections.defaultdict(list)
+for i,v,j,p in need:
+    s=own[i][0];rep[(s['n'] or s['id'][:8],s['cls'])].append((h[i]-(v-clear(under[j])),under[j]['n'] or under[j]['cls'],round(p[0]),round(p[1]),clear(under[j])))
+if __name__=='__main__' and 'report' in sys.argv:
+    for k,v in sorted(rep.items(),key=lambda e:min(a[0]-a[4] for a in e[1])):
+        m=min(v,key=lambda a:a[0]-a[4])
+        if m[0]<m[4]-.6: print(k,'clearance %.1f of %.1f'%(m[0],m[4]),m[1:4],'of',len(v))
+    g=[abs(h[i]-h[j])/d for i in adj for j,d,k in adj[i] if k==1 and d>1];print('spans',len(S),'points',len(PT),'pinned',pin.sum(),'max height',h.max(),'grades p50/p95/max',np.percentile(g,[50,95,100]).round(3))
+    for n in('Arthur Fiedler Footbridge','Dartmouth Street Overpass','Gloucester Street Overpass','Silber Way','Frances Appleton Bridge','Longfellow Bridge','Massachusetts Avenue','Berkeley Street','Arlington Street','Tremont Street'):
+        print(n,[tuple(np.round(e[:1],1))+e[1:4] for e in sorted({(round(a[0],1),)+a[1:] for k,v in rep.items() if k[0]==n for a in v})][:5])
+
+# ================================================================ write
+QA=8  # sections a deck side is tested in
+wtr=[Polygon(P2(w['p'])).buffer(0) for w in W['waters'] if 'Lagoon' in w['n'] and 'Storrow' not in w['n']];LAG=unary_union(wtr);old=[]
+for p in W['paths']:  # the Public Garden lagoon keeps the footbridge already built there
+    if p.get('b'):
+        c=P2(p['p']);m=c[len(c)//2] if len(c)>2 else c.mean(0)
+        if LAG.contains(Point(m)): old.append(LineString(c).buffer(1.5))
+old=unary_union(old);pc=[]
+for si,s in enumerate(S):
+    if s['foot'] and not re.search('Fiedler|Overpass|Appleton',s['n']) and old.distance(SL[si])<22: continue
+    if s.get('on') or old.contains(SL[si]) or old.contains(Point((s['a']+s['b'])/2)): continue
+    for a,b in zip(s['nodes'],s['nodes'][1:]):
+        if a==b: continue
+        ga,gb=G[a],G[b]
+        if max(h[a]-ga,h[b]-gb)<.06 and not(wet[a] or wet[b]): continue
+        d=PT[b]-PT[a];l=math.hypot(*d);u=d/l;pc.append(dict(s=s,si=si,a=a,b=b,u=u,n=np.array([-u[1],u[0]]),l=l,m=(PT[a]+PT[b])/2,h=(h[a]+h[b])/2,sd=[s['side'],s['side']],rail=[1,1]))
+MT=cKDTree(np.array([p['m'] for p in pc]))
+for p in pc:   # neighbours running alongside share the gap between them
+    for j in MT.query_ball_point(p['m'],24):
+        o=pc[j]
+        if o is p or o['s'] is p['s'] or abs(o['h']-p['h'])>1 or abs(p['u']@o['n'])>.3: continue
+        r=o['m']-p['m'];
+        if abs(r@p['u'])>3.2: continue
+        k=0 if r@p['n']>0 else 1;gap=abs(r@p['n'])-p['s']['w']/2-o['s']['w']/2
+        if abs(r@p['n'])>1: p['sd'][k]=min(p['sd'][k],max(0,gap*(.5 if o['s']['side']>.4 and p['s']['side']>.4 else 1)))
+def body(p):
+    a,b,n,w=PT[p['a']],PT[p['b']],p['n'],p['s']['w']/2;e=p['u']*.15
+    return Polygon([a-e+n*(w+p['sd'][0]),b+e+n*(w+p['sd'][0]),b+e-n*(w+p['sd'][1]),a-e-n*(w+p['sd'][1])])
+dg=collections.Counter(i for p in pc for i in(p['a'],p['b']))
+chain=lambda p,o:any(i in(o['a'],o['b']) and dg[i]==2 for i in(p['a'],p['b']))
+BD=[body(p) for p in pc];BDT=shapely.STRtree(BD)
+for i,p in enumerate(pc):
+    for k,sg in((0,1),(1,-1)):
+        off=p['s']['w']/2+p['sd'][k]
+        for t in(.12,.5,.88):
+            for ex in(.45,1.6 if p['s']['side']>.4 else .45):
+                q0=PT[p['a']]*(1-t)+PT[p['b']]*t+p['n']*sg*(off+ex);hh=h[p['a']]*(1-t)+h[p['b']]*t
+                for j in BDT.query(Point(q0),'intersects'):
+                    if j!=i and abs(pc[j]['h']-hh)<.9 and not chain(p,pc[j]): p['rail'][k]=0
+SP=[];run=None
+for p in pc:
+    s=p['s']
+    if not(run and run['s'] is not None and run['s']['id']==s['id'] and run['end']==p['a'] and run['s']['w']==s['w'] and bool(run['s'].get('stair'))==bool(s.get('stair'))):
+        g=s['g'];k=4 if s.get('stair') else 0 if s['foot'] else 2 if s['side']==.7 else 3 if s['cls']=='service' else 1
+        run=dict(s=s,end=None,o=dict(p=[round(v*10) for v in PT[p['a']]],h=[round(h[p['a']]*100)],w=round(s['w'],1),k=k,l=[],r=[],e=[],n=s['n'],b=1 if g and(g.get('cl') or g.get('cr')) else 0,o=g['o'] if g else 1))
+        SP.append(run['o'])
+    o=run['o'];run['end']=p['b'];run['s']=s;o['p']+=[round(v*10) for v in PT[p['b']]];o['h'].append(round(h[p['b']]*100));o['l'].append(round(p['sd'][0]*10));o['r'].append(round(p['sd'][1]*10));o['e'].append(p['rail'][0]+2*p['rail'][1])
+# ---- the street data: pieces up on a deck leave the ground
+kept=set((p['si'],p['a'],p['b']) for p in pc);KS=[];KU=[];KF=[]
+for si,s in enumerate(S):
+    for a,b in zip(s['nodes'],s['nodes'][1:]):
+        if a!=b and((si,a,b) in kept or (s.get('on') and max(h[a]-G[a],h[b]-G[b])>.06)): KU.append(max(h[a]-G[a],h[b]-G[b])>.45 or wet[a] or wet[b]);KS.append(LineString([PT[a],PT[b]]));KF.append(s['foot'])
+KT2=shapely.STRtree(KS)
+def up(m,u,foot,tol,high=0):
+    for j in KT2.query(Point(m).buffer(tol)):
+        c=np.array(KS[j].coords);v=c[1]-c[0];v/=math.hypot(*v) or 1
+        if KF[j]==foot and (KU[j] or not high) and KS[j].distance(Point(m))<tol and abs(v[0]*u[1]-v[1]*u[0])<.25: return True
+def split(r,foot):
+    c=P2(r['p']);out=[];cur=[c[0]];st=None
+    for a,b in zip(c,c[1:]):
+        l=math.hypot(*(b-a));n=max(1,math.ceil(l/4))
+        if l<.01: continue
+        for i in range(n):
+            A=a+(b-a)*i/n;B=a+(b-a)*(i+1)/n;f=bool(up((A+B)/2,(b-a)/l,foot,1.7,1))
+            if st is not None and f!=st: out.append((st,cur));cur=[A]
+            elif i>0 and len(cur)>1 and st==f and np.allclose(cur[-1],A): cur.pop()
+            cur.append(B);st=f
+    out.append((st,cur));res=[]
+    for f,p in out:
+        q0=dict(r);q0['p']=[round(float(v),1) for x in p for v in x]
+        if f: q0['hi']=1
+        res.append(q0)
+    return res if any(f for f,_ in out) else [r]
+n0=0
+for T in [W]+list(O['tiles'].values()):
+    if 'roads' in T: T['roads']=[x for r in T['roads'] for x in split(r,r['k']==3)]
+    if 'paths' in T: T['paths']=[x if not(T is W and r.get('b') and old.contains(Point(P2(r['p']).mean(0)))) else r for r in T['paths'] for x in split(r,True)]
+    n0+=sum('hi' in r for r in T.get('roads',[])+T.get('paths',[]));T.pop('decks',None)
+C=np.array(W['nodes']+O['nodes']).reshape(-1,2);ne=0
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        a,b=C[E[i]],C[E[i+1]];l=math.hypot(*(b-a))
+        if l<.05: continue
+        if up((a+b)/2,(b-a)/l,not E[i+2]&3,1.7) or (E[i+2]&3 and up((a+b)/2,(b-a)/l,True,1.0)): E[i+2]|=4096;ne+=1
+# ---- the source map leaves some ramps ending just short of the street: join them up
+nb=collections.defaultdict(set);ups=set()
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        nb[E[i]].add(E[i+1]);nb[E[i+1]].add(E[i])
+        if E[i+2]&4096: ups|={E[i],E[i+1]}
+fied={i for r in W['roads'] if 'Fiedler' in N[r['n']] for q0 in(r['p'][:2],r['p'][-2:]) for i in cKDTree(C).query_ball_point(q0,1.5)}
+walk={n for E in(W['edges'],O['edges']) for i in range(0,len(E),4) if E[i+2]&12 for n in E[i:i+2]}
+CT=cKDTree(C);nW=len(W['nodes'])//2;nj=0
+for n in sorted(ups|{m for n in ups for m in nb[n] if len(nb[m])==1}):
+    if len(nb[n])!=1: continue
+    i=tree.query(C[n])[1]
+    if h[i]-G[i]>.6 or wet[i]: continue
+    c=sorted((math.hypot(*(C[m]-C[n])),m) for m in CT.query_ball_point(C[n],22 if n in fied else 11.5) if m!=n and m not in nb[n] and m not in ups and m in walk)
+    for d,m in c:
+        l=LineString([C[n],C[m]])
+        if d<.3 or len(BT.query(l,'intersects')) or l.intersects(SEA): continue
+        core=n<nW and m<nW;(W if core else O)['edges']+=[n,m,40,30];nj+=1
+        P=dict(p=[round(float(v),1) for q0 in(C[n],C[m]) for v in q0],w=3.0,b=0,s=0);x,z=(C[n]+C[m])/2
+        T=W if core else O['tiles'].get(f'{math.floor(x/260)},{math.floor(z/260)}')
+        if T is not None: T.setdefault('paths',[]).append(P)
+        break
+print('ramps joined to the street',nj)
+# ---- walls and fences that would cut through a deck, its landing or a joined ramp go
+lowdeck=[b.buffer(.35) for b,p in zip(BD,pc) if p['h']-(G[p['a']]+G[p['b']])/2<2.3]
+lowdeck+=[LineString([C[E[i]],C[E[i+1]]]).buffer(1.6) for E,F in((W['edges'],W),(O['edges'],O)) for i in range(0,len(E),4) if E[i+2]==40 and E[i+3]==30 and (E[i] in ups or E[i+1] in ups)]
+lowdeck+=[Point(PT[i]).buffer(max(s['w'] for s in own[i])/2+1.2) for i in range(len(PT)) if pin[i]]
+LT2=shapely.STRtree(lowdeck);nf=0
+for T in [W]+list(O['tiles'].values()):
+    F=T.get('fences') or [];K=[]
+    for i in range(0,len(F),6):
+        if len(LT2.query(LineString([F[i:i+2],F[i+2:i+4]]),'intersects')): nf+=1
+        else: K+=F[i:i+6]
+    if 'fences' in T: T['fences']=K
+print('fence pieces cleared',nf)
+# ---- buildings beside a sunken highway reach down to it
+nb=0;H0=L;
+def low_at(p,A):
+    xs=[];
+    for x,z in p: i=int(round((x-D['x0'])/8));j=int(round((z-D['z0'])/8));xs.append((Lraw[min(max(j,0),D['h']-1),min(max(i,0),D['w']-1)]-A[min(max(j,0),D['h']-1),min(max(i,0),D['w']-1)]))
+    return max(xs)
+for T in [W]+list(O['tiles'].values()):
+    for b in T.get('buildings',[]):
+        d=low_at(P2(b['p']),L)
+        if d>.3 and 'y' in b: b['y']=round(b['y']-d,1);b['h']=round(b['h']+d,1);nb+=1
+cm=np.round(L*100).astype(int).ravel();D['dd']=[int(v) for v in np.diff(np.r_[0,cm])];D['li']=[];D['lv']=[];O['spans']=SP
+json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
+print('decks',len(SP),'pieces',len(pc),'street pieces lifted',n0,'edges',ne,'buildings deepened',nb,'json kB',len(json.dumps(SP,separators=(',',':')))//1000)

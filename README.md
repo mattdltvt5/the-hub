@@ -17,6 +17,7 @@ A 3D bike ride through Boston that runs in the browser as one HTML file.
 | `data/outer.json` | Everything else, in 260 m tiles built as the rider gets near |
 | `tools/fetch.py`, `dem.py`, `world.py` | Rebuild `outer.json` from Overture Maps and USGS elevation |
 | `tools/bikes.py` | Then corrects bike lanes and docks with the City of Boston 2024 bike network and the Bluebikes feed |
+| `tools/spans.py` | Run last. Reads the flat city in `data/flat/` (what `world.py` and `bikes.py` write), works out bridge heights, sinks the highways under city streets, joins loose ramps, and writes `data/world.json` and `data/outer.json` |
 | `tools/map.py` | Paints the map data to a PNG for checking |
 | `tools/play.mjs` | Opens the game in a headless browser. Set `window.__hold`, then step it with `__g.tick(dt, render)` |
 

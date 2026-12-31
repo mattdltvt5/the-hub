@@ -8,7 +8,7 @@ from shapely.ops import unary_union
 from scipy.spatial import cKDTree
 from scipy.ndimage import median_filter
 
-W = json.load(open('data/world.json'))
+W = json.load(open('data/flat/world.json'))
 rnd = random.Random(4)
 X0, X1, Z0, Z1 = -2470, 2600, -1820, 1560          # playable world
 B = W['B']; CORE = box(B['x0'], B['z0'], B['x1'], B['z1']); WORLD = box(X0, Z0, X1, Z1)
@@ -506,5 +506,5 @@ for t in tiles.values():
         if not t[k]: del t[k]
 out.pop('decks', None)
 out.update(B=dict(x0=X0, x1=X1, z0=Z0, z1=Z1), names=names[len(W['names']):], waters=waters, signals=sorted(signals), nodes=[R1(v) for p in nodes for v in p], edges=[v for e in edges for v in e], tiles=tiles)
-json.dump(out, open('data/outer.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(out, open('data/flat/outer.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 for k, v in out.items(): print(k, len(json.dumps(v, separators=(',', ':'))) // 1024, 'KB', len(v))

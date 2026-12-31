@@ -40,4 +40,9 @@ for (const t of W.tiles.values()) for (const b of t.buildings) if (b.h > 31 && b
   for (let n = 0; n < 3; n++) for (const r of R) { if (r.w < 6 || len(r) > 75) continue; for (const s of [0, 1]) if (!(s ? r.cr : r.cl) && next(r, 0, s) && next(r, 1, s)) r[s ? 'cr' : 'cl'] = 1; }
   for (const r of R) for (const s of [0, 1]) if (s ? r.cr : r.cl) r[s ? 'er' : 'el'] = (next(r, 0, s) ? 0 : 1) | (next(r, 1, s) ? 0 : 2);
 }
+// bridges are a second level: their street pieces leave the ground, the decks are built by game.js
+W.hi = { roads: [], paths: [] };
+for (const T of [W, ...W.tiles.values()]) for (const n of ['roads', 'paths']) { W.hi[n].push(...T[n].filter((r) => r.hi)); T[n] = T[n].filter((r) => !r.hi); }
+W.allRoads = W.allRoads.filter((r) => !r.hi);
+W.spans = O.spans.map((s) => { const q = []; for (let i = 0; i < s.p.length; i += 2) q.push([s.p[i] / 10, s.p[i + 1] / 10]); return { ...s, q, h: s.h.map((v) => v / 100), l: s.l.map((v) => v / 10), r: s.r.map((v) => v / 10) }; });
 export default W;

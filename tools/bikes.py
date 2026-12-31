@@ -4,7 +4,7 @@ usage: bikes.py bike_network.geojson station_information.json
   station_information: gbfs.bluebikes.com"""
 import json,sys,math,collections,numpy as np
 from scipy.spatial import cKDTree
-W=json.load(open('data/world.json'));O=json.load(open('data/outer.json'));B=O['B'];T=O['tiles']
+W=json.load(open('data/flat/world.json'));O=json.load(open('data/flat/outer.json'));B=O['B'];T=O['tiles']
 def xy(lon,lat): u,v=lon+71.07,lat-42.354; return 82267.2175*u-1.67203801*v+205.662368,-0.427766522*u-111131.453*v-111.134116
 BOTH={'BL','SBL','BFBL','SBLBL','BL-PEAKBUS','CFBL','CFSBL','CFBS'};ONE={'BLSL','SBLSL'};CONTRA={'CFBL','CFSBL','CFBS'}
 P=[]
@@ -69,5 +69,5 @@ for x,z,name,c in st:
     x,z=curb(x,z);k=f"{math.floor(x/260)},{math.floor(z/260)}"
     if k in T: T[k]['docks'].append(dict(x=round(x,1),z=round(z,1),n=name,c=c));add+=1
     else: n['no tile']+=1
-json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump(O,open('data/flat/outer.json','w'),separators=(',',':'),ensure_ascii=False)
 print(dict(n),'docks',old,'->',add)
