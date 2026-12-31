@@ -1350,7 +1350,7 @@ function spanGrid() {
     K = (p) => Math.round(p[0] * 10) + `,` + Math.round(p[1] * 10),
     add = (p, dx, dz) => (at.get(K(p)) || at.set(K(p), []).get(K(p))).push([dx, dz]);
   // a sidewalk that pinches in for a few metres and widens again keeps its width
-  let even = (w) => w.map((v, i) => Math.max(v, Math.min(Math.max(...w.slice(Math.max(0, i - 10), i + 1)), Math.max(...w.slice(i, i + 11)))));
+  let even = (w) => w.map((v, i) => (v < 0 ? 0 : Math.max(v, Math.min(Math.max(...w.slice(Math.max(0, i - 10), i + 1)), Math.max(...w.slice(i, i + 11))))));
   for (let s of W.spans) s.k == 1 && ((s.l = even(s.l)), (s.r = even(s.r)));
   for (let s of W.spans)
     for (let i = 1; i < s.q.length; i++) {

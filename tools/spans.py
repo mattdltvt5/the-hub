@@ -578,6 +578,35 @@ for a,s in enumerate(SP):
         j=np.where(hit)[0][np.argmin(abs(cum[np.where(hit)[0]]-cum[i]))];new[i]=h[i]+(new[j]-h[j])*max(0,1-abs(cum[i]-cum[j])/25)
     s['h']=[int(round(v*100)) for v in new];lev+=1
 print('walkways levelled with the bridge beside them',lev)
+# ---- a deck that floats less than a step above the ground is pressed towards it, easing back to its own height at 2.2 m.
+# The new height depends only on the spot and the gap, so decks that met before still meet.
+def press(g): return g if g<=0 or g>=2.2 else g*.3 if g<.75 else .225+(g-.75)*(2.2-.225)/(2.2-.75)
+# Road bridges keep their height, and so does whatever touches one: their lanes would sink into the pavement.
+RD_=shapely.STRtree([LineString(np.array(s['p'],float).reshape(-1,2)/10).buffer(s['w']/2+max(s['l']+s['r']+[0])/10+3) for s in SP if s['k'] in(1,2)])
+pr_=0
+for s in SP:
+    if s['k'] in(1,2,5): continue
+    p=np.array(s['p'],float).reshape(-1,2)/10
+    for i,(x,z) in enumerate(p):
+        y=q(x,z);g=s['h'][i]/100-y
+        if 0<g<2.2 and not len(RD_.query(Point(x,z),'intersects')): s['h'][i]=int(round((y+press(g))*100));pr_+=1
+print('links: deck points pressed to the ground',pr_)
+# ---- where two road bridges meet, the sidewalk of one does not lie across the lanes of the other (-10: none here)
+RP=[(a,LineString(p[i:i+2]).buffer(s['w']/2-.3,cap_style='flat'),(s['h'][i]+s['h'][i+1])/200) for a,s in enumerate(SP) if s['k'] in(1,2) for p in[np.array(s['p'],float).reshape(-1,2)/10] for i in range(len(p)-1) if math.dist(p[i],p[i+1])>.05]
+RPT=shapely.STRtree([e[1] for e in RP]);cutw=0
+for a,s in enumerate(SP):
+    if s['k']!=1: continue
+    p=np.array(s['p'],float).reshape(-1,2)/10
+    for i in range(len(p)-1):
+        l=math.dist(p[i],p[i+1])
+        if l<.05: continue
+        u=(p[i+1]-p[i])/l;n=np.array([-u[1],u[0]]);y=(s['h'][i]+s['h'][i+1])/200
+        for side,sg in(('l',1),('r',-1)):
+            w=s[side][i]/10
+            if w<=.3: continue
+            c=s['w']/2;g=Polygon([p[i]+n*sg*(c+.2),p[i+1]+n*sg*(c+.2),p[i+1]+n*sg*(c+w),p[i]+n*sg*(c+w)])
+            if g.area>.1 and unary_union([RP[j][1] for j in RPT.query(g,'intersects') if RP[j][0]!=a and abs(RP[j][2]-y)<.7]).intersection(g).area>.35*g.area: s[side][i]=-10;cutw+=1
+print('links: sidewalk pieces taken off other lanes',cutw)
 # ---- decks that hardly leave the ground, and ways that would pass under one without headroom
 AN=np.array(list(W['nodes'])+list(O['nodes']),float).reshape(-1,2);way_=[]
 for E in(W['edges'],O['edges']):
@@ -626,6 +655,8 @@ def ledges():
     J_=collections.Counter(k for e in pcs for k in e[-2:])
     tr=shapely.STRtree([LineString([a,a+u*l]).buffer(c+max(L_,R_)+.3) for a,u,l,_,_,c,L_,R_,*_ in pcs])
     lanes=shapely.STRtree([LineString(P2(r['p'])).buffer(r['w']/2) for T in [W]+list(O['tiles'].values()) for r in T.get('roads',[]) if not r.get('hi')]+[LineString([a,a+u*l]).buffer(c,cap_style='flat') for a,u,l,_,_,c,_,_,k,*_ in pcs if k in(1,2,3)])
+    street=shapely.STRtree([LineString(P2(r['p'])).buffer(r['w']/2) for T in [W]+list(O['tiles'].values()) for r in T.get('roads',[])])
+    gq=lambda x,z:q(x,z)-(T2_ if len(street.query(Point(x,z),'intersects')) else 0) # the carriageway lies a kerb lower
     def deck(x,z,y,near):
         best=cap=-1e9;caps=[]
         for a,u,l,ha,hb,c,L_,R_,k,ka,kb in near: # the same rule as deck() in src/game.js
@@ -644,22 +675,26 @@ def ledges():
     add=[];seen=[];C_=np.array(list(W['nodes'])+list(O['nodes']),float).reshape(-1,2)
     for E in(W['edges'],O['edges']):
         for i in range(0,len(E),4):
-            if not E[i+2]&12 or E[i+2]&1027: continue
+            if not E[i+2]&12 or E[i+2]&1024: continue
             a,b=C_[E[i]],C_[E[i+1]];l=math.dist(a,b)
             if l<.3 or not(X0+24<a[0]<X1-24 and Z0+24<a[1]<Z1-24): continue
             g=LineString([a,b]);js=tr.query(g,'intersects')
             if not len(js): continue
             near=[pcs[j] for j in js];u=(b-a)/l;n=max(2,math.ceil(l/.25))
             for way in(1,-1): # both ways, so that a ledge is always met from below once
-                A,V=(a,u) if way==1 else (b,-u);y=q(*A);d0=deck(*A,y if not E[i+2]&4096 else 1e9,near);y=max(y,d0) if E[i+2]&4096 or d0<y+.7 else y
+                A,V=(a,u) if way==1 else (b,-u);y=gq(*A);d0=deck(*A,y if not E[i+2]&4096 else 1e9,near);y=max(y,d0) if E[i+2]&4096 or d0<y+.7 else y
                 Y=[y]
                 for k in range(1,n+1):
-                    x=A+V*l*k/n;v=max(q(*x),deck(*x,y,near))
-                    if .28<v-y<.72 and not any(math.dist(x,e)<2.5 for e in seen):
-                        rise=v-y;L_=max(1.6,rise/.11);back=min(L_,l*k/n);m=max(0,k-int(round(back/l*n)));x0=x-V*L_;y0=Y[m] if back>=L_-.3 else max(q(*x0),deck(*x0,Y[m]+.1,near))
+                    x=A+V*l*k/n;v=max(gq(*x),deck(*x,y+.2,near))
+                    if .28<v-y<.92 and not any(math.dist(x,e)<1.3 for e in seen):
+                        rise=v-y;L_=max(1.6,rise/.11);back=min(L_,l*k/n);m=max(0,k-int(round(back/l*n)));x0=x-V*L_;y0=Y[m] if back>=L_-.3 else max(gq(*x0),deck(*x0,Y[m]+.1,near))
                         car=E[i+2]&3;w=min(12,E[i+3]/10) if car else 2.8
-                        if y0<v-.1 and v-y0<1.3 and not len(BT.query(LineString([x0,x]).buffer(w/2-.3),'intersects')) and not len(lanes.query(LineString([x0,x-V*.4]).buffer(w/2-.2),'intersects')):
-                            f=x+V*.35;seen.append(x);add.append(dict(p=[round(float(c)*10) for c in(*x0,*x,*f)],h=[round((y0+.02)*100),round((v+.01)*100),round((v+.01)*100)],w=round(float(w),1),k=3 if car else 0,l=[0,0],r=[0,0],e=[0,0],n='',b=0,o=1))
+                        blk=lambda x0_,w_:len(BT.query(LineString([x0_,x]).buffer(w_/2-.3),'intersects'))
+                        if not car and y0<v-.1 and v-y0<1.3 and not blk(x0,w) and not len(lanes.query(LineString([x0,x-V*.4]).buffer(w/2-.2),'intersects')): kd=0
+                        else: # in the way of cars, or no room: a short wedge of asphalt
+                            L_=max(1.2,rise/.28);x0=x-V*L_;w=3.4 if car else 2.8;kd=3;y0=max(gq(*x0),deck(*x0,y+.1,near))
+                            if not y0<v-.1 or v-y0>1 or blk(x0,w): print('ledge left',[round(float(c),2) for c in(*x,y,v,y0)],E[i+2],'building' if blk(x0,w) else '');y=v;Y.append(y);continue
+                        f=x+V*.35;seen.append(x);add.append(dict(p=[round(float(c)*10) for c in(*x0,*x,*f)],h=[round((y0+.02)*100),round((v+.01)*100),round((v+.01)*100)],w=round(float(w),1),k=kd,l=[0,0],r=[0,0],e=[0,0],n='',b=0,o=1))
                     y=v;Y.append(y)
     print('links: short ramps at deck edges',len(add));SP.extend(add)
 ledges()
