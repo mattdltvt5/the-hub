@@ -2372,7 +2372,7 @@ function* ground(e, D, put, r, n, t) {
           b = (l[1] - e.z) * e.nx - (l[0] - e.x) * e.nz;
         return a > -1 && a < 3 && Math.abs(b) < e.hw + 0.35;
       });
-      if (!e) return n == 0 || (E4(l[0], l[1]) != 4 && E4(l[0], l[1]) != 5 && E4(l[0], l[1]) != 2);
+      if (!e) return !onLane(l[0], l[1], 0.75) && (n == 0 || (E4(l[0], l[1]) != 4 && E4(l[0], l[1]) != 5 && E4(l[0], l[1]) != 2));
       let b = (l[1] - e.z) * e.nx - (l[0] - e.x) * e.nz,
         d = (b < 0 ? -1 : 1) * (e.hw + 0.6) - b;
       ((l[0] -= e.nz * d), (l[1] += e.nx * d));
@@ -2705,7 +2705,7 @@ function raise(x, e) {
       f = 0;
     for (let e of t) ((d += e[0] / n), (f += e[1] / n));
     if (w2(d, f, t)) {
-      if (e.r) {
+      if (e.r && e.h > 5.5) {
         x.tint(`#c98f7c`);
         let r = t[e.k % n];
         x.box(d + (r[0] - d) * 0.6, e.h - 0.3, f + (r[1] - f) * 0.6, 0.9, 2, 1.7, K.BLANK, e.k);
@@ -5023,6 +5023,26 @@ var db = (e, t) => {
     for (gb(e, ...l.f), e.e = c, ob.has(c.b) && e.stops.push([e.q[e.q.length - 1][2], ab(l.dx, l.dz)]); e.q.length > 40 && e.q[2][2] < e.s - 8;) e.q.shift();
     return !0;
   },
+  // the street ends at a road tunnel: the car drives on into the dark
+  intoTunnel = (e) => {
+    let a = e.q[e.q.length - 1],
+      p = e.q[e.q.length - 2];
+    if (a.tun !== void 0 || !p) return !1;
+    for (let [x, z, h, y, wide] of W.O.portals || []) {
+      if (!(wide > 1)) continue;
+      let c = Math.cos(h),
+        n = Math.sin(h),
+        go = (x - a[0]) * c + (z - a[1]) * n,
+        side = (a[1] - z) * c - (a[0] - x) * n,
+        k = Math.max(1.5 - wide, Math.min(wide - 1.5, side));
+      if (go < -12 || go > 28 || Math.abs(side) > wide + 2 || (a[0] - p[0]) * c + (a[1] - p[1]) * n <= 0) continue;
+      go > 3 && gb(e, x - n * k, z + c * k);
+      gb(e, x - n * k + c * 9, z + c * k + n * 9);
+      e.q[e.q.length - 1].tun = y;
+      return !0;
+    }
+    return !1;
+  },
   bb = new Map();
 {
   let e = eb;
@@ -5458,7 +5478,7 @@ function Sb(e, t, n = 58) {
         if ((!t.e || (!t.park && Math.hypot(t.x - n.x, t.z - n.z) > 360)) && (u(t, n), !t.e)) return d();
         let f = t.park ? bb : T6,
           m = 0;
-        for (; t.q[t.q.length - 1][2] < t.s + 22 && m++ < 12 && yb(t, f, c););
+        for (; t.q[t.q.length - 1][2] < t.s + 22 && m++ < 12 && (t.q[t.q.length - 1].tun === void 0 ? yb(t, f, c) || intoTunnel(t) : !1););
         let h = t.q[t.q.length - 1][2];
         if (t.s > h - 2) return ((t.e = null), d());
         let g = t.max,
@@ -5528,6 +5548,7 @@ function Sb(e, t, n = 58) {
           (t.up = aloft(t.x, t.z, t.ly, 0.1)),
           (t.dy += ((m4(t.x, t.z) < 0 ? -T2 : 0) - t.dy) * Math.min(1, e * 12)),
           seat(f6, t.x, t.z, t.h, t.ly, 0.02 + t.dy),
+          t.q[t.q.length - 1].tun < f6.position.y && t.s > h - 13 && (f6.position.y = t.q[t.q.length - 1].tun),
           f6.scale.set(1, 1, 1),
           f6.updateMatrix(),
           M.setMatrixAt(M.count, f6.matrix),

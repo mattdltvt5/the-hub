@@ -493,6 +493,13 @@ for s in SP:
         continue
     keepS.append(s)
     if s['k']!=5: shut|={j for j,o in J if .3<o<1.7}
+    if s['k'] in(0,1,3): # and those that run into its side
+        body=l.buffer(s['w']/2+max([0]+s['l']+s['r'])/10-.3,cap_style='flat')
+        for j in WY.query(body,'intersects'):
+            g=way_[j][2].intersection(body)
+            if g.length<.3: continue
+            d=[l.project(Point(x)) for x in np.array(getattr(g,'geoms',[g])[0].coords)]
+            if min(d)>3 and max(d)<l.length-3 and .45<min(over(x) for x in d) and max(over(x) for x in d)<1.7: shut.add(j)
 for j in shut: E,i,_=way_[j];E[i+2]&=~12
 # nobody can ride past the edge of the map, so no route may go there
 out_=0;bd=O['B']

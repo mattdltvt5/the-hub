@@ -316,6 +316,30 @@ for E in(W['edges'],O['edges']):
     for i in range(0,len(E),4):
         if E[i+2]&12 and not E[i+2]&(4096|1024) and (E[i] in hi_ or E[i+1] in hi_): E[i+2]&=~12;cliff+=1
 print('ways that met a deck in mid air closed',cliff)
+# a bridge railing opens where a way at the same level passes through it
+wl=[];wf=[]
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&12 and not E[i+2]&1024 and (CN[E[i]]!=CN[E[i+1]]).any(): wl.append(LineString([CN[E[i]],CN[E[i+1]]]));wf.append(E[i+2]&4096)
+WLT=shapely.STRtree(wl);opened=0;cums=[np.r_[0,np.cumsum(np.hypot(*np.diff(np.array(l.coords),axis=0).T))] for l in sl]
+for s_,l in zip(O['spans'],sl):
+    if s_['k'] not in(0,1): continue
+    c=np.array(l.coords)
+    for i in range(len(c)-1):
+        u=c[i+1]-c[i];L_=math.hypot(*u)
+        if L_<.05: continue
+        n=np.array([-u[1],u[0]])/L_;hh=np.array(s_['h'][i:i+2])/100
+        for bit,o in((1,s_['w']/2+s_['l'][i]/10),(2,-s_['w']/2-s_['r'][i]/10)):
+            if not s_['e'][i]&bit: continue
+            r=LineString([c[i]+n*(o-.1*np.sign(o)),c[i+1]+n*(o-.1*np.sign(o))])
+            for j in WLT.query(r.buffer(.35),'intersects'):
+                x=shapely.shortest_line(wl[j],r).centroid;y=hh.mean()
+                if wf[j]:
+                    lv=[float(np.interp(sl[k].project(x),cums[k],np.array(O['spans'][k]['h'])/100)) for k in SLT.query(x,'dwithin',14) if O['spans'][k] is not s_ and O['spans'][k]['k']!=5 and sl[k].distance(x)<O['spans'][k]['w']/2+max([0]+O['spans'][k]['l']+O['spans'][k]['r'])/10+.3]
+                    near=any(abs(v-y)<.9 for v in lv)
+                else: near=abs(q(x.x,x.y)-y)<.7
+                if near: s_['e'][i]&=~bit;opened+=1;break
+print('railings opened where a way passes',opened)
 # a fence that runs across a path has a gate there
 way=[];wide=[]
 for E in(W['edges'],O['edges']):
