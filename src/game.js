@@ -1373,7 +1373,12 @@ function spanGrid() {
     return [n[0] / c, n[1] / c];
   };
   for (let p of W.pieces) {
-    ((p.na = miter(p.a, p.u, 1)), (p.nb = miter(p.b, p.u, -1)), (p.ja = at.get(K(p.a)).length), (p.jb = at.get(K(p.b)).length));
+    ((p.na = miter(p.a, p.u, 1)),
+      (p.nb = miter(p.b, p.u, -1)),
+      (p.ja = at.get(K(p.a)).length),
+      (p.jb = at.get(K(p.b)).length),
+      (p.ka = K(p.a)),
+      (p.kb = K(p.b)));
     let m = p.c + Math.max(p.l, p.r) + 0.3;
     for (let i = Math.floor((Math.min(p.a[0], p.b[0]) - m) / 16); i <= Math.floor((Math.max(p.a[0], p.b[0]) + m) / 16); i++)
       for (let j = Math.floor((Math.min(p.a[1], p.b[1]) - m) / 16); j <= Math.floor((Math.max(p.a[1], p.b[1]) + m) / 16); j++) {
@@ -1389,7 +1394,8 @@ function deck(x, z, y = 1e9) {
   let l = spanCells.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)),
     best = -1e9,
     cap = -1e9,
-    capHit = null;
+    capHit = null,
+    caps = null;
   if (l)
     for (let p of l) {
       let [cx, cz, t] = E2(x, z, p.a[0], p.a[1], p.b[0], p.b[1]),
@@ -1399,10 +1405,14 @@ function deck(x, z, y = 1e9) {
       let h = p.ha + (p.hb - p.ha) * t;
       (p.k == 1 || p.k == 2) && (h -= p.k == 2 ? T2 : T2 * Math.max(0, Math.min(1, (p.c + 0.3 - Math.abs(lat)) / 0.3)));
       if (h > y + 0.7) continue;
-      // past the end of a piece only the rounded corner counts, and only where no piece lies square under the spot
-      if ((t <= 0 || t >= 1) && Math.abs((x - cx) * p.u[0] + (z - cz) * p.u[1]) > 0.03) h > cap && ((cap = h), (capHit = p));
-      else h > best && ((best = h), (deckHit = p));
+      // past the end of a piece only the wedge at a bend counts: the spot must lie past the ends of two pieces that meet there
+      if ((t <= 0 || t >= 1) && Math.abs((x - cx) * p.u[0] + (z - cz) * p.u[1]) > 0.03) {
+        if ((t <= 0 ? p.ja : p.jb) > 1) (caps ||= []).push(t <= 0 ? p.ka : p.kb, h, p);
+      } else h > best && ((best = h), (deckHit = p));
     }
+  if (caps)
+    for (let i = 0; i < caps.length; i += 3)
+      for (let j = 0; j < caps.length; j += 3) j != i && caps[j] == caps[i] && caps[i + 1] > cap && ((cap = caps[i + 1]), (capHit = caps[i + 2]));
   if (cap > best + 1.2) ((best = cap), (deckHit = capHit));
   return best;
 }
