@@ -5,6 +5,7 @@ import numpy as np, shapely, pyarrow.parquet as pq
 from shapely import affinity
 from shapely.geometry import Polygon,LineString,Point,MultiPolygon,box
 from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
 W=json.load(open('data/world.json'));O=json.load(open('data/outer.json'));T=O['tiles'];TS=260
 if O.get('sights'): raise SystemExit('sights already added: run spans.py, rails.py and buses.py first')
 key=lambda x,z:f'{math.floor(x/TS)},{math.floor(z/TS)}'
@@ -157,12 +158,31 @@ g,y,h=take('4,-4',1193,-822);part('4,-4',g.buffer(-6,join_style='mitre'),0,17,y,
 g,y,h=take('9,0',2430,15);e=np.array((35.1,20.5))/40.6;q=np.array((2423.6,-14.4));m=np.array((-e[1],e[0]));cut=Polygon([q-e*60+m*15,q+e*100+m*15,q+e*100+m*99,q-e*60+m*99])
 part('9,0',g.intersection(cut),0,12,y,'ica0');part('9,0',g,12,h,y,'ica1')
 g,y,h=take('-5,4',-1104,1173);part('-5,4',g,0,17,y,'symphony');part('-5,4',g.buffer(-7,join_style='mitre'),17,23,y,'symphony')
+# the Cathedral of the Holy Cross: nave, transepts and chancel below, roofs and towers in src/landmarks.js
+CU=np.array((.924,.383));CV=np.array((-.383,.924));cr=lambda u0,u1,v0,v1:Polygon([CU*u+CV*v for u,v in((u0,v0),(u1,v0),(u1,v1),(u0,v1))])
+g,y,_=take('0,5',244,1362);part('0,5',unary_union([cr(701.5,792.2,1156,1174.2),cr(761.3,776.8,1141.4,1188.4)]),0,17,y,'cathedral')
+part('0,5',cr(700.5,711.5,1174,1184),0,36,y,'cathtower');part('0,5',cr(704.5,713.5,1146.5,1156.2),0,27,y,'cathtower')
+# the Museum of Fine Arts: granite, a cornice, a glass wing, and the garden court left open
+b=next(b for b in T['-7,5']['buildings'] if Polygon(np.reshape(b['p'],(-1,2))).contains(Point(-1784,1470)));court=Polygon(np.reshape(b['o'][0],(-1,2))).buffer(0)
+g,y,_=take('-7,5',-1784,1470);g=g.difference(court)
+for q_ in split(g): part('-7,5',q_,0,14,y,'mfa')
+for q_ in split(g.buffer(.6,join_style='mitre').difference(g.buffer(-1.2,join_style='mitre'))): part('-7,5',q_,13.2,14.9,y,'mfaband')
+FU=np.array((.890,-.455));FN=np.array((.455,.890));fr=lambda c,w,d:Polygon([np.array(c)+FU*i*w/2+FN*j*d/2 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
+part('-7,5',fr((-1733,1478),62,34),14,19.5,y,'mfaglass')
+for i in(-1,0,1): part('-7,5',fr(np.array((-1800,1455))+FU*i*24,15,9),14,16.2,y,'mfaglass')
+# the Museum of Science on the old dam
+g,y,_=take('0,-7',125,-1600);MU=np.array((.826,.565));MN=np.array((-.565,.826));mr=lambda c,w,d:Polygon([np.array(c)+MU*i*w/2+MN*j*d/2 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))])
+for q_ in split(g): part('0,-7',q_,0,14,y,'mos')
+part('0,-7',mr((150,-1602),26,20),14,30,y,'mostower');part('0,-7',mr((97,-1640.5),34,9).difference(g),0,9,y,'mosglass')
+g,y,_=take('0,-7',-3,-1701);part('0,-7',g,0,16,y,'garage')
+for t in T.values():
+    t['signs']=[x for x in t.get('signs',[]) if not(x['n']=='Museum of Science' and x['x']>900)]
 for p in T['5,-4']['parts']:
     if p['id']==877: p['m']=17.;p['lm']='cupola'   # the cupola of Faneuil Hall sits on the roof
 T['5,-3']['parts']=[p for p in T['5,-3']['parts'] if p['id']!=869]
 for b in T['5,-4']['buildings']:
     if Polygon(np.reshape(b['p'],(-1,2))).contains(Point(1458,-790)): b['s']=2
-for k,v in(('-8,2',['fenway']),('-8,1',['citgo']),('5,-3',['customhouse']),('5,0',['southstation']),('5,-4',['quincy']),('4,-2',['oldsouthmh'])): T[k]['sights']=v
+for k,v in(('-8,2',['fenway']),('-8,1',['citgo']),('5,-3',['customhouse']),('5,0',['southstation']),('5,-4',['quincy']),('4,-2',['oldsouthmh']),('0,5',['cathedral']),('-7,5',['mfa']),('0,-7',['mos'])): T[k]['sights']=v
 O['sights']=1
 json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
 print('fields',dict(n),'props',sum(len(t.get('props',[])) for t in [W]+list(T.values())),'kB',sum(len(json.dumps([t.get('fields',[]),t.get('props',[])],separators=(',',':'))) for t in [W]+list(T.values()))//1000)

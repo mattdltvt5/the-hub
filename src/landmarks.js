@@ -19,6 +19,15 @@ export const looks = (K) => ({
   ica0: { w: K.GLASS, o: { bay: 2.4, floor: 4 }, d: "#ffffff" },
   ica1: { w: K.WHITE, o: { metric: 4 }, d: "#c9d2d6" },
   cupola: { w: K.WHITE, o: { metric: 4 }, d: "#f6f3ea" },
+  cathedral: { w: K.ARCH, o: { bay: 5.2, floor: 17 }, d: "#c9ccd2" },
+  cathtower: { w: K.ASHLAR, o: { metric: 5 }, d: "#c9ccd2" },
+  mfa: { w: K.LIME, o: { bay: 5.4, floor: 7 }, d: "#f1ece0" },
+  mfaband: { w: K.TRIM, o: { metric: 4 }, d: "#f1ece0", l: K.TRIM },
+  mfaglass: { w: K.GLASS, o: { bay: 3, floor: 5.5 }, d: "#ffffff", l: K.GLASS },
+  mos: { w: K.GRID, o: { bay: 5, floor: 4.7 }, d: "#d8d3c6" },
+  mostower: { w: K.GRID, o: { bay: 3.2, floor: 4 }, d: "#e4dfd2" },
+  mosglass: { w: K.GLASS, o: { bay: 3, floor: 4.5 }, d: "#ffffff" },
+  garage: { w: K.GRID, o: { bay: 7, floor: 3.2 }, d: "#b9b4a8" },
   symphony: { w: K.BRICK, o: { bay: 5, floor: 8 }, d: "#f3d9cb" },
 });
 // a flat picture from the sign atlas (q: 0 clock, 1 oil sign, 2 lit panel, 3 scoreboard) facing (nx, nz)
@@ -202,6 +211,149 @@ export function sight(name, e, { K, rod, f2, p2, q }) {
         nz = (a[0] - b[0]) / l;
       sign(e, (a[0] + b[0]) / 2 + nx * 0.12, 21.6, (a[1] + b[1]) / 2 + nz * 0.12, 2.9, 2.9, nx, nz, 0, K);
     });
+  } else if (name === "cathedral") {
+    at(3.2);
+    // u runs from the front on Washington Street to the chancel, v across
+    const P = (u, v) => [0.924 * u - 0.383 * v, 0.383 * u + 0.924 * v],
+      stone = "#c9ccd2",
+      R = (u0, u1, v0, v1) => LEFT([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]),
+      gable = (a0, a1, b0, b1, y0, y1, F) => {
+        // ridge along a; F places (a, b)
+        const c = (b0 + b1) / 2,
+          p3 = (a, b, y) => [F(a, b)[0], y, F(a, b)[1]];
+        e.tint("#8b8f96");
+        for (const b of [b0 - 0.5, b1 + 0.5]) {
+          const A = p3(a0 - 0.4, b, y0 - 0.5),
+            B = p3(a1 + 0.4, b, y0 - 0.5),
+            C = p3(a1 + 0.4, c, y1),
+            D = p3(a0 - 0.4, c, y1),
+            l = (a1 - a0) / 4;
+          e.tri(A, B, C, [0, 0], [l, 0], [l, 4], K.SLATE, true);
+          e.tri(A, C, D, [0, 0], [l, 4], [0, 4], K.SLATE, true);
+        }
+        e.tint(stone);
+        for (const a of [a0, a1]) {
+          const A = p3(a, b0, y0 - 0.1),
+            B = p3(a, b1, y0 - 0.1),
+            C = p3(a, c, y1 - 0.2);
+          e.tri(A, B, C, [0, 0], [3, 0], [1.5, 2.5], K.ASHLAR);
+          e.tri(B, A, C, [3, 0], [0, 0], [1.5, 2.5], K.ASHLAR);
+        }
+      },
+      stoneBox = { metric: 5 };
+    gable(701.5, 792.2, 1156, 1174.2, 17, 31, P);
+    gable(1141.4, 1188.4, 761.3, 776.8, 17, 29.5, (a, b) => P(b, a));
+    // buttresses with little caps
+    for (let u = 720; u < 758; u += 7.4)
+      for (const v of [1155.4, 1174.8]) {
+        e.tint(stone).prism(R(u - 0.6, u + 0.6, v - 0.9, v + 0.9), 0, 14.5, K.ASHLAR, null, stoneBox);
+        e.cone(R(u - 0.6, u + 0.6, v - 0.9, v + 0.9), 14.5, 17.2, K.ASHLAR);
+      }
+    // the big tower never got its spire; the small one has a short cap
+    for (const [u0, u1, v0, v1, h, cap] of [
+      [700.5, 711.5, 1174, 1184, 36, 0],
+      [704.5, 713.5, 1146.5, 1156.2, 27, 9],
+    ]) {
+      e.tint(stone).prism(R(u0 - 0.35, u1 + 0.35, v0 - 0.35, v1 + 0.35), h - 0.4, h + 1.2, K.ASHLAR, K.ASHLAR, stoneBox);
+      for (const u of [u0, u1])
+        for (const v of [v0, v1]) {
+          e.prism(R(u - 0.9, u + 0.9, v - 0.9, v + 0.9), 0, h + 3, K.ASHLAR, null, stoneBox);
+          e.cone(R(u - 1, u + 1, v - 1, v + 1), h + 3, h + 6.5, K.ASHLAR);
+        }
+      if (cap) e.tint("#8b8f96").cone(R(u0 + 0.6, u1 - 0.6, v0 + 0.6, v1 - 0.6), h + 1.2, h + cap, K.SLATE);
+      // tall louvred belfry openings on each side
+      e.tint("#2d2c31");
+      const cu = (u0 + u1) / 2,
+        cv = (v0 + v1) / 2,
+        t = h - 11;
+      for (const k of [-1.6, 1.6]) {
+        e.prism(R(u0 - 0.06, u1 + 0.06, cv + k - 0.8, cv + k + 0.8), t, t + 8, K.WHITE, null, plain);
+        e.prism(R(cu + k - 0.8, cu + k + 0.8, v0 - 0.06, v1 + 0.06), t, t + 8, K.WHITE, null, plain);
+      }
+    }
+    // the rose window and the three doors
+    const disc = (v, y, r, u, mat) => {
+      for (let i = 0; i < 20; i++) {
+        const f = (j) => [Math.cos((j * Math.PI) / 10) * r, Math.sin((j * Math.PI) / 10) * r],
+          [a, b] = [f(i), f(i + 1)],
+          w = (k) => [P(u, v + k[0])[0], y + k[1], P(u, v + k[0])[1]];
+        e.tri(w([0, 0]), w(a), w(b), [0.5, 0.5], [0, 0], [1, 0], mat);
+        e.tri(w([0, 0]), w(b), w(a), [0.5, 0.5], [1, 0], [0, 0], mat);
+      }
+    };
+    e.tint("#d9d0c2");
+    disc(1165, 18.5, 4.4, 701.36, K.WHITE);
+    e.tint("#3a4a78");
+    disc(1165, 18.5, 3.8, 701.28, K.WHITE);
+    e.tint("#d9d0c2");
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 6,
+        c = Math.cos(a) * 3.9,
+        s = Math.sin(a) * 3.9,
+        [A, B] = [P(701.2, 1165 + c), P(701.2, 1165 - c)];
+      rod(e, [A[0], 18.5 + s, A[1]], [B[0], 18.5 - s, B[1]], 0.18, K.WHITE);
+    }
+    for (const [v, w, h] of [
+      [1165, 4.4, 7],
+      [1159.4, 2.8, 5],
+      [1170.6, 2.8, 5],
+    ]) {
+      e.tint("#c4b9ab").prism(R(700.7, 701.6, v - w / 2 - 0.5, v + w / 2 + 0.5), 0, h + 0.6, K.ASHLAR, K.ASHLAR, stoneBox);
+      e.tint("#6b2a22").prism(R(700.6, 701, v - w / 2, v + w / 2), 0, h, K.WHITE, null, plain);
+    }
+  } else if (name === "mfa") {
+    at(3.4);
+    const U = [0.89, -0.455],
+      G = [0.455, 0.89],
+      stone = "#f1ece0",
+      W = (c, a, b) => [c[0] + U[0] * a + G[0] * b, c[1] + U[1] * a + G[1] * b],
+      R = (c, a0, a1, b0, b1) => LEFT([W(c, a0, b0), W(c, a1, b0), W(c, a1, b1), W(c, a0, b1)]),
+      pillar = (x, z, r, y0, y1) => {
+        e.prism(e.ring(x, z, r * 1.35, 10), y0, y0 + 0.6, K.TRIM, K.TRIM, plain);
+        e.prism(e.ring(x, z, r, 12), y0 + 0.6, y1 - 0.5, K.TRIM, null, plain);
+        e.prism(e.ring(x, z, r * 1.4, 10), y1 - 0.5, y1, K.TRIM, K.TRIM, plain);
+      };
+    e.tint(stone);
+    // the temple front on Huntington Avenue
+    const H = [-1760, 1551.6];
+    e.prism(R(H, -11, 11, -4, 4.6), -0.6, 1, K.TRIM, K.TRIM, plain);
+    e.prism(R(H, -11, 11, 4.6, 5.4), -0.6, 0.5, K.TRIM, K.TRIM, plain);
+    for (const a of [-9, -5.4, -1.8, 1.8, 5.4, 9]) {
+      const [x, z] = W(H, a, 3.4);
+      pillar(x, z, 0.62, 1, 12);
+      p2(x, z, 0.8);
+    }
+    e.prism(R(H, -10.6, 10.6, -5, 4.4), 12, 14.4, K.TRIM, K.TRIM, plain);
+    {
+      const w3 = (a, b, y) => [W(H, a, b)[0], y, W(H, a, b)[1]];
+      for (const b of [4.4, -5]) {
+        e.tri(w3(-11, b, 14.4), w3(11, b, 14.4), w3(0, b, 18.4), [0, 0], [5, 0], [2.5, 1], K.TRIM);
+        e.tri(w3(11, b, 14.4), w3(-11, b, 14.4), w3(0, b, 18.4), [5, 0], [0, 0], [2.5, 1], K.TRIM);
+      }
+      e.tint("#93a39a");
+      for (const a of [-11.3, 11.3]) {
+        e.tri(w3(a, -5, 14.3), w3(a, 4.8, 14.3), w3(0, 4.8, 18.6), [0, 0], [3, 0], [3, 4], K.WHITE, true);
+        e.tri(w3(a, -5, 14.3), w3(0, 4.8, 18.6), w3(0, -5, 18.6), [0, 0], [3, 4], [0, 4], K.WHITE, true);
+      }
+    }
+    // the long colonnade towards the Fens
+    e.tint(stone);
+    const F = [-1809.9, 1442.3];
+    e.prism(R(F, -31, 31, -3.4, 1), -0.8, 0.9, K.TRIM, K.TRIM, plain);
+    for (let i = 0; i < 18; i++) {
+      const [x, z] = W(F, -28.9 + i * 3.4, -2.5);
+      pillar(x, z, 0.55, 0.9, 11.4);
+      p2(x, z, 0.75);
+    }
+    e.prism(R(F, -31, 31, -3.4, 0.5), 11.4, 14.9, K.TRIM, K.TRIM, plain);
+  } else if (name === "mos") {
+    at(2.8);
+    // the planetarium dome and the drum of the big-screen theater
+    e.tint("#e4dfd2").prism(e.ring(196, -1572, 12.4, 28), 13.8, 17, K.TRIM, K.TRIM, plain);
+    e.tint("#c9d3d8").dome(e.ring(196, -1572, 11.8, 28), 17, 9.4, K.WHITE, 8);
+    e.tint("#cfc8b8").prism(e.ring(72, -1614, 15, 30), 13.8, 23, K.TRIM, K.TRIM, plain);
+    e.tint("#e4dfd2").dome(e.ring(72, -1614, 15, 30), 23, 3.4, K.WHITE, 5);
+    e.tint("#8d2f2a").box(150, 29.8, -1602, 26.8, 1.3, 20.8, K.WHITE, Math.atan2(0.565, 0.826));
   }
   e.y = 0;
 }
