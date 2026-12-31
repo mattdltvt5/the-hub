@@ -1591,9 +1591,11 @@ function railsIn(x, rails, test) {
           L = Math.hypot(b[0] - a[0], b[1] - a[1]),
           d = y > 1 ? 0.6 : 0.65;
         x.tint(`#6d5d4b`);
-        (x.quad([a[0], y - d, a[1]], [b[0], y - d, b[1]], [b[0], y, b[1]], [a[0], y, a[1]], 0, 0, 1, 1, K.WHITE), x.quad([b[0], y - d, b[1]], [a[0], y - d, a[1]], [a[0], y, a[1]], [b[0], y, b[1]], 0, 0, 1, 1, K.WHITE));
+        (x.quad([a[0], y - d, a[1]], [b[0], y - d, b[1]], [b[0], y, b[1]], [a[0], y, a[1]], 0, 0, 1, 1, K.WHITE),
+          x.quad([b[0], y - d, b[1]], [a[0], y - d, a[1]], [a[0], y, a[1]], [b[0], y, b[1]], 0, 0, 1, 1, K.WHITE));
         x.tint(`#54483b`);
-        for (let s = 1; s < L; s += y > 1 ? 7 : 14) x.box(a[0] + ((b[0] - a[0]) * s) / L, -2, a[1] + ((b[1] - a[1]) * s) / L, 0.32, y > 1 ? y + 2.5 : 4, 0.32, K.WHITE);
+        for (let s = 1; s < L; s += y > 1 ? 7 : 14)
+          x.box(a[0] + ((b[0] - a[0]) * s) / L, -2, a[1] + ((b[1] - a[1]) * s) / L, 0.32, y > 1 ? y + 2.5 : 4, 0.32, K.WHITE);
       }
   }
   for (let [a, b, h, y, wide] of W.O.portals) {
@@ -4859,15 +4861,24 @@ var db = (e, t) => {
       (e.sig = -99),
       ob.has(t.b) && e.stops.push([e.q[e.q.length - 1][2], ab(r.dx, r.dz)]));
   },
+  // where along its path this bus will stop on the street piece that ends at node i of its line
+  busStops = (e, i, l) => {
+    let R = e.rt,
+      base = e.q[e.q.length - 1][2],
+      cut = Math.min(4.5, l * 0.45);
+    for (let [s, n] of R.s) s > R.at[i - 1] && s <= R.at[i] && e.bs.push([base + Math.max(0, Math.min(l - 2 * cut, s - R.at[i - 1] - cut)), n]);
+  },
   yb = (e, t, n) => {
     let r = e.e,
       i = mb(r, n),
       a = (t.get(r.b) || []).filter((e) => n >= 0 || e.k & 8),
       o = a.filter((e) => e.b != r.a && (t.get(e.b) || []).some((t) => t.b != e.a)),
       s = o.length ? o : a.filter((e) => e.b != r.a);
+    // a bus keeps to its line
+    e.rt && ((s = (t.get(r.b) || []).filter((t) => t.b == e.rt.n[e.ni + 1])), (s.length = Math.min(1, s.length)));
     if (!s.length) return !1;
     let c = s[(Math.random() * s.length) | 0];
-    if (Math.random() < 0.62) {
+    if (!e.rt && Math.random() < 0.62) {
       let e = -2;
       for (let t of s) {
         let r = mb(t, n),
@@ -4889,6 +4900,7 @@ var db = (e, t) => {
         r = 1 - n;
       gb(e, r * r * d[0] + 2 * r * n * p[0] + n * n * f[0], r * r * d[1] + 2 * r * n * p[1] + n * n * f[1]);
     }
+    e.rt && busStops(e, ++e.ni, c.l);
     for (gb(e, ...l.f), e.e = c, ob.has(c.b) && e.stops.push([e.q[e.q.length - 1][2], ab(l.dx, l.dz)]); e.q.length > 40 && e.q[2][2] < e.s - 8;) e.q.shift();
     return !0;
   },
@@ -5055,7 +5067,7 @@ function Sb(e, t, n = 58) {
     kinds = [`sedan`, `suv`, `van`, `police`, `duck`, `fire`, `hatch`, `pickup`, `taxi`, `truck`, `bus`],
     len = kinds.map((e) => SIZE[e]?.[0] ?? (e == `duck` ? 3.6 : 4.3)),
     gloss = carPaint(),
-    mix = [0, 1, 6, 8, 0, 1, 7, 2, 1, 10, 0, 6, 8, 1, 9, 0, 6, 1, 0, 2, 1, 8, 7, 6, 1, 0, 9],
+    mix = [0, 1, 6, 8, 0, 1, 7, 2, 1, 0, 0, 6, 8, 1, 9, 0, 6, 1, 0, 2, 1, 8, 7, 6, 1, 0, 9],
     fars = kinds.map((k) => (SIZE[k] ? car(k, !0) : null)),
     mk = (t, m, sh) => {
       let a = new El(t, m, n);
@@ -5073,7 +5085,55 @@ function Sb(e, t, n = 58) {
     sB = bucket(E6.filter((e) => e.l > 12 && !(e.k & 8192))),
     cars_c = xb.filter((e) => e.l > 8),
     l = !1,
+    LB = [],
+    signs = [],
+    writeSign = (c, r) => {
+      let m = signs[c];
+      if (!m) {
+        let g = new pc(),
+          P = [],
+          U = [];
+        // front, back (number only) and the door side
+        for (let [q, w] of [
+          [[4.78, 2.56, 0.95, 4.78, 2.56, -0.95, 4.78, 2.88, -0.95, 4.78, 2.88, 0.95], 1],
+          [[-4.78, 2.62, -0.42, -4.78, 2.62, 0.42, -4.78, 2.9, 0.42, -4.78, 2.9, -0.42], 0.27],
+          [[1.2, 2.5, 1.262, 2.9, 2.5, 1.262, 2.9, 2.78, 1.24, 1.2, 2.78, 1.24], 1],
+        ])
+          for (let k of [0, 1, 2, 0, 2, 3]) (P.push(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]), U.push(k == 1 || k == 2 ? w : 0, k > 1 ? 1 : 0));
+        (g.setAttribute(`position`, new ws(new Float32Array(P), 3)), g.setAttribute(`uv`, new ws(new Float32Array(U), 2)));
+        let cv = document.createElement(`canvas`);
+        ((cv.width = 512), (cv.height = 88));
+        let tx = new Tu(cv);
+        tx.colorSpace = `srgb`;
+        m = signs[c] = new gl(g, new Tc({ map: tx }));
+        ((m.matrixAutoUpdate = !1), (m.frustumCulled = !1), (m.cv = cv), (m.tx = tx), e.add(m));
+      }
+      let g = m.cv.getContext(`2d`);
+      ((g.fillStyle = `#14110c`), g.fillRect(0, 0, 512, 88), (g.fillStyle = `#ffb22e`), (g.textBaseline = `middle`), (g.textAlign = `center`));
+      ((g.font = `700 64px sans-serif`),
+        g.fillText(r.r, 70, 48, 124),
+        (g.font = `600 44px sans-serif`),
+        g.fillText(r.d.replace(/ via .*/, ``), 324, 48, 356),
+        (m.tx.needsUpdate = !0));
+    },
+    board = (e, t, n) => {
+      e.e = null;
+      if (sb < (e.nap || 0)) return;
+      for (let i = 0; i < 14; i++) {
+        let o = pick(LB, t, 330);
+        if (!o) break;
+        let [x, z] = tb(o.a),
+          c = Math.hypot(x - t.x, z - t.z);
+        if (c > 330 || c < (n ? 25 : 130) || a.some((t) => t !== e && t.e && (t.rt === o.rt || Math.hypot(t.x - x, t.z - z) < 18))) continue;
+        ((e.rt = o.rt), (e.ni = o.i), (e.bs = []), (e.dwell = 0), vb(e, o.g, e.i), ([e.x, e.z] = _b(e, e.s)), (e.ly = _2(e.x, e.z, startY(o.g))));
+        let [l, u] = _b(e, e.s + 1);
+        ((e.h = Math.atan2(u - e.z, l - e.x)), (e.v = 2), (e.wait = 0), writeSign(e.i, e.rt));
+        return;
+      }
+      e.nap = sb + 2;
+    },
     u = (e, t, n) => {
+      if (e.t == 10) return board(e, t, n);
       for (let i = 0; i < 30; i++) {
         let i = e.park ? cars_c[(Math.random() * cars_c.length) | 0] : pick(sB, t, 330);
         if (!i) break;
@@ -5087,8 +5147,19 @@ function Sb(e, t, n = 58) {
       }
       e.e = null;
     };
+  for (let r of W.O.buses) {
+    r.at = [0];
+    for (let i = 1; i < r.n.length; i++) {
+      let [x, z] = tb(r.n[i - 1]),
+        [X, Z] = tb(r.n[i]);
+      r.at.push(r.at[i - 1] + Math.hypot(X - x, Z - z));
+      let g = (T6.get(r.n[i - 1]) || []).find((e) => e.b == r.n[i]);
+      g && g.l > 9 && LB.push({ a: r.n[i - 1], i, g, rt: r });
+    }
+  }
+  LB = bucket(LB);
   for (let e = 0; e < n; e++) {
-    let t = e == 20 || e == 41 || e == n - 1 ? 3 : e == 6 || e == 33 ? 4 : e == 12 ? 5 : mix[e % mix.length];
+    let t = [9, 17, 26, 36, 44, 50].includes(e) ? 10 : e == 20 || e == 41 || e == n - 1 ? 3 : e == 6 || e == 33 ? 4 : e == 12 ? 5 : mix[e % mix.length];
     a.push({
       i: e,
       t,
@@ -5263,7 +5334,7 @@ function Sb(e, t, n = 58) {
         s = r.filter((e) => e.x !== void 0 && e.road);
       (a.forEach((t, c) => {
         let d = () => {
-          y.fill(-999, c * 12, c * 12 + 12);
+          (y.fill(-999, c * 12, c * 12 + 12), signs[c] && (signs[c].visible = !1));
         };
         if ((!t.e || (!t.park && Math.hypot(t.x - n.x, t.z - n.z) > 360)) && (u(t, n), !t.e)) return d();
         let f = t.park ? bb : T6,
@@ -5301,6 +5372,11 @@ function Sb(e, t, n = 58) {
             t < g && ((g = t), (E = 1));
           }
         }
+        if (t.rt) {
+          for (; t.bs.length && t.bs[0][0] < t.s - 1;) t.bs.shift();
+          let d = t.bs.length ? t.bs[0][0] - t.s : 99;
+          t.dwell > 0 ? ((t.dwell -= e), (g = 0), (E = 1)) : d < 0.7 ? (t.bs.shift(), (t.dwell = 9)) : d < 24 && (g = Math.min(g, Math.sqrt(d * 4) + 0.15));
+        }
         if (t.wait < 7)
           for (let e of a)
             e !== t &&
@@ -5336,6 +5412,7 @@ function Sb(e, t, n = 58) {
           f6.scale.set(1, 1, 1),
           f6.updateMatrix(),
           M.setMatrixAt(M.count, f6.matrix),
+          t.rt && ((signs[c].visible = near_ < 120), signs[c].matrix.copy(f6.matrix)),
           M.setColorAt(M.count, t.col),
           M.count++);
         let ee = t.up ? t.ly : q(t.x, t.z);

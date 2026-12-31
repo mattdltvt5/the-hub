@@ -261,11 +261,24 @@ for t in O['tiles'].values():
             else: out+=a[i:i+n]
         t[k]=out
     for k,a in(t.get('fur') or {}).items(): t['fur'][k]=[v for i in range(0,len(a),2) if not line.contains(Point(a[i:i+2])) for v in a[i:i+2]]
-a=W['trees'];
+# a fence that runs across a path has a gate there
+way=[];wide=[]
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&12 and not E[i+2]&4096 and (CN[E[i]]!=CN[E[i+1]]).any(): l=LineString([CN[E[i]],CN[E[i+1]]]);way.append(l);wide.append(l.buffer(max(.6,min(E[i+3]/20-.35,6)),cap_style='flat'))
+WT=shapely.STRtree(wide);gates=0
+for t in [W]+list(O['tiles'].values()):
+    a=t.get('fences') or [];out=[]
+    for i in range(0,len(a),6):
+        l=LineString([a[i:i+2],a[i+2:i+4]])
+        if len(WT.query(l,'intersects')): gates+=1
+        else: out+=a[i:i+6]
+    if a: t['fences']=out
+print('gates opened in fences',gates)
 print('cleared off the tracks',gone)
 TR=cKDTree(np.array([v for t in O['tiles'].values() for v in np.reshape(t.get('trees',[]),(-1,2)).tolist()]))
 # parked cars in the lots, in rows along the longest side
-RD=[LineString(P2(r['p'])).buffer(r['w']/2+.6) for t in [W]+list(O['tiles'].values()) for r in t.get('roads',[])];RTr=shapely.STRtree(RD);rnd=np.random.default_rng(7)
+RD=[LineString(P2(r['p'])).buffer(r['w']/2+.6) for t in [W]+list(O['tiles'].values()) for r in t.get('roads',[])];RD+=[l.buffer(1.1) for l in way];RTr=shapely.STRtree(RD);rnd=np.random.default_rng(7)
 for t in [core]+list(O['tiles'].values()):
     out=[]
     for f in t.get('lots',[]):

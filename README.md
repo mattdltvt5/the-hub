@@ -17,10 +17,13 @@ A 3D bike ride through Boston that runs in the browser as one HTML file.
 | `data/outer.json` | Everything else, in 260 m tiles built as the rider gets near |
 | `tools/fetch.py`, `dem.py`, `world.py` | Rebuild `outer.json` from Overture Maps and USGS elevation |
 | `tools/bikes.py` | Then corrects bike lanes and docks with the City of Boston 2024 bike network and the Bluebikes feed |
-| `tools/spans.py` | Run last. Reads the flat city in `data/flat/` (what `world.py` and `bikes.py` write), works out bridge heights, sinks the highways under city streets, joins loose ramps, and writes `data/world.json` and `data/outer.json` |
+| `tools/spans.py` | Reads the flat city in `data/flat/` (what `world.py` and `bikes.py` write), works out bridge heights, sinks the highways under city streets, joins loose ramps, and writes `data/world.json` and `data/outer.json` |
+| `tools/rails.py` | Run after `spans.py`. Adds T and commuter rail tracks, trains, platforms and tunnel mouths, parking lots, rail yards, wharves and missing buildings, opens gates where a fence crosses a path, and closes streets that run into buildings |
+| `tools/buses.py` | Run after `rails.py`. Matches the MBTA bus lines and stops to the streets (needs `raw/gtfs/g.zip` from https://cdn.mbta.com/MBTA_GTFS.zip) |
+| `tools/audit.py` | Compares the game with the open data and lists what is missing or impossible |
 | `tools/map.py` | Paints the map data to a PNG for checking |
 | `tools/play.mjs` | Opens the game in a headless browser. Set `window.__hold`, then step it with `__g.tick(dt, render)` |
 
 To add a landmark, add a line to `src/places.js`. It then shows up on the map and in the stamp book. New ones go at the end, because saved stamps are stored by position.
 
-Data: OpenStreetMap contributors (ODbL), Overture Maps Foundation, USGS 3DEP, City of Boston building heights and 2024 bike network (PDDL), Bluebikes station feed.
+Data: OpenStreetMap contributors (ODbL), Overture Maps Foundation, USGS 3DEP, City of Boston building heights and 2024 bike network (PDDL), Bluebikes station feed, MBTA schedules (GTFS, provided by MassDOT). Not affiliated with the MBTA or Bluebikes.
