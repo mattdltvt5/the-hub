@@ -50,6 +50,8 @@ for r in pq.read_table('raw/segment.parquet').to_pylist():
     for i in range(len(m)):
         if 'is_tunnel' in f[i] or v[i]<0: continue
         a,b=c[i],c[i+1];br='is_bridge' in f[i]
+        # the source ends this bridge at the inner kerbs; it really spans the whole underpass
+        if road and not br and not n.startswith('Commonwealth') and abs((a+b)[0]/2+1330)<18 and -17<(a+b)[1]/2-431<23 and abs((b-a)[1])>1.5*abs((b-a)[0]): br=True;v[i]=max(v[i],1);f[i]=f[i]|{'is_bridge'}
         inb=lambda:len(BT.query(Point((a+b)/2),'intersects'))>0
         g=dict(a=a,b=b,cls=r['class'],n=n,v=v[i],br=br,road=road,sub=r['subclass'],id=r['id'])
         if road and br and v[i]<4 and 'is_covered' not in f[i] and not(r['class'] in FOOT and inb()): S.append(g)
@@ -191,18 +193,31 @@ def solve(final=False):
     return h,G,lo,ub
 h,G,lo,ub=solve()
 # ---- sink the lower road where the deck above could not get high enough
+# city underpasses that the source data does not mark as sunken: the middle lanes of Commonwealth Avenue below Mass Ave
+DIP=[(-1327.,431.,95.)];dips=[(x,z,r,[LineString([u['a'],u['b']]) for u in under if u['n'].startswith('Commonwealth') and u['road'] and u['cls'] not in FOOT and math.dist((u['a']+u['b'])/2,(x,z))<r+15]) for x,z,r in DIP]
+dipped=lambda u,p:u['n'].startswith('Commonwealth') and any(math.dist(p,(x,z))<25 for x,z,_ in DIP)
 low=[]
 for i,v,j,p in need:
     d=v-h[i]
-    if d>.25 and (under[j]['cls'] in FAST or not under[j]['road'] or 'Haul' in under[j]['n'] or 'Bypass' in under[j]['n']): low.append((p,min(d,9.5)))
+    if d>.25 and (under[j]['cls'] in FAST or not under[j]['road'] or 'Haul' in under[j]['n'] or 'Bypass' in under[j]['n'] or dipped(under[j],p)): low.append((p,min(d,9.5)))
 if low:
     LP=np.array([p for p,_ in low]);LD=np.array([d for _,d in low]);LT=cKDTree(LP)
     ug=[UL[j] for j,u in enumerate(under) if u['cls'] in FAST or (not u['road'] and u['cls'] in('standard_gauge','subway','light_rail')) or 'Haul' in u['n'] or 'Bypass' in u['n']]
+    
+    # only the lanes that pass below, followed out from the crossing
+    dl_=[]
+    for x,z,r,L_ in dips:
+        got=[l for l in L_ if any(l.distance(Point(p))<.5 for p,_ in low)];grow=True
+        while grow:
+            new=[l for l in L_ if l not in got and any(l.distance(g)<.1 for g in got) and l.distance(Point(x,z))<r];got+=new;grow=bool(new)
+        dl_+=got
+    print('underpass lanes',len(dl_),'m',round(sum(l.length for l in dl_)));dz=unary_union([l.buffer(3) for l in dl_]) if dl_ else Point(1e6,1e6);ug+=dl_
     U=shapely.STRtree(ug)
     solid=[LineString(P2(r['p'])).buffer(r['w']/2+.3) for r in allroads if r['k']==1 and 'Haul' not in N[r['n']] and 'Bypass' not in N[r['n']]]
     onb=unary_union([l.buffer(9 if not s['foot'] else 6) for l,s in zip(SL,S) if not s.get('stair')])
     solid=[g for g in shapely.difference(solid,onb) if not g.is_empty]+[LineString(P2(r['p'])).buffer(.8) for r in W['paths']+[p for t in O['tiles'].values() for p in t.get('paths',[])] if not r.get('b')]
-    solid=[g for g in solid if not g.is_empty];solid+=[Point(PT[i]).buffer((3 if foot[i] else wide(i))+1) for i in range(len(PT)) if pin[i]];KT=shapely.STRtree(solid);cut=0;blocked=0
+    zone=unary_union([Point(x,z).buffer(32) for x,z,_ in DIP]);solid=[g if g.distance(dz)>0 else g.difference(dz.buffer(1.6)).difference(onb.intersection(zone)) for g in solid]
+    solid=[g for g in solid if not g.is_empty];solid+=[Point(PT[i]).buffer(1 if math.dist(PT[i],(-1330,431))<30 else (3 if foot[i] else wide(i))+1) for i in range(len(PT)) if pin[i]];KT=shapely.STRtree(solid);cut=0;blocked=0
     for b in range(D['h']):
         for a in range(D['w']):
             x,z=D['x0']+a*8,D['z0']+b*8
@@ -210,7 +225,7 @@ if low:
             if not js: continue
             pt=Point(x,z);near=U.query_nearest(pt,return_distance=True,all_matches=False)
             if near[1][0]>13: continue
-            d=np.hypot(LP[js,0]-x,LP[js,1]-z);dep=(LD[js]-np.maximum(0,d-18)*.045).max()
+            d=np.hypot(LP[js,0]-x,LP[js,1]-z);dep=(LD[js]-(np.maximum(0,d-9)*.075 if dz.distance(Point(x,z))<14 else np.maximum(0,d-18)*.045)).max()
             if dep<=.1: continue
             if len(KT.query(box(x-5,z-5,x+5,z+5),'intersects')): blocked+=1; continue
             L[b,a]=max(L[b,a]-dep,.25 if SEA.distance(pt)<60 else -1.2);cut+=1

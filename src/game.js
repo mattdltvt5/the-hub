@@ -1540,7 +1540,9 @@ function bridgeMesh(x, p) {
     g = Math.min(q(mx, mz), mh);
   if (k != 4 && p.i % 6 == 3 && mh - g > 2.8 && deck(mx, mz, mh - 1.8) < -1e8) {
     let W_ = foot ? 0.7 : Math.min(9, (ol - or) * 0.62),
-      ok = [-W_ / 2, 0, W_ / 2].every((o) => E4(mx - u[1] * o, mz + u[0] * o) != 4);
+      ok =
+        [-W_ / 2, 0, W_ / 2].every((o) => E4(mx - u[1] * o, mz + u[0] * o) != 4) &&
+        ![-W_ / 2, -W_ / 4, 0, W_ / 4, W_ / 2].some((o) => onLane(mx - u[1] * o, mz + u[0] * o, 1.7, !0));
     if (ok) {
       let wet = E4(mx, mz) == 2,
         an = Math.atan2(u[1], u[0]);
@@ -1552,6 +1554,8 @@ function bridgeMesh(x, p) {
   }
 }
 var underDeck = (x, z) => [0, 1, 2, 3, 4].some((i) => deck(x + (i ? Math.cos(i * 1.571) * 2 : 0), z + (i ? Math.sin(i * 1.571) * 2 : 0)) > -1e8);
+// a road deck passes through the crown of a tree standing here
+var inCrown = (x, z) => [0, 1, 2, 3, 4, 5, 6, 7].some((i) => deck(x + Math.cos(i * 0.785) * 3.8, z + Math.sin(i * 0.785) * 3.8) > q(x, z) + 3 && deckHit.k);
 // a deck so low here that no car fits below it
 var lowDeck = (x, z) =>
   [0, 1, 2, 3, 4].some((i) => {
@@ -1560,6 +1564,13 @@ var lowDeck = (x, z) =>
       h = deck(a, b, q(a, b) + 2.3);
     return h > -1e8;
   });
+// a street between retaining walls has no kerb to park at; l, u is its direction
+var inCut = (x, z, l, u) => {
+  let g = q(x, z),
+    a = Math.max(q(x - u * 12, z + l * 12), q(x - u * 18, z + l * 18)) - g,
+    b = Math.max(q(x + u * 12, z - l * 12), q(x + u * 18, z - l * 18)) - g;
+  return Math.max(a, b) > 1 && Math.min(a, b) > -0.4 && (Math.max(a, b) > 2.2 || Math.min(a, b) > 0.8);
+};
 // tracks, platforms and tunnel mouths of one block
 function railsIn(x, rails, test) {
   let flat = (a, b, o0, o1, ya, yb, t0 = 0, t1 = 1) => {
@@ -1949,10 +1960,13 @@ function lampNear(x, z) {
   return !1;
 }
 // true where someone standing still would block a line people ride or walk
-var laneBits = null;
-function onLane(x, z, r = 1.5) {
+var laneBits = null,
+  lowBits;
+// low: only ways on the ground, not the ones up on a bridge
+function onLane(x, z, r = 1.5, low) {
   if (!laneBits) {
     laneBits = new Uint8Array(Math.ceil((MAP.w * MAP.h) / 8) + 8);
+    lowBits = new Uint8Array(laneBits.length);
     let e = W.edges,
       t = W.nodes;
     for (let n = 0; n < e.length; n += 4) {
@@ -1964,16 +1978,17 @@ function onLane(x, z, r = 1.5) {
         let u = Math.floor(t[a] + ((t[b] - t[a]) * i) / l - MAP.x0),
           v = Math.floor(t[a + 1] + ((t[b + 1] - t[a + 1]) * i) / l - MAP.z0),
           k = v * MAP.w + u;
-        u >= 0 && v >= 0 && u < MAP.w && v < MAP.h && (laneBits[k >> 3] |= 1 << (k & 7));
+        u >= 0 && v >= 0 && u < MAP.w && v < MAP.h && ((laneBits[k >> 3] |= 1 << (k & 7)), e[n + 2] & 5120 || (lowBits[k >> 3] |= 1 << (k & 7)));
       }
     }
   }
-  let u = x - MAP.x0,
+  let bits = low ? lowBits : laneBits,
+    u = x - MAP.x0,
     v = z - MAP.z0;
   for (let i = Math.floor(u - r); i <= u + r; i++)
     for (let j = Math.floor(v - r); j <= v + r; j++) {
       let k = j * MAP.w + i;
-      if (laneBits[k >> 3] & (1 << (k & 7)) && Math.hypot(i + 0.5 - u, j + 0.5 - v) < r) return !0;
+      if (bits[k >> 3] & (1 << (k & 7)) && Math.hypot(i + 0.5 - u, j + 0.5 - v) < r) return !0;
     }
   return !1;
 }
@@ -2030,6 +2045,8 @@ function rampsOf(L) {
           v = _ ? e[n + 3] / 20 + 0.5 : 1.5,
           y = u - m * f,
           b = d - h * f;
+        // the way passes overhead on a bridge: no ramp down here
+        if (r & 4096 && deck(y, b, 1e4) > q(y, b) + 1) continue;
         if (p4(y, b)?.r.some((e) => Math.hypot(e.x - y, e.z - b) < Math.max(1.6, e.hw * 0.8))) continue;
         let x = { x: y, z: b, nx: m, nz: h, hw: v, drive: _ };
         out.push(x);
@@ -2445,6 +2462,7 @@ function* ground(e, D, put, r, n, t) {
                 E4(i + u * 22, a - l * 22) != 2 &&
                 (e.w >= 7.4 || t > 0) &&
                 !lowDeck(s, c) &&
+                !inCut(i, a, l, u) &&
                 r.parked.push([s, c, Math.atan2(l, u) + (t < 0 && !e.o ? Math.PI : 0)]);
             }
         }
@@ -3001,7 +3019,7 @@ float sn=uSnow*smoothstep(.35,.8,vUp)*(li==19?.25:1.);diffuseColor.rgb=mix(diffu
   for (let e = 0; e < W.trees.length; e += 2) {
     let t = W.trees[e],
       i = W.trees[e + 1];
-    if (E4(t, i) == 2 || v4(t, i, 1) || underDeck(t, i)) continue;
+    if (E4(t, i) == 2 || v4(t, i, 1) || underDeck(t, i) || inCrown(t, i)) continue;
     let a = 99;
     if (Math.abs(t - 250) < 220 && Math.abs(i + 110) < 220)
       for (let e = 0; e < s4.length; e++) {
@@ -4223,7 +4241,28 @@ var blocks = {
     let tex = new Tu(farGround);
     ((tex.colorSpace = Cr), (tex.anisotropy = 8), (tex.flipY = !1));
     let D = W.dem,
-      low = (x, z) => qOf(D.lo, x, z),
+      // lowered wherever the coarse grid would cut above the true ground, or it would paint over sunken roads
+      lows = new Map(),
+      low = (x, z) => {
+        let k = x * 1e5 + z,
+          v = lows.get(k);
+        if (v === undefined) {
+          let e = 0,
+            c = (a, b) => qOf(D.lo, x + a, z + b),
+            h = c(0, 0);
+          for (let i of [-1, 1])
+            for (let j of [-1, 1]) {
+              let A = c(24 * i, 0),
+                B = c(0, 24 * j),
+                C = c(24 * i, 24 * j);
+              for (let u = 0; u <= 1; u += 1 / 3)
+                for (let w = 0; w <= 1; w += 1 / 3)
+                  e = Math.max(e, (h * (1 - u) + A * u) * (1 - w) + (B * (1 - u) + C * u) * w - q(x + 24 * i * u, z + 24 * j * w));
+            }
+          lows.set(k, (v = h - e - (e > 0.02 ? 0.1 : 0)));
+        }
+        return v;
+      },
       // the mask under it stays below the deepest cut nearby, or it would cover sunken roads
       deep = new Map(),
       under = (x, z) => {
@@ -4384,7 +4423,7 @@ var blocks = {
     tkNow = t.key;
     for (let e = 0; e < t.trees.length; e += 2) {
       let [a, b] = [t.trees[e], t.trees[e + 1]];
-      if (E4(a, b) == 2 || E4(a, b) == 5 || underDeck(a, b)) continue;
+      if (E4(a, b) == 2 || E4(a, b) == 5 || underDeck(a, b) || inCrown(a, b)) continue;
       (r.trees.push({ x: a, z: b, s: 0.7 + rnd() * 0.55, a: rnd() * 6.28, w: 0, c: rnd() }), p2(a, b, 0.32));
     }
     for (let e of r.lamps) p2(e[0], e[1], 0.12);
