@@ -63,8 +63,17 @@ console.log(
           if (at.get(e).some((j) => E[j + 2] & 12 && !(E[j + 2] & 5120))) {
             // walk onto the deck from the ground side; decks stacked overhead do not count
             const f = (e == E[i] ? E[i + 1] : E[i]) * 2;
-            let y = g.hAt(x, z),
+            // arrive the way a rider does: along each ground path from its far end
+            let y = -99,
               big = 0;
+            for (const j of at.get(e)) {
+              if (!(E[j + 2] & 12) || E[j + 2] & 5120) continue;
+              const o = (E[j] == e ? E[j + 1] : E[j]) * 2,
+                L = Math.max(1, Math.ceil(Math.hypot(N[o] - x, N[o + 1] - z) / 0.25));
+              let v = g.hAt(N[o], N[o + 1]);
+              for (let k = 1; k <= L; k++) v = g.hAt(N[o] + ((x - N[o]) * k) / L, N[o + 1] + ((z - N[o + 1]) * k) / L, v);
+              y = y == -99 ? v : Math.min(y, v);
+            }
             for (let k = 1; k <= m; k++) {
               const h = g.hAt(x + ((N[f] - x) * k) / m, z + ((N[f + 1] - z) * k) / m, y);
               if (Math.abs(h - y) > Math.abs(big)) big = h - y;

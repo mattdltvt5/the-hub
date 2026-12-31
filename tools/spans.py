@@ -645,7 +645,7 @@ for E,i,l in way_:
 print('ways past the edge closed',out_)
 SP=keepS
 # ---- short ramps wherever a ride would still meet a ledge at the edge of a deck
-def ledges():
+def ledges(close=False):
     pcs=[];T2_=.17
     for s in SP:
         p=np.array(s['p'],float).reshape(-1,2)/10
@@ -686,7 +686,8 @@ def ledges():
                 Y=[y]
                 for k in range(1,n+1):
                     x=A+V*l*k/n;v=max(gq(*x),deck(*x,y+.2,near))
-                    if .28<v-y<.92 and not any(math.dist(x,e)<1.3 for e in seen):
+                    if close and .34<v-y<.92 and E[i+2]&12: E[i+2]&=~12;closed.append(i)
+                    if not close and .28<v-y<.92 and not any(math.dist(x,e)<1.3 for e in seen):
                         rise=v-y;L_=max(1.6,rise/.11);back=min(L_,l*k/n);m=max(0,k-int(round(back/l*n)));x0=x-V*L_;y0=Y[m] if back>=L_-.3 else max(gq(*x0),deck(*x0,Y[m]+.1,near))
                         car=E[i+2]&3;w=min(12,E[i+3]/10) if car else 2.8
                         blk=lambda x0_,w_:len(BT.query(LineString([x0_,x]).buffer(w_/2-.3),'intersects'))
@@ -697,7 +698,8 @@ def ledges():
                         f=x+V*.35;seen.append(x);add.append(dict(p=[round(float(c)*10) for c in(*x0,*x,*f)],h=[round((y0+.02)*100),round((v+.01)*100),round((v+.01)*100)],w=round(float(w),1),k=kd,l=[0,0],r=[0,0],e=[0,0],n='',b=0,o=1))
                     y=v;Y.append(y)
     print('links: short ramps at deck edges',len(add));SP.extend(add)
-ledges()
+closed=[];ledges();ledges(True) # what no ramp can mend (a path that clips the side of a rising ramp) is no way to go
+print('links: ways over a ledge closed',len(closed))
 print('decks laid flat',flat_,'ways without headroom closed',len(shut))
 cm=np.round(L*100).astype(int).ravel();D['dd']=[int(v) for v in np.diff(np.r_[0,cm])];D['li']=[];D['lv']=[];O['spans']=SP
 json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)

@@ -177,12 +177,46 @@ part('0,-7',mr((150,-1602),26,20),14,30,y,'mostower');part('0,-7',mr((97,-1640.5
 g,y,_=take('0,-7',-3,-1701);part('0,-7',g,0,16,y,'garage')
 for t in T.values():
     t['signs']=[x for x in t.get('signs',[]) if not(x['n']=='Museum of Science' and x['x']>900)]
+CLR=[]   # no trees inside these
+def drop(tile,g):
+    """takes the parts inside g away, to be drawn anew"""
+    T[tile]['parts']=[p for p in T[tile]['parts'] if not g.contains(Polygon(np.reshape(p['p'],(-1,2))).representative_point())]
+quad4=lambda c,u,a0,a1,b0,b1:Polygon([np.array(c)+np.array(u)*a+np.array((-u[1],u[0]))*b for a,b in((a0,b0),(a1,b0),(a1,b1),(a0,b1))])
+# the Old State House: brick below, gable roof, balcony and white tower in src/landmarks.js
+SH=((1236.65,-636.8),(.9983,-.0575));drop('4,-3',quad4(*SH,-18,18,-7,7));part('4,-3',quad4(*SH,-16.5,16.5,-6.05,6.05),0,10.8,8.4,'oldstate')
+# Paul Revere's house
+g,y,_=take('5,-5',1548,-1191);part('5,-5',g,0,5.6,y,'revere')
+# Rowes Wharf: the path to the water runs through a great arch
+g,y,_=take('7,-2',1824,-350);RW=box(1790,-395,1860,-381)
+for q_ in split(g.difference(RW)): part('7,-2',q_,0,26.5,y,'rowes')
+part('7,-2',g.intersection(RW),18.2,26.5,y,'rowes')
+near=lambda x,z:int(np.argmin(np.hypot(*(np.reshape(W['nodes']+O['nodes'],(-1,2)).astype(float)-(x,z)).T)));a_,b_=near(1808.1,-389),near(1841.1,-386.8)
+O['edges']+=[a_,b_,12,32];T['7,-2'].setdefault('paths',[]).append(dict(p=[1808.1,-389.,1841.1,-386.8],w=5.,b=0,s=0))
+# the aquarium: bare concrete and folded steel; the big-screen theater beside it
+for p in T['7,-3']['parts']: p['lm']='aqua'
+for x,z in((1866,-692),(1855,-690),(1888,-685)): g,y,h_=take('7,-3',x,z);part('7,-3',g,0,h_,y,'aquasteel')
+g,y,h_=take('7,-3',1840,-645);part('7,-3',g,0,h_,y,'imax')
+# the milk bottle at the children's museum, and MIT's columns
+drop('7,0',Point(1835,148.7).buffer(5));drop('-7,-3',quad4((-1609,-750),(.912,-.409),-23,23,31,34.5))
+# the reflecting pool, 180 m long
+PO=quad4((-905,905),(-.67,.7423),-30,150,-12.6,12.6);CLR+=[PO.buffer(1.5),quad4((-1609,-750),(.912,-.409),-24,24,30,42)]
+CN=np.array(list(W['nodes'])+list(O['nodes']),float).reshape(-1,2)
+for D_ in(W['edges'],O['edges']):
+    for i in range(0,len(D_),4):
+        if D_[i+2]&15 and PO.intersects(LineString([CN[D_[i]],CN[D_[i+1]]])): D_[i+2]&=~15
+for t in [W]+list(T.values()): # the footpaths stop at its rim
+    r=[]
+    for f in t.get('paths',[]):
+        l=LineString(np.reshape(f['p'],(-1,2)))
+        r+=[f] if not l.intersects(PO) else [dict(f,p=[round(v,1) for c in m.coords for v in c]) for m in getattr(l.difference(PO),'geoms',[l.difference(PO)]) if m.length>1]
+    if 'paths' in t: t['paths']=r
+    L=t.get('trees',[]);t['trees']=[v for i in range(0,len(L),2) if not any(c.contains(Point(L[i],L[i+1])) for c in CLR) for v in L[i:i+2]]
 for p in T['5,-4']['parts']:
     if p['id']==877: p['m']=17.;p['lm']='cupola'   # the cupola of Faneuil Hall sits on the roof
 T['5,-3']['parts']=[p for p in T['5,-3']['parts'] if p['id']!=869]
 for b in T['5,-4']['buildings']:
     if Polygon(np.reshape(b['p'],(-1,2))).contains(Point(1458,-790)): b['s']=2
-for k,v in(('-8,2',['fenway']),('-8,1',['citgo']),('5,-3',['customhouse']),('5,0',['southstation']),('5,-4',['quincy']),('4,-2',['oldsouthmh']),('0,5',['cathedral']),('-7,5',['mfa']),('0,-7',['mos'])): T[k]['sights']=v
+for k,v in(('-8,2',['fenway']),('-8,1',['citgo']),('5,-3',['customhouse']),('5,0',['southstation']),('5,-4',['quincy']),('4,-2',['oldsouthmh']),('0,5',['cathedral']),('-7,5',['mfa']),('0,-7',['mos']),('4,-3',['oldstate']),('5,-5',['revere']),('7,-2',['rowes']),('7,-3',['aquarium']),('7,0',['milk']),('6,0',['teaships']),('4,0',['gate']),('-4,3',['pool']),('-7,-3',['mit'])): T[k]['sights']=v
 O['sights']=1
 json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
 print('fields',dict(n),'props',sum(len(t.get('props',[])) for t in [W]+list(T.values())),'kB',sum(len(json.dumps([t.get('fields',[]),t.get('props',[])],separators=(',',':'))) for t in [W]+list(T.values()))//1000)
