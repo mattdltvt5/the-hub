@@ -214,6 +214,23 @@ export function train(kind) {
   return { body: m.done(), win: w.done() };
 }
 
+// the Leonard P. Zakim bridge: two forked towers and their fans of cables. Local +x runs north along the deck, y up from the water
+export function zakim(deckY, span) {
+  const m = new Mesher(), T = '#d9d5ca', K = '#f4f5f3';
+  for (const [x, s] of [[0, 1], [span, -1]]) {
+    for (const S of [1, -1]) {
+      m.rod([x, -3, S * 15], [x, deckY + 1, S * 19.5], 1.9, T, 1.8, 4).rod([x, deckY + 1, S * 19.5], [x, 58, S * 1.2], 1.8, T, 1.4, 4);
+      for (let i = 0; i < 15; i++) {
+        const h = 60 + i * 1.75, d = 14 + i * 6.8;
+        m.rod([x, h, S * 0.7], [x + s * d, deckY + 0.3, S * 15.6], 0.11, K, 0.11, 4);
+        if (d < 86) m.rod([x, h, S * 0.7], [x - s * d, deckY - (s > 0 ? d * 0.03 : 0), S * (s > 0 ? 1.2 : 15.6)], 0.11, K, 0.11, 4);
+      }
+    }
+    m.box(2.6, 34, 2.9, T, [x, 73, 0]).geo(new THREE.ConeGeometry(1.9, 7, 4), T, [x, 93.4, 0], [0, Math.PI / 4, 0]).box(2.2, 2.2, 38, T, [x, deckY - 2.4, 0]);
+  }
+  return m.done();
+}
+
 // ---- small wheels: things people ride, push and pull -----------------------------------------------------------
 const UP = new THREE.Vector3(0, 1, 0);
 Mesher.prototype.rod = function (a, b, r, color, r2 = r, n = 7) {

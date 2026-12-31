@@ -175,6 +175,8 @@ def solve(final=False):
     # streets over the turnpike stay nearly level: the highway is what sinks
     pike=np.array([(not foot[i]) and (not fast[i]) and (not rail[i]) and 440<PT[i][1]<760 and -1700<PT[i][0]<1000 for i in range(len(PT))]);grade[pike]=.055 if final else .03
     lo=np.where(wet,np.where(foot,3.0,np.where(rail,2.4,3.6)),G+.02);lo[wet]=np.maximum(lo[wet],0)
+    # the Zakim and the Leverett bridge fly well above the boats
+    hi=np.array([bool(wet[i]) and PT[i][1]<-1600 and any('Fitzgerald' in s['n'] or 'Leverett' in s['n'] for s in own[i]) for i in range(len(PT))]);lo[hi]=np.maximum(lo[hi],10)
     lo[tram]=np.maximum(lo[tram],np.maximum(G[tram],0)+7.6)   # the Lechmere viaduct stays up all the way over
     for i,v,_,_ in need: lo[i]=max(lo[i],v)
     fixed=[(i,G[i]) for i in range(len(PT)) if pin[i]];ub=spread(fixed,grade,1)

@@ -211,6 +211,43 @@ for k,g in raw:
             p=p.simplify(.2)
             if p.area<30 or p.geom_type!='Polygon': continue
             part[0].setdefault('lots',[]).append(dict(p=[round(v,1) for a in p.exterior.coords[:-1] for v in a],h=[[round(v,1) for a in h.coords[:-1] for v in a] for h in p.interiors if Polygon(h).area>4],k=k));tot[k]+=p.area
+# the Zakim's south tower came in as an apartment block (game.js builds the bridge), and tiny huts as four-storey towers
+hut=0
+for t in O['tiles'].values():
+    t['buildings']=[b for b in t.get('buildings',[]) if not(abs(b['h']-98)<.1 and Point(b['p'][:2]).distance(Point(842,-1668))<15)]
+    for b in t['buildings']:
+        if 7<b['h']<20 and not b.get('m') and Polygon(P2(b['p'])).area<50: b['h']=3.8;hut+=1
+# streets that run into a building are garages and docks: no through traffic
+CN=P2(W['nodes']+O['nodes']);gb=[b for b in W['buildings']+[b for t in O['tiles'].values() for b in t['buildings']] if len(b['p'])>=6 and not (b.get('m') or 0)>2.5];GB=shapely.STRtree([shapely.make_valid(Polygon(P2(b['p']))).buffer(-1.2) for b in gb]);shut=0
+for D_ in(W,O):
+    E=D_['edges']
+    for i in range(0,len(E),4):
+        if E[i+2]&3 and not E[i+2]&4096:
+            l=LineString([CN[E[i]],CN[E[i+1]]])
+            if l.length>1 and sum(GB.geometries[j].intersection(l).length for j in GB.query(l,'intersects'))>.6*l.length: E[i+2]&=~3;shut+=1
+print('huts',hut,'streets through walls closed',shut)
+# buildings the map forgot, and the wharves and floating docks along the water
+seen=shapely.STRtree([shapely.make_valid(Polygon(P2(b['p']))) for D_ in [W]+list(O['tiles'].values()) for k in('buildings','parts','lparts') for b in D_.get(k,[]) if len(b['p'])>=6]);new=0
+for r in pq.read_table('raw/building.parquet').to_pylist():
+    g=geo(r['geometry']);
+    if g.geom_type!='Polygon' or g.area<60: continue
+    c=g.representative_point()
+    if not WIN.contains(c) or 'Hatch' in str(r['names']) or len(seen.query(g.buffer(-1),'intersects')): continue
+    p=shapely.orient_polygons(g.simplify(.3)).exterior.coords[:-1];t=tile(c.x,c.y)
+    if t is None: continue
+    h=r.get('height') or (r.get('num_floors') or 0)*3.6 or (4 if g.area<150 else 9)
+    (W if t is core else t)['buildings'].append(dict(p=[round(v,1) for a in p for v in a],h=round(h,1),y=round(min(q(*a) for a in p),1),s=0,e=[0]*len(p),k=int(g.area)%251,r=0,m=0,g=0));new+=1
+sea=unary_union([Polygon(P2(w['p']),[P2(h) for h in w['h']]).buffer(0) for w in O['waters'] if not w.get('y')]);WH=[]
+for r in pq.read_table('raw/infrastructure.parquet').to_pylist():
+    if r['subtype']!='pier': continue
+    g=geo(r['geometry']);line_=g.geom_type.endswith('LineString')
+    if not WIN.intersects(g): continue
+    for p in polys(shapely.make_valid(g.buffer(1.2,cap_style='flat') if line_ else g).intersection(sea.buffer(1))):
+        if p.area<12: continue
+        p=p.simplify(.25);big=not line_ and p.area>260
+        y=min(2.6,max(1.2,max(q(*a) for a in p.exterior.coords))) if big else .5
+        WH.append(dict(p=[round(v,1) for a in p.exterior.coords[:-1] for v in a],h=[[round(v,1) for a in i.coords[:-1] for v in a] for i in p.interiors],y=round(y,2)))
+O['wharves']=WH;print('missing buildings added',new,'wharves',len(WH),'kB',len(json.dumps(WH))//1000)
 # nothing grows or stands on the tracks
 line=unary_union([l.buffer(2.3) for l in vis_line]);shapely.prepare(line);gone=0
 for t in O['tiles'].values():
@@ -246,6 +283,7 @@ for t in [core]+list(O['tiles'].values()):
     if out: t['stalls']=out;cars+=len(out)//4
     else: t.pop('stalls',None)
 O['trains'],O['platforms'],O['portals']=trains,pl,po
+json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False)
 json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
 for t in trains: L=P2(t['p'])/10;print(t['l'],'m',round(np.hypot(*np.diff(L,axis=0).T).sum()),'open',t['v'].count('1'),'of',len(t['v']),L[0],L[-1],'stops',t['s'])
 print('platforms',len(pl),collections.Counter(p['n'] for p in pl),'portals',len(po));print('lots m2',{k:round(v) for k,v in tot.items()},'stalls',cars)

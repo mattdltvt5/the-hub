@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import W from "./data.js";
-import { car, paint as carPaint, SIZE, PROPS, RIDES, small, train, TRAIN } from "./vehicles.js";
+import { car, paint as carPaint, SIZE, PROPS, RIDES, small, train, TRAIN, zakim } from "./vehicles.js";
 import { MORE, AREAS } from "./places.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
@@ -1456,7 +1456,7 @@ function bridgeMesh(x, p) {
       let wet = E4(mx, mz) == 2,
         an = Math.atan2(u[1], u[0]);
       (x.tint(wet ? `#a79c8c` : fied || apple ? `#dedbd3` : `#aaa59b`),
-        x.box(mx, wet ? -3 : g - 0.5, mz, foot ? 0.7 : wet ? 2.4 : 1.1, mh - th - (wet ? -3 : g - 0.5), W_, wet ? K.ASHLAR : K.WHITE, an));
+        x.box(mx, wet ? -3 : g - 0.5, mz, foot ? 0.7 : wet ? 2.4 : 1.1, mh - th - (wet ? -3 : g - 0.5), W_, wet && k != 2 ? K.ASHLAR : K.WHITE, an));
       foot || x.box(mx, mh - th - 0.5, mz, 1.5, 0.5, W_ + 1.6, K.WHITE, an);
       if (!wet) for (let o = -W_ / 2 + 0.35; o <= W_ / 2; o += 0.9) p2(mx - u[1] * o, mz + u[0] * o, 0.55);
     }
@@ -1576,6 +1576,25 @@ function railsIn(x, rails, test) {
       if (deckY != null) (x.tint(`#aaa59b`), E4(X_, Z_) != T4.ROAD && x.box(X_, q(X_, Z_) - 0.5, Z_, 0.9, y - up - 0.6 - q(X_, Z_) + 0.5, 0.9, K.WHITE, an));
       else p2(X_, Z_, 0.2);
     }
+  }
+  for (let f of W.O.wharves) {
+    if (!test(f.p[0], f.p[1])) continue;
+    let tris = [],
+      y = f.y;
+    y2(tris, C2(f.p), f.h);
+    x.tint(y > 1 ? `#a8957c` : `#b8a88f`);
+    for (let i = 0; i < tris.length; i += 9) x.tri(...[0, 3, 6].map((o) => [tris[i + o], y, tris[i + o + 2]]), [0, 0], [1, 0], [0, 1], K.WHITE, !0);
+    for (let ring of [f.p, ...f.h].map((e) => C2(e)))
+      for (let i = 0; i < ring.length; i++) {
+        let a = ring[i],
+          b = ring[(i + 1) % ring.length],
+          L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          d = y > 1 ? 0.6 : 0.65;
+        x.tint(`#6d5d4b`);
+        (x.quad([a[0], y - d, a[1]], [b[0], y - d, b[1]], [b[0], y, b[1]], [a[0], y, a[1]], 0, 0, 1, 1, K.WHITE), x.quad([b[0], y - d, b[1]], [a[0], y - d, a[1]], [a[0], y, a[1]], [b[0], y, b[1]], 0, 0, 1, 1, K.WHITE));
+        x.tint(`#54483b`);
+        for (let s = 1; s < L; s += y > 1 ? 7 : 14) x.box(a[0] + ((b[0] - a[0]) * s) / L, -2, a[1] + ((b[1] - a[1]) * s) / L, 0.32, y > 1 ? y + 2.5 : 4, 0.32, K.WHITE);
+      }
   }
   for (let [a, b, h, y, wide] of W.O.portals) {
     if (!test(a, b)) continue;
@@ -4886,6 +4905,15 @@ var db = (e, t) => {
   for (let t of e) (nb(bb, t.a, t), nb(bb, t.b, { ...t, a: t.b, b: t.a }));
 }
 var xb = [...bb.values()].flat();
+// stands at the edge of the map and is seen from everywhere, so it is always there
+function zakimBridge(e) {
+  let S = [836, -1668],
+    d = [-0.643, -0.766],
+    y = deck(S[0] + 9, S[1] - 7);
+  y < 0 && (y = 10);
+  let m = new gl(zakim(y, 227), new hf({ vertexColors: !0, roughness: 0.75 }));
+  (m.position.set(S[0], 0, S[1]), (m.rotation.y = -Math.atan2(d[1], d[0])), (m.name = `zakim`), e.add(m));
+}
 // The T and the commuter rail: whole trains that keep to their tracks, slow down for stations, wait at the platform
 // and disappear into the tunnels.
 function rapid(e, env) {
@@ -9148,6 +9176,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
     ($.y = $.gy = _2($.x, $.z)),
     (p9 = Sb(h7, l7)),
     (railway = rapid(h7, l7)),
+    zakimBridge(h7),
     (m9 = b8(h7)),
     (a9 = (function (e, t, n, r) {
       let i = Sy(77),
