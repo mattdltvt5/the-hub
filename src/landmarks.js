@@ -535,7 +535,7 @@ export function sight(name, e, { K, rod, f2, p2, q }) {
       }
     }
     for (const x of [x0 + 0.6, x1 - 0.6]) {
-      for (const z of [z0 - 1.15, z1 + 1.15]) e.box(x, 0, z, 2.6, 19, 2.8, K.TRIM);
+      for (const z of [z0 - 1.15, z1 + 1.15]) e.box(x + (x < 1820 ? 0.9 : -0.9), 0, z, 4.4, 19, 2.8, K.TRIM);
       e.box(x, 17.9, zc, 2.8, 1.8, 19.4, K.TRIM);
     }
     // lanterns in the passage, the rotunda and its dome on the roof

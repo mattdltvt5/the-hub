@@ -36,7 +36,10 @@ for (const t of W.tiles.values()) for (const b of t.buildings) if (b.h > 31 && b
   const R = W.allRoads.filter((r) => r.k == 1), K = (r, e) => { const i = e ? r.p.length - 2 : 0; return Math.round(r.p[i] / 1.5) + ',' + Math.round(r.p[i + 1] / 1.5); }, at = new Map();
   for (const r of R) for (const e of [0, 1]) { const k = K(r, e); (at.get(k) || at.set(k, []).get(k)).push([r, e]); }
   // the lane on side s (0 left, 1 right) of road r, seen as continuing through end e
-  const next = (r, e, s) => at.get(K(r, e)).some(([o, f]) => o !== r && (f != e ? (s ? o.cr : o.cl) : s ? o.cl : o.cr));
+  // (only roughly straight on: a lane does not carry on round a corner into another street)
+  const out = (r, e) => { const p = r.p, n = p.length, i = e ? n - 2 : 0; let j = i; do j += e ? -2 : 2; while (j > 1 && j < n - 3 && Math.hypot(p[j] - p[i], p[j + 1] - p[i + 1]) < 8); return Math.atan2(p[i + 1] - p[j + 1], p[i] - p[j]); };
+  const on = (r, e, o, f) => Math.cos(out(r, e) - out(o, f)) < (r.n == o.n ? -0.5 : -0.8);
+  const next = (r, e, s) => at.get(K(r, e)).some(([o, f]) => o !== r && on(r, e, o, f) && (f != e ? (s ? o.cr : o.cl) : s ? o.cl : o.cr));
   const len = (r) => { let l = 0; for (let i = 2; i < r.p.length; i += 2) l += Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]); return l; };
   for (let n = 0; n < 3; n++) for (const r of R) { if (r.w < 6 || len(r) > 75) continue; for (const s of [0, 1]) if (!(s ? r.cr : r.cl) && next(r, 0, s) && next(r, 1, s)) r[s ? 'cr' : 'cl'] = 1; }
   for (const r of R) for (const s of [0, 1]) if (s ? r.cr : r.cl) r[s ? 'er' : 'el'] = (next(r, 0, s) ? 0 : 1) | (next(r, 1, s) ? 0 : 2);

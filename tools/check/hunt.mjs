@@ -8,7 +8,7 @@ await p.evaluate(() => {
 });
 let ok = 0,
   n = 0;
-for (let q = 0; Date.now() - T0 < 65000; q++) {
+for (let q = 0; Date.now() - T0 < 60000; q++) {
   const r = await p.evaluate(
     (s) => {
       const g = __g,
@@ -21,7 +21,7 @@ for (let q = 0; Date.now() - T0 < 65000; q++) {
       const pick = (X, Z) => {
         for (let k = 0; k < 9000; k++) {
           const e = Math.floor((R() * E.length) / 4) * 4;
-          if (!(E[e + 2] & 12) || E[e + 2] & 5120) continue;
+          if (!(E[e + 2] & 12) || E[e + 2] & 5120 || !g.nav.main.has(E[e])) continue;
           const a = E[e] * 2;
           const d = X === undefined ? 200 : Math.hypot(N[a] - X, N[a + 1] - Z);
           if (d > 120 && d < 330) return [N[a], N[a + 1]];
@@ -62,6 +62,17 @@ for (let q = 0; Date.now() - T0 < 65000; q++) {
         k: k + "/" + r.p.length,
         at: [+P.x.toFixed(1), +P.z.toFixed(1)],
         next: r.p[k],
+        // what stands in the way: a car, a person, or a wall
+        near: [g.carsAll, g.ppl]
+          .map((L) =>
+            Math.min(
+              99,
+              ...Object.values(L || {})
+                .filter(Boolean)
+                .map((c) => Math.hypot((c.x ?? 1e4) - P.x, (c.z ?? 1e4) - P.z)),
+            ).toFixed(1),
+          )
+          .join(),
         jump: +jump.toFixed(2),
         jat,
         A,

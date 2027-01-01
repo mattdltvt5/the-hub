@@ -362,14 +362,19 @@ print('railings opened where a way passes',opened)
 way=[];wide=[]
 for E in(W['edges'],O['edges']):
     for i in range(0,len(E),4):
-        if E[i+2]&12 and not E[i+2]&4096 and (CN[E[i]]!=CN[E[i+1]]).any(): l=LineString([CN[E[i]],CN[E[i+1]]]);way.append(l);wide.append(l.buffer(max(.6,min(E[i+3]/20-.35,6)),cap_style='flat'))
-WT=shapely.STRtree(wide);gates=0
+        if E[i+2]&12 and not E[i+2]&4096 and (CN[E[i]]!=CN[E[i+1]]).any(): l=LineString([CN[E[i]],CN[E[i+1]]]);way.append(l);wide.append(l.buffer(max(.95,min(E[i+3]/20-.35,6)),quad_segs=3))
 dk_=[];dh_=[]
 for s_ in O['spans']:
     if s_['k'] in(0,1):
         p_=np.array(s_['p'],float).reshape(-1,2)/10
-        for i in range(len(p_)-1): dk_.append(LineString(p_[i:i+2]).buffer(max(1,s_['w']/2-.4),cap_style='flat'));dh_.append((s_['h'][i]+s_['h'][i+1])/200)
+        for i in range(len(p_)-1): dk_.append(LineString(p_[i:i+2]).buffer(max(1,s_['w']/2-.4),cap_style='flat' if s_['k'] else 'round',quad_segs=3));dh_.append((s_['h'][i]+s_['h'][i+1])/200)
 DKT=shapely.STRtree(dk_)
+for E in(W['edges'],O['edges']): # the first yards of a way onto a deck are still on the ground
+    for i in range(0,len(E),4):
+        if E[i+2]&12 and E[i+2]&4096 and (CN[E[i]]!=CN[E[i+1]]).any():
+            l=LineString([CN[E[i]],CN[E[i+1]]]);j=DKT.query(l,'intersects');l=l.difference(shapely.union_all([dk_[k] for k in j])) if len(j) else l
+            if .4<l.length: wide.append(l.buffer(1.1,quad_segs=3))
+WT=shapely.STRtree(wide);gates=0
 for t in [W]+list(O['tiles'].values()):
     a=t.get('fences') or [];out=[]
     for i in range(0,len(a),6):

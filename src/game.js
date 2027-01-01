@@ -2290,6 +2290,27 @@ function* ground(e, D, put, r, n, t) {
   for (let e of D.roads) (e.k == 1 || e.k == 2) && v2(s, C2(e.p), e.w + 1.2);
   (put(`shoulder`, s, { color: 4868682 }, 6, 0.2, ...u), put(`asphalt`, d, { map: paint.asphalt() }, 6, 0.2, ...u), (s = []));
   yield;
+  // how far a bike lane must stop short so that it does not lie across the street it meets
+  let into = (e, p) => {
+    let far = 0;
+    for (let o of D.roads) {
+      if (o.k != 1 || o.n == e.n || Math.hypot(o.p[0] - p[0][0], o.p[1] - p[0][1]) > 400) continue;
+      for (let i = 1, d = 0; i < p.length && d < 30; i++) {
+        let l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+        for (let t = 0; t <= l && d + t < 30; t += 2) {
+          let x = p[i - 1][0] + ((p[i][0] - p[i - 1][0]) * t) / l,
+            z = p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * t) / l;
+          if (d + t <= far) continue;
+          for (let j = 2; j < o.p.length; j += 2) {
+            let [a, b] = E2(x, z, o.p[j - 2], o.p[j - 1], o.p[j], o.p[j + 1]);
+            if (Math.hypot(a - x, b - z) < o.w / 2 + 0.8 && d + t < far + 12) far = d + t + 2;
+          }
+        }
+        d += l;
+      }
+    }
+    return far;
+  };
   for (let e of D.roads)
     for (let [t, n] of [
       [e.cl, -1],
@@ -2307,7 +2328,7 @@ function* ground(e, D, put, r, n, t) {
         for (let k of [0, 1]) {
           if (!((n > 0 ? e.er : e.el) & (k + 1))) continue;
           let p = k ? i.reverse() : i,
-            need = 9,
+            need = Math.max(9, into(e, p)),
             tot = p.reduce((e, t, n) => (n ? e + Math.hypot(t[0] - p[n - 1][0], t[1] - p[n - 1][1]) : 0), 0);
           if (tot > 22) {
             let E = p[0];
@@ -2717,7 +2738,7 @@ function raise(x, e) {
       if (
         (l >= 0 && x.wall(...u, ...d, Math.min(m, h, g) - 0.4, g, e.s == 1 ? K.BLANK : K.TRIM, { metric: 4 }),
         l >= 0 && f2(u[0], u[1], d[0], d[1], e.h),
-        l < -1 && !e.r && c - p > 5 && f > 2)
+        l < -1 && (!e.r || e.u) && c - p > (e.u ? 2.5 : 5) && f > 2)
       ) {
         x.wall(...u, ...d, p, c, w[e.s], { bay: a, floor: i });
         continue;
@@ -2789,6 +2810,8 @@ function raise(x, e) {
         }
       }
     }
+    // the ceiling of a passage
+    e.u && (x.tint(`#d8cfbf`), x.flat([...t].reverse(), e.u, K.TRIM), x.tint(r));
     let l = (e.o || []).map(C2);
     for (let t of l)
       for (let n = 0; n < t.length; n++) {
@@ -4999,19 +5022,27 @@ var db = (e, t) => {
       }
       pb.main = e;
     },
+    // the nearest way that can be reached without going through a wall
     edge(e, t) {
-      let n = null,
-        r = 1e9;
+      let near = [],
+        reach = 1e9;
       for (let i = 0; i < S6.length; i += 4) {
         if (!(S6[i + 2] & 12) || S6[i + 2] & 1024 || !pb.main.has(S6[i])) continue;
         let a = S6[i] * 2,
           o = S6[i + 1] * 2;
-        if (Math.min(C6[a], C6[o]) - e > r || e - Math.max(C6[a], C6[o]) > r) continue;
+        if (Math.min(C6[a], C6[o]) - e > reach || e - Math.max(C6[a], C6[o]) > reach) continue;
         let [s, c] = E2(e, t, C6[a], C6[a + 1], C6[o], C6[o + 1]),
           l = Math.hypot(s - e, c - t);
-        l < r && ((r = l), (n = [S6[i], S6[i + 1]]));
+        if (l > reach) continue;
+        near.push([l, S6[i], S6[i + 1], s, c]);
+        reach = Math.min(reach, l + 60);
       }
-      return n;
+      near.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < near.length && i < 60; i++) {
+        let [l, a, b, s, c] = near[i];
+        if (l < 1 || h2(e, t, s, c) >= 1) return Object.assign([a, b], { at: [s, c] });
+      }
+      return near.length ? Object.assign([near[0][1], near[0][2]], { at: near[0].slice(3) }) : null;
     },
     route(e, t, n, r, i) {
       let a = (e, t, n) => Math.hypot(C6[e * 2] - t, C6[e * 2 + 1] - n),
@@ -5055,7 +5086,8 @@ var db = (e, t) => {
           safe: 0,
           climb: 0,
         };
-      for (let i of o) (c.set(i, a(i, e, t)), f([c.get(i) + a(i, n, r) * d, i]));
+      let far = (at, x, z) => Math.hypot(at[0] - x, at[1] - z) > 1.5;
+      for (let i of o) (c.set(i, a(i, ...o.at)), f([c.get(i) + a(i, n, r) * d, i]));
       let m = null,
         h = 1e9,
         g = new Set();
@@ -5063,7 +5095,7 @@ var db = (e, t) => {
         let [e, t] = p();
         if (e > h) break;
         if (s.includes(t)) {
-          let e = c.get(t) + a(t, n, r);
+          let e = c.get(t) + a(t, ...s.at);
           e < h && ((h = e), (m = t));
         }
         if (!g.has(t)) {
@@ -5085,7 +5117,9 @@ var db = (e, t) => {
         let n = t[1];
         ((n & 32 || (!(n & 3) && n & 8)) && (v += t[2]), n & 128 && !(n & 32) && (y += t[2]), n & 1024 && (b += t[2]), (e = t[0]));
       }
-      (_.push([e, t]), _.reverse(), _.push([n, r]));
+      // join the way at its nearest point, not at its far end
+      far(o.at, e, t) && _.push(o.at);
+      (_.push([e, t]), _.reverse(), far(s.at, n, r) && _.push(s.at), _.push([n, r]));
       let x = 0,
         S = 0;
       for (let e = 1; e < _.length; e++) ((x += Math.hypot(_[e][0] - _[e - 1][0], _[e][1] - _[e - 1][1])), (S += Math.max(0, q(..._[e]) - q(..._[e - 1]))));

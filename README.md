@@ -23,8 +23,10 @@ To play, download `dist/index.html` and open it in a browser. To build it yourse
 | `tools/spans.py` | Reads the flat city in `data/flat/` (what `world.py` and `bikes.py` write), works out bridge heights, sinks the highways under city streets, digs the road tunnel entrances, joins loose ramps, closes ways nobody could ride (no headroom, off the map), and writes `data/world.json` and `data/outer.json` |
 | `tools/rails.py` | Run after `spans.py`. Adds T and commuter rail tracks, trains, platforms and tunnel mouths, parking lots, rail yards, wharves and missing buildings, places real street lamps and garage doors, stop and yield signs and fountains, moves trees and furniture off the paths, opens fences and railings where a path crosses, and closes ways that run into buildings |
 | `tools/buses.py` | Run after `rails.py`. Matches the MBTA bus lines and stops to the streets (needs `raw/gtfs/g.zip` from https://cdn.mbta.com/MBTA_GTFS.zip) |
-| `tools/links.py` | Run after `buses.py`. Joins cut-off courtyards and campus paths to the rest of the network |
+| `tools/passages.py` | Run after `buses.py`. Opens the covered passages in the map data: an archway through the building and the way through it |
+| `tools/links.py` | Run after `passages.py`. Joins cut-off courtyards and campus paths to the rest of the network |
 | `tools/sights.py` | Run last, after `links.py`. Draws sports fields with their markings, nets, hoops and goals, and rebuilds the parts of Fenway Park, City Hall, TD Garden, the ICA, Symphony Hall, the Cathedral and two museums |
+| `tools/check/through.py` | Lists ways that run through the inside of a building |
 | `tools/check/hunt.mjs` | Rides random trips for about a minute (`node tools/check/hunt.mjs 7`, any number picks other trips) and prints where the bike got stuck |
 | `tools/check/seam.mjs` | Walks every rideable stretch and lists steps over 30 cm |
 | `tools/audit.py` | Compares the game with the open data and lists what is missing or impossible |

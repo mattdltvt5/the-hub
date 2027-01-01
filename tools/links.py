@@ -18,7 +18,7 @@ SO=[];SY=[]
 for T in TT:
     for key in('buildings','parts','lparts'):
         for b in T.get(key) or []:
-            if len(b['p'])<6 or key!='buildings' and (b.get('m') or 0)>1.8: continue
+            if len(b['p'])<6 or b.get('u') or key!='buildings' and (b.get('m') or 0)>1.8: continue
             g=Polygon(P2(b['p']),[P2(h) for h in b.get('o') or [] if len(h)>5]).buffer(-.3)
             if g.area>4: SO.append(g);SY.append(None)
 for r in O['spans']:
@@ -38,7 +38,7 @@ for D_ in(W['edges'],O['edges']):
             D_[i+2]&=~12;walls[SY[k] is not None]+=1;break
 print('links: ways into houses closed',walls[0],'into rail ramps',walls[1])
 E=np.array(W['edges']+O['edges']).reshape(-1,4)
-stop=[Polygon(P2(b['p'])).buffer(.7) for T in TT for b in T.get('buildings',[]) if len(b['p'])>5]+[Polygon(P2(w['p'])).buffer(.5) for w in W['waters']+O['waters']]
+stop=[Polygon(P2(b['p'])).buffer(.7) for T in TT for b in T.get('buildings',[]) if len(b['p'])>5 and not b.get('u')]+[Polygon(P2(w['p'])).buffer(.5) for w in W['waters']+O['waters']]
 stop+=[LineString(P2(r['p'])).buffer(r['w']/2) for T in TT for r in T.get('roads',[]) if r['k']==2 or r.get('hi')]
 stop+=[LineString([f[k:k+2],f[k+2:k+4]]).buffer(.3) for T in TT for f in [T.get('fences') or []] for k in range(0,len(f)-5,6) if f[k:k+2]!=f[k+2:k+4]]
 stop+=[LineString(P2(r['p'])/10).buffer(2) for T in TT+[O['core']] for r in T.get('rails') or [] if len(r['p'])>3]

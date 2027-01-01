@@ -628,7 +628,12 @@ for s in SP:
         if T is not None: T.setdefault('paths',[]).append(dict(p=[round(float(v),1) for a in p for v in a],w=3.0,b=0,s=0))
         continue
     keepS.append(s)
-    if s['k']!=5: shut|={j for j,o in J if .3<o<1.7}
+    if s['k']!=5: shut|={j for j,o in J if .3<o<1.98}
+    if s['k'] in(1,2): # or under the low side of a ramp
+        body=l.buffer(s['w']/2+max([0]+s['l']+s['r'])/10+.3,cap_style='flat')
+        for j,_ in J:
+            g=way_[j][2].intersection(body)
+            if g.length>.3 and .3<min(over(l.project(Point(x))) for h in getattr(g,'geoms',[g]) for x in h.coords)<1.98: shut.add(j)
     if s['k'] in(0,1,3): # and those that run into its side
         body=l.buffer(s['w']/2+max([0]+s['l']+s['r'])/10-.3,cap_style='flat')
         for j in WY.query(body,'intersects'):
@@ -687,6 +692,9 @@ def ledges(close=False):
                 for k in range(1,n+1):
                     x=A+V*l*k/n;v=max(gq(*x),deck(*x,y+.2,near))
                     if close and .34<v-y<.92 and E[i+2]&12: E[i+2]&=~12;closed.append(i)
+                    if close and k==n and not E[i+2]&4096 and E[i+1 if way==1 else i] in upn and E[i+2]&12: # the deck it should join is out of reach
+                        d=deck(*x,1e9,near)
+                        if d-v>.5: E[i+2]&=~12;closed.append(i)
                     if not close and .28<v-y<.92 and not any(math.dist(x,e)<1.3 for e in seen):
                         rise=v-y;L_=max(1.6,rise/.11);back=min(L_,l*k/n);m=max(0,k-int(round(back/l*n)));x0=x-V*L_;y0=Y[m] if back>=L_-.3 else max(gq(*x0),deck(*x0,Y[m]+.1,near))
                         car=E[i+2]&3;w=min(12,E[i+3]/10) if car else 2.8
