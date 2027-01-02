@@ -136,6 +136,16 @@ function ship(e, K, rod, x, z, an, L, hull) {
   rod(e, P(L * 0.24, 0, 20.5), P(-L * 0.12, 0, 22.5), 0.07, K.WHITE);
   rod(e, P(-L * 0.12, 0, 20), P(-L * 0.5, 0, 5), 0.07, K.WHITE);
 }
+// the theater district: where each marquee hangs, which way it faces, its width, its color and the height of its blade sign
+const THEATERS = [
+  [827.8, -76.4, 2.1, 9, "#8a2430", 12],
+  [847.4, -107.4, 2.13, 8, "#3a2f4f", 9],
+  [865.4, -133.1, 2.187, 6.5, "#244a3c", 0],
+  [593.6, 72, 0.069, 8, "#2b2f3a", 0],
+  [609.2, 147.7, 0.125, 7.5, "#7a2f2a", 0],
+  [626.7, 253.8, -1.374, 8, "#3b3330", 0],
+  [592.2, 296.6, 1.781, 7.5, "#244a6b", 6],
+];
 export function sight(name, e, { K, rod, f2, p2, q }) {
   const plain = { metric: 4 },
     at = (y) => ((e.y = y), e.tint("#ffffff"));
@@ -699,6 +709,40 @@ export function sight(name, e, { K, rod, f2, p2, q }) {
     for (let a = -28.8; a < 148; a += 29.6) e.flat(R(a, a + 29.6, -11.4, 11.4), 0.36, K.WHITE);
     const C = [F(-30, -12.6), F(150, -12.6), F(150, 12.6), F(-30, 12.6)];
     C.forEach((a, i) => f2(...a, ...C[(i + 1) % 4], 1.3));
+  } else if (name === "theaters") {
+    for (const [x, z, a, w, c, blade] of THEATERS) {
+      // a marquee over the sidewalk, edged with bulbs; the name board hangs on its front
+      const n = [Math.sin(a), -Math.cos(a)],
+        u = [-n[1], n[0]],
+        F = (s, d) => [x + u[0] * s + n[0] * d, z + u[1] * s + n[1] * d],
+        R = (s0, s1, d0, d1) => LEFT([F(s0, d0), F(s1, d0), F(s1, d1), F(s0, d1)]),
+        h = w / 2;
+      at(q(...F(0, 1.5)));
+      e.tint(c).prism(R(-h, h, -0.1, 2.4), 3.35, 5.1, K.WHITE, K.WHITE, plain);
+      e.tint("#e8c987").prism(R(-h - 0.08, h + 0.08, -0.1, 2.48), 5.1, 5.24, K.WHITE, K.WHITE, plain);
+      e.tint("#ffffff");
+      const m = 0.006,
+        bulbs = (A, B, y0, y1, k) => e.quad([A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]], 0.5 - m, m, m, k * 0.5, K.SIGN);
+      // rows of lights to both sides of the name, round the corners and under the roof
+      for (const g of [-1, 1]) {
+        const t = [F(g * 2.7, 2.44), F(g * (h - 0.1), 2.44)];
+        if (h > 3.2) bulbs(...(g > 0 ? t : t.reverse()), 3.6, 4.9, 0.9);
+        const r = [F(g * (h + 0.04), 2.3), F(g * (h + 0.04), 0.1)];
+        bulbs(...(g > 0 ? r : r.reverse()), 3.6, 4.9, 0.9);
+      }
+      const [A, B, C, D] = [F(-h + 0.2, 0.1), F(h - 0.2, 0.1), F(h - 0.2, 2.2), F(-h + 0.2, 2.2)];
+      e.quad([A[0], 3.33, A[1]], [B[0], 3.33, B[1]], [C[0], 3.33, C[1]], [D[0], 3.33, D[1]], 0.5 - m, m, m, 0.45, K.SIGN);
+      if (blade) {
+        e.tint(c).prism(R(-0.35, 0.35, 0.3, 2), 6, 6 + blade, K.WHITE, K.WHITE, plain);
+        e.tint("#e8c987").prism(R(-0.42, 0.42, 1.9, 2.2), 5.8, 6.3 + blade, K.WHITE, K.WHITE, plain);
+        e.tint("#ffffff");
+        for (let y = 6.4; y + 1.3 < 6 + blade; y += 1.45)
+          for (const g of [-1, 1]) {
+            const r = [F(g * 0.38, 1.75), F(g * 0.38, 0.45)];
+            bulbs(...(g > 0 ? r : r.reverse()), y, y + 1.3, 0.9);
+          }
+      }
+    }
   } else if (name === "mit") {
     at(2.1);
     const u = [0.912, -0.409],

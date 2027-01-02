@@ -3020,8 +3020,10 @@ float sn=uSnow*smoothstep(.35,.8,vUp)*(li==19?.25:1.);diffuseColor.rgb=mix(diffu
     t,
   );
   r.mat = blocks.mat = O;
-  blocks.far(e, t);
+  for (let t of W.sights || []) sight(t, x, { K, rod: i2, f2, p2, q });
+  x.y = 0;
   for (let t of x.meshes(O)) (e.add(t), blocks.core(t));
+  blocks.far(e, t); // after the near versions are known, so that the two are never shown together
   for (let t of xl.meshes(O)) e.add(t);
   for (let e of W.waters)
     if (e.a > 200)
@@ -4372,7 +4374,7 @@ var blocks = {
       }
   },
   addFar(e, m, t) {
-    ((m.castShadow = !1), e.add(m), this.farM.set(m.key, { m, x: t?.x ?? 0, z: t?.z ?? 0 }));
+    ((m.castShadow = !1), e.add(m), this.farM.set((t?.m ? `core ` : ``) + m.key, { m, k: m.key, c: t?.m && t, x: t?.x ?? 0, z: t?.z ?? 0 }));
   },
   around(i, j) {
     let o = [];
@@ -4523,10 +4525,11 @@ var blocks = {
     for (let [k, { t }] of this.live) if (Math.hypot(t.x - x, t.z - z) > 860 * reachK) this.drop(k);
     // near or far version of each block
     let F = 470 * reachK;
-    for (let [k, f] of this.farM) {
+    // (a block on the rim of the core has both a core half and an outer half)
+    for (let f of this.farM.values()) {
       let d = Math.hypot(Math.max(0, Math.abs(f.x - x) - 130), Math.max(0, Math.abs(f.z - z) - 130)),
-        c = this.coreM.get(k),
-        L = this.live.get(k);
+        c = f.c,
+        L = this.live.get(f.k);
       if (c) ((c.m.visible = d < F), (f.m.visible = d >= F && d < 2600 * reachK));
       else f.m.visible = !L && d < 2600 * reachK;
     }
@@ -5922,8 +5925,10 @@ function Sb(e, t, n = 58) {
         if (railway && t.wait < 25 && railway.near(t.x + x * (T + 7), t.z + w * (T + 7), t.ly ?? 0, 6) && !railway.near(t.x, t.z, t.ly ?? 0, 2)) g = 0;
         ((D = nearLevel(n, t) && O(n.x, n.z, 1.7, T + 1.7)), (t.red = E), (t.wait = t.v < 0.3 && !E ? t.wait + e : Math.max(0, t.wait - e * 2)));
         {
-          let e = Math.hypot(t.x - n.x, t.z - n.z);
-          if ((e < 6 && D && t.wait > 3 && Math.abs(n.v || 0) < 0.8) || (t.wait > 14 && e > 45) || t.wait > 30) return (u(t, n), t.e ? void 0 : d());
+          let e = Math.hypot(t.x - n.x, t.z - n.z),
+            // a car held up for long turns off elsewhere, but not while the rider is looking, unless the two block each other
+            seen = e < 110 && t.wait < 20 && Math.cos(Math.atan2(t.z - n.z, t.x - n.x) - (n.h || 0)) > 0.35;
+          if (!seen && ((e < 6 && D && t.wait > 3 && Math.abs(n.v || 0) < 0.8) || (t.wait > 14 && e > 45) || t.wait > 30)) return (u(t, n), t.e ? void 0 : d());
         }
         ((t.v = Math.max(0, t.v + Math.max(-9 * e, Math.min(3 * e, g - t.v)))), (t.s += t.v * e));
         let A = _b(t, Math.max(t.q[0][2], t.s - t.hl * 0.6)),

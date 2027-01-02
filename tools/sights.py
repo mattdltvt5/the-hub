@@ -218,5 +218,20 @@ for b in T['5,-4']['buildings']:
     if Polygon(np.reshape(b['p'],(-1,2))).contains(Point(1458,-790)): b['s']=2
 for k,v in(('-8,2',['fenway']),('-8,1',['citgo']),('5,-3',['customhouse']),('5,0',['southstation']),('5,-4',['quincy']),('4,-2',['oldsouthmh']),('0,5',['cathedral']),('-7,5',['mfa']),('0,-7',['mos']),('4,-3',['oldstate']),('5,-5',['revere']),('7,-2',['rowes']),('7,-3',['aquarium']),('7,0',['milk']),('6,0',['teaships']),('4,0',['gate']),('-4,3',['pool']),('-7,-3',['mit'])): T[k]['sights']=v
 O['sights']=1
+W['sights']=['theaters']
+W['signs'].append(dict(n='Citizens Opera House',k=4,x=847.4,z=-107.4,a=2.13,w=5,y=7.9))
+for x in W['signs']: # the name hangs on the front of the marquee
+    if x['n'] in('Paramount Theatre','Citizens Opera House','Modern Theatre','Emerson Colonial Theatre','Cutler Majestic Theater','Wilbur Theatre','Shubert Theatre'): x['x']=round(x['x']+math.sin(x['a'])*2.5,1);x['z']=round(x['z']-math.cos(x['a'])*2.5,1)
+# two walls in the same place shimmer: the lower building's wall steps back a hand's breadth
+json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
+import importlib.util
+sp=importlib.util.spec_from_file_location('twins','tools/check/twins.py');tw=importlib.util.module_from_spec(sp);sp.loader.exec_module(tw)
+mv=set()
+for _,a,b,*_ in tw.out:
+    A,B=[(W if k=='W' else T[k])[w][i] for k,w,i,_ in(a,b)];top=lambda b:(b['y']+b['h'],Polygon(np.reshape(b['p'],(-1,2))).area);mv.add(a if top(A)<top(B) else b)
+for k,w,i,j in mv:
+    b=(W if k=='W' else T[k])[w][i];p=b['p'];q_=(j+1)%(len(p)//2);u=np.array((p[2*q_]-p[2*j],p[2*q_+1]-p[2*j+1]));u=u/np.hypot(*u);g=Polygon(np.reshape(p,(-1,2)));s_=-1 if g.exterior.is_ccw else 1
+    for v in(j,q_): p[2*v]=round(float(p[2*v]+s_*u[1]*.12),2);p[2*v+1]=round(float(p[2*v+1]-s_*u[0]*.12),2)
+print('doubled walls moved',len(mv))
 json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
 print('fields',dict(n),'props',sum(len(t.get('props',[])) for t in [W]+list(T.values())),'kB',sum(len(json.dumps([t.get('fields',[]),t.get('props',[])],separators=(',',':'))) for t in [W]+list(T.values()))//1000)
