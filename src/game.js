@@ -1552,7 +1552,11 @@ function bridgeMesh(x, p) {
     let W_ = foot ? 0.7 : Math.min(9, (ol - or) * 0.62),
       ok =
         [-W_ / 2, 0, W_ / 2].every((o) => E4(mx - u[1] * o, mz + u[0] * o) != 4) &&
-        ![-W_ / 2, -W_ / 4, 0, W_ / 4, W_ / 2].some((o) => onLane(mx - u[1] * o, mz + u[0] * o, 1.7, !0));
+        ![-W_ / 2, -W_ / 4, 0, W_ / 4, W_ / 2].some((o) => onLane(mx - u[1] * o, mz + u[0] * o, 1.7, !0)) &&
+        // nor through a lower deck or ramp anywhere along the row
+        ![-W_ / 2 - 1, -W_ / 4, 0, W_ / 4, W_ / 2 + 1].some((o) =>
+          [-1.2, 1.2].some((f) => deck(mx - u[1] * o + u[0] * f, mz + u[0] * o + u[1] * f, mh - 1.8) > -1e8),
+        );
     if (ok) {
       let wet = E4(mx, mz) == 2,
         an = Math.atan2(u[1], u[0]);
@@ -2186,6 +2190,31 @@ function junctions() {
   return (jcache = { p, near: h });
 }
 var NO_PAINT = new Proxy({}, { get: () => () => {} });
+// whether a spot is out in the driving lanes of any street, and not at its curb: where the two halves of an avenue merge,
+// the curb of one is the middle of the other
+var laneGrid;
+function midRoad(x, z) {
+  if (!laneGrid) {
+    laneGrid = new Map();
+    for (let T of [W, ...W.tiles.values()])
+      for (let e of T.roads) {
+        if ((e.k != 1 && e.k != 2) || e.hi) continue;
+        for (let i = 0; i + 3 < e.p.length; i += 2) {
+          let [a, b, c, d] = e.p.slice(i, i + 4),
+            s = [a, b, c, d, e.w / 2 - 2.3];
+          for (let u = Math.floor((Math.min(a, c) - 8) / 32); u <= Math.floor((Math.max(a, c) + 8) / 32); u++)
+            for (let v = Math.floor((Math.min(b, d) - 8) / 32); v <= Math.floor((Math.max(b, d) + 8) / 32); v++) {
+              let k = u * 4096 + v;
+              (laneGrid.get(k) || laneGrid.set(k, []).get(k)).push(s);
+            }
+        }
+      }
+  }
+  return (laneGrid.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)) || []).some(([a, b, c, d, r]) => {
+    let [u, v] = E2(x, z, a, b, c, d);
+    return Math.hypot(u - x, v - z) < r;
+  });
+}
 // every flat street layer, for the core (D = W) or for one outer block; yields so blocks can be built across frames
 function* ground(e, D, put, r, n, t) {
   // outer blocks borrow the materials of the core: no need to paint their textures again
@@ -2526,6 +2555,7 @@ function* ground(e, D, put, r, n, t) {
                 (e.w >= 7.4 || t > 0) &&
                 !lowDeck(s, c) &&
                 !inCut(i, a, l, u) &&
+                !midRoad(s, c) &&
                 r.parked.push([s, c, Math.atan2(l, u) + (t < 0 && !e.o ? Math.PI : 0)]);
             }
         }
@@ -4384,6 +4414,22 @@ var blocks = {
         );
       ((f.renderOrder = 201), (f.matrixAutoUpdate = !1), (d.renderOrder = -499), e.add(f, d));
     }
+    // a way that crosses the shoreline on solid ground keeps a gap of a few meters in the wall
+    let crossed = ([a, b, c, d]) => {
+      let l = Math.hypot(c - a, d - b) || 1,
+        x = ((c - a) / l) * 1.2,
+        z = ((d - b) / l) * 1.2;
+      for (let s of ub.get(Math.floor((a + c) / 32) * 4096 + Math.floor((b + d) / 32)) || []) {
+        let side = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px),
+          [e, f, g, h] = s;
+        if (
+          side(a - x, b - z, c + x, d + z, e, f) * side(a - x, b - z, c + x, d + z, g, h) < 0 &&
+          side(e, f, g, h, a - x, b - z) * side(e, f, g, h, c + x, d + z) < 0
+        )
+          return !0;
+      }
+      return !1;
+    };
     // shoreline pieces by block, for walls that keep the rider out of the harbor
     for (let w of W.waters.filter((e) => e.a > 1e6).concat(W.O.waters))
       for (let r of [w.p, ...w.h])
@@ -4396,7 +4442,7 @@ var blocks = {
           if (n > 900) continue;
           for (let k = 0; k < n; k++) {
             let p = [a + ((c - a) * k) / n, b + ((d - b) * k) / n, a + ((c - a) * (k + 1)) / n, b + ((d - b) * (k + 1)) / n];
-            W.tiles.get(W.key((p[0] + p[2]) / 2, (p[1] + p[3]) / 2))?.shore.push(p);
+            crossed(p) || W.tiles.get(W.key((p[0] + p[2]) / 2, (p[1] + p[3]) / 2))?.shore.push(p);
           }
         }
     for (let e of E6)
@@ -4960,6 +5006,34 @@ var NB = 120,
 function keepRight(k, w) {
   return !(k & 3) || k & 4096 || w < 5.2 ? 0 : w >= 7.4 ? w / 2 - 3 : w / 2 - 1.7;
 }
+// whether a bike could roll straight from one spot to another: no wall, water, post or ledge between them
+function rolls(a, b, y) {
+  let l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    n = Math.ceil(l / 0.5);
+  for (let i = 1; i <= n; i++) {
+    let o = { x: a[0] + ((b[0] - a[0]) * i) / n, z: a[1] + ((b[1] - a[1]) * i) / n, y };
+    let top = deck(o.x, o.z);
+    // (nor under the low end of a ramp)
+    if (m2(o, 0.5) || (top > y + 0.6 && top < y + 2.3)) return !1;
+    let h = _2(o.x, o.z, y);
+    if (Math.abs(h - y) > 0.3 || (E4(o.x, o.z) == 5 && deck(o.x, o.z, y) < -1e8)) return !1;
+    y = h;
+  }
+  return !0;
+}
+// a route starts by going on, not by going back to the last corner first
+function ahead(p) {
+  if (!$ || Math.hypot(p[0][0] - $.x, p[0][1] - $.z) > 0.5) return;
+  let y = $.y ?? _2(p[0][0], p[0][1]),
+    best = 0;
+  for (let i = 1, d = 0; i < p.length - 1 && i < 14; i++) {
+    d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    let l = Math.hypot(p[i][0] - p[0][0], p[i][1] - p[0][1]);
+    if (d > 32) break;
+    if (l > 1 && l < 16 && rolls(p[0], p[i], y)) best = i;
+  }
+  best > 1 && p.splice(1, best - 1);
+}
 // moves each leg of a route to its own side of the street (null: a leg off the street network)
 function aside(p, side) {
   let n = p.length,
@@ -4997,11 +5071,11 @@ function relax(p) {
     let [a, b] = p[i - 1],
       [c, e] = p[i],
       l = Math.hypot(c - a, e - b);
-    d += l;
+    d += l > 6 ? 4 : l;
     l > 6 && p.splice(i, 0, [a + ((c - a) * 4) / l, b + ((e - b) * 4) / l]);
     if (i < p.length - 1) {
       let o = { x: p[i][0], z: p[i][1] };
-      if (m2(o, 0.9) && Math.hypot(o.x - p[i][0], o.z - p[i][1]) < 1.6) p[i] = [o.x, o.z];
+      if (m2(o, 0.9) && Math.hypot(o.x - p[i][0], o.z - p[i][1]) < 1.6 && h2(...p[i], o.x, o.z) >= 1) p[i] = [o.x, o.z];
     }
   }
 }
@@ -5093,17 +5167,19 @@ var db = (e, t) => {
       pb.main = e;
     },
     // the nearest way that can be reached without going through a wall
-    edge(e, t) {
+    // (y: how high the rider is, who may be on a bridge or under one)
+    edge(e, t, y) {
       let near = [],
         reach = 1e9;
       for (let i = 0; i < S6.length; i += 4) {
-        if (!(S6[i + 2] & 12) || S6[i + 2] & 1024 || !pb.main.has(S6[i])) continue;
+        if (!(S6[i + 2] & 12) || (S6[i + 2] & 1024 && y === void 0) || !pb.main.has(S6[i])) continue;
         let a = S6[i] * 2,
           o = S6[i + 1] * 2;
         if (Math.min(C6[a], C6[o]) - e > reach || e - Math.max(C6[a], C6[o]) > reach) continue;
         let [s, c] = E2(e, t, C6[a], C6[a + 1], C6[o], C6[o + 1]),
           l = Math.hypot(s - e, c - t);
-        if (l > reach) continue;
+        if (l > reach || (S6[i + 2] & 1024 && l > 1.5)) continue;
+        if (y !== void 0 && l < 12 && Math.abs((S6[i + 2] & 4096 ? deck(s, c, y + 0.5) : q(s, c)) - y) > 0.9 + l * 0.1) continue;
         near.push([l, S6[i], S6[i + 1], s, c]);
         reach = Math.min(reach, l + 60);
       }
@@ -5114,9 +5190,39 @@ var db = (e, t) => {
       }
       return near.length ? Object.assign([near[0][1], near[0][2]], { at: near[0].slice(3) }) : null;
     },
+    // the rest of a route for a rider who is still on it; null for one who has left it
+    follow(r, x, z) {
+      let b = null,
+        p = r.p;
+      for (let i = 1, d = 0; i < p.length && d < 70; i++) {
+        let [a, c] = E2(x, z, ...p[i - 1], ...p[i]),
+          l = Math.hypot(a - x, c - z);
+        // of two stretches about as near, the later one
+        (!b || l < b[0] - (l < 3 ? -1 : 0)) && (b = [l, i, a, c]);
+        d += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      }
+      if (!b || b[0] > 7) return null;
+      // below a bridge or on top of one, the line alone does not say which of the two the route means: work it out anew
+      let top = deck(b[2], b[3]),
+        low = q(b[2], b[3]);
+      if (
+        top > low + 1.6 &&
+        $.y !== void 0 &&
+        Math.abs(_2(x, z, $.y) - (deck(b[2], b[3], $.y + 0.5) > -1e8 ? deck(b[2], b[3], $.y + 0.5) : low)) < 1 &&
+        $.y < top - 1.6
+      )
+        return null;
+      let o = [[x, z], ...(b[0] > 1.5 ? [[b[2], b[3]]] : []), ...p.slice(b[1])];
+      if (o.length < 3) return null;
+      (relax(o), ahead(o));
+      let len = 0;
+      for (let i = 1; i < o.length; i++) len += Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]);
+      let f = Math.min(1, len / Math.max(1, r.len));
+      return { ...r, p: o, len, safe: r.safe * f, bad: r.bad * f, climb: r.climb * f };
+    },
     route(e, t, n, r, i) {
       let a = (e, t, n) => Math.hypot(C6[e * 2] - t, C6[e * 2 + 1] - n),
-        o = pb.edge(e, t),
+        o = ($ && Math.hypot(e - $.x, t - $.z) < 0.5 && pb.edge(e, t, $.y ?? _2(e, t))) || pb.edge(e, t),
         s = pb.edge(n, r),
         c = new Map(),
         l = new Map(),
@@ -5203,6 +5309,7 @@ var db = (e, t) => {
       for (let e = 1; e < _.length; e++) ((x += Math.hypot(_[e][0] - _[e - 1][0], _[e][1] - _[e - 1][1])), (S += Math.max(0, q(..._[e]) - q(..._[e - 1]))));
       _ = aside(_, side);
       relax(_);
+      ahead(_);
       return { p: _, len: x, safe: v, bad: y, steps: b, climb: S };
     },
   },
@@ -6006,7 +6113,7 @@ function Sb(e, t, n = 58) {
             // a car held up for long turns off elsewhere, but not while the rider is looking, unless the two block each other
             seen = e < 110 && t.wait < 10 && Math.cos(Math.atan2(t.z - n.z, t.x - n.x) - (n.h || 0)) > 0.35;
           // a rider pushing against a car that stands at a light would be stuck there for good
-          t.nose = e < 5 && t.v < 0.3 && n.pedal && Math.abs(n.v || 0) < 0.8 ? (t.nose || 0) + dtOf : 0;
+          t.nose = e < 5 && t.v < 0.3 && (n.pedal || n.push) && Math.abs(n.v || 0) < 0.8 ? (t.nose || 0) + dtOf : 0;
           if (t.nose > 6 || (!seen && ((e < 6 && D && t.wait > 3 && (Math.abs(n.v || 0) < 0.8 || t.wait > 10)) || (t.wait > 14 && e > 45) || t.wait > 30)))
             return (u(t, n), t.e ? void 0 : d());
         }
@@ -8631,6 +8738,8 @@ function lw(e, t = !0) {
           (($.w = ($.w || 0) + ($.v * e) / 0.33),
             _ && !$.walk && !$.mount?.step && ($.ck -= Math.min(9.5, 2 + $.v * 0.85) * e),
             ($.pedal = _ && !$.walk),
+            // on foot, wheeling the bike forward
+            ($.push = t && !!$.walk),
             n7.ride(Math.abs($.v), !_, e),
             ($.dist = ($.dist || 0) + Math.abs($.v) * e));
           let v = i == T4.GRASS ? 0.0105 : i == T4.ROAD ? 0.0018 : i == T4.PATH ? 0.0032 : 0.0026,
@@ -8723,7 +8832,7 @@ function lw(e, t = !0) {
             }
           }
           if (CS && t - _9 > 2) {
-            ((_9 = t), (g9 = pb.route($.x, $.z, CS.x, CS.z)));
+            ((_9 = t), (g9 = (g9 && g9.to === CS && pb.follow(g9, $.x, $.z)) || pb.route($.x, $.z, CS.x, CS.z)), g9 && (g9.to = CS));
             let e = c7(`#errand .rt`);
             e && (e.textContent = cC());
           }
@@ -9584,6 +9693,10 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
               return E4(a, o) == 0 && m4(a, o) > 0.2;
             });
           })
+          // never across a path: its back wall would close it off
+          .filter((e) =>
+            [-1.5, 0, 1.5].every((t) => !onLane(e.x - Math.cos(e.a) * 2.1 - Math.sin(e.a) * t, e.z - Math.sin(e.a) * 2.1 + Math.cos(e.a) * t, 0.9)),
+          )
           .map((e) => ({ ...e, x: e.x - Math.cos(e.a) * 1.6, z: e.z - Math.sin(e.a) * 1.6 }));
         nh6(
           e,

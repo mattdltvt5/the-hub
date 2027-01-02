@@ -28,6 +28,7 @@ To play, download `dist/index.html` and open it in a browser. To build it yourse
 | `tools/sights.py` | Run last, after `links.py`. Draws sports fields with their markings, nets, hoops and goals, and rebuilds the parts of Fenway Park, City Hall, TD Garden, the ICA, Symphony Hall, the Cathedral and two museums |
 | `tools/check/through.py` | Lists ways that run through the inside of a building |
 | `tools/check/twins.py` | Lists walls of two buildings drawn in the same place, which would shimmer |
+| `tools/check/walls.mjs` | Lists walls and posts standing across a way bikes can ride (`walls.mjs 0 3` does the first third) |
 | `tools/check/hunt.mjs` | Rides random trips for about a minute (`node tools/check/hunt.mjs 7`, any number picks other trips) and prints where the bike got stuck |
 | `tools/check/seam.mjs` | Walks every rideable stretch and lists steps over 30 cm |
 | `tools/audit.py` | Compares the game with the open data and lists what is missing or impossible |

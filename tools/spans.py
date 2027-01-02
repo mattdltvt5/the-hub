@@ -649,6 +649,49 @@ for E,i,l in way_:
     if a<bd['x0']+15 or c>bd['x1']-15 or b<bd['z0']+15 or d>bd['z1']-15: E[i+2]&=~12;out_+=1
 print('ways past the edge closed',out_)
 SP=keepS
+# ---- walkways and yards marked as bridges that never rise more than a big step are laid on the ground,
+# unless that would leave a ledge against a deck that stays
+def over_(s,l,cum,d): return float(np.interp(d,cum,np.array(s['h'])/100)-q(*l.interpolate(d).coords[0]))
+LD=[]
+for s in SP:
+    p=np.array(s['p'],float).reshape(-1,2)/10;l=LineString(p);cum=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+    LD.append((l,cum,l.buffer(s['w']/2+max([0]+s['l']+s['r'])/10+.2),max(over_(s,l,cum,d) for d in np.linspace(0,l.length,max(4,int(l.length/2))))))
+LT=shapely.STRtree([e[2] for e in LD])
+low={i for i,s in enumerate(SP) if (s['k'] in(0,3,4) and LD[i][3]<1.15 or s['k']==1 and LD[i][3]<.62) and LD[i][0].intersection(SEA).length<1}
+while True:
+    bad=set()
+    for i in low:
+        for j in LT.query(LD[i][0],'intersects'):
+            if j in low: continue
+            l,cum,b,_=LD[j];c=LD[i][0].intersection(b)
+            if any(over_(SP[j],l,cum,l.project(Point(x)))>.35 for g in getattr(c,'geoms',[c]) for x in g.coords): bad.add(i)
+    if not bad: break
+    low-=bad
+LB=shapely.STRtree([LD[i][0].buffer(.6) for i in sorted(low)]);lo_=sorted(low);hi_=shapely.STRtree([LD[i][0].buffer(.6) for i in range(len(SP)) if i not in low]);ne=0
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&4096:
+            e=LineString([AN[E[i]],AN[E[i+1]]])
+            if len(LB.query(e,'within')) and not len(hi_.query(e,'within')): E[i+2]&=~(4096|1024);ne+=1
+LW=[LD[i][2] for i in lo_];LWT=shapely.STRtree(LW);back=set();nb_=0
+for T in [W]+list(O['tiles'].values()):
+    for w in('roads','paths'):
+        for r in T.get(w,[]):
+            if 'hi' not in r: continue
+            l=LineString(P2(r['p']));m=l.interpolate(.5,normalized=True)
+            c=[j for j in LWT.query(m,'within') if (SP[lo_[j]]['k']==0)==(w=='paths')]
+            if c and l.intersection(unary_union([LW[j] for j in LWT.query(l,'intersects')])).length>.8*l.length: r.pop('hi');back|=set(c);nb_+=1
+print('links: street pieces put back on the ground',nb_)
+for n_,i in enumerate(lo_):
+    if n_ in back or SP[i]['k']==1: continue
+    s=SP[i];x,z=LD[i][0].centroid.coords[0];T=O['tiles'].get(f'{math.floor(x/260)},{math.floor(z/260)}')
+    if W['B']['x0']<x<W['B']['x1'] and W['B']['z0']<z<W['B']['z1']: T=W
+    if T is None: continue
+    pp=[v/10 for v in s['p']]
+    if s['k']==3: T.setdefault('roads',[]).append(dict(p=pp,w=s['w'],k=0,n=-1,o=0,b=0))
+    else: T.setdefault('paths',[]).append(dict(p=pp,w=3.0,b=0,s=0))
+SP=[s for i,s in enumerate(SP) if i not in low]
+print('links: low decks laid on the ground',len(low),'ways',ne)
 # ---- short ramps wherever a ride would still meet a ledge at the edge of a deck
 def ledges(close=False):
     pcs=[];T2_=.17

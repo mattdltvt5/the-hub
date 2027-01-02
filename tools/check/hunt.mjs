@@ -31,19 +31,26 @@ for (let q = 0; Date.now() - T0 < 60000; q++) {
         B = pick(...A);
       if (!B) return null;
       g.tele(A[0], A[1], 0);
-      const r = g.nav.route(P.x, P.z, ...B);
+      let r = g.nav.route(P.x, P.z, ...B);
       if (!r || !r.p || r.p.length < 3 || r.len > 900) return null;
       let k = 0,
         i = 0,
         li = 0,
+        lx = P.x,
+        lz = P.z,
         jump = 0,
         jat = 0,
         py = P.y,
         t0 = performance.now();
       for (; i < 14000 && performance.now() - t0 < 15000; i++) {
+        // the game works the route out anew every two seconds
+        if (i % 60 == 59 && r.p.length - k > 4) {
+          const n = g.nav.follow(r, P.x, P.z) || g.nav.route(P.x, P.z, ...B);
+          if (n && n.p && n.p.length > 2) ((r = n), (k = 1));
+        }
         const c = k;
         while (k < r.p.length && Math.hypot(r.p[k][0] - P.x, r.p[k][1] - P.z) < 2.2) k++;
-        if (k != c) li = i;
+        if (Math.hypot(P.x - lx, P.z - lz) > 3) ((li = i), (lx = P.x), (lz = P.z));
         if (k >= r.p.length) break;
         if (i - li > 1500) break;
         const w = Math.atan2(r.p[k][1] - P.z, r.p[k][0] - P.x),

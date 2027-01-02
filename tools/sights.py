@@ -222,6 +222,22 @@ W['sights']=['theaters']
 W['signs'].append(dict(n='Citizens Opera House',k=4,x=847.4,z=-107.4,a=2.13,w=5,y=7.9))
 for x in W['signs']: # the name hangs on the front of the marquee
     if x['n'] in('Paramount Theatre','Citizens Opera House','Modern Theatre','Emerson Colonial Theatre','Cutler Majestic Theater','Wilbur Theatre','Shubert Theatre'): x['x']=round(x['x']+math.sin(x['a'])*2.5,1);x['z']=round(x['z']-math.cos(x['a'])*2.5,1)
+# traffic and routes go by the width a street is drawn with
+NN_=np.array(W['nodes']+O['nodes'],float).reshape(-1,2);RS=[];RW=[];fx=0
+for t in [W]+list(T.values()):
+    for r in t.get('roads') or []:
+        if r['k'] in(1,2):
+            p=np.reshape(r['p'],(-1,2)).astype(float)
+            for a,b in zip(p,p[1:]):
+                if math.dist(a,b)>.1: RS.append(shapely.LineString([a,b]));RW.append(r['w'])
+RT_=shapely.STRtree(RS)
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        a,b=NN_[E[i]],NN_[E[i+1]];l=math.dist(a,b)
+        if not E[i+2]&3 or l<.3: continue
+        m=shapely.Point((a+b)/2);c=[(RS[j].distance(m),RW[j]) for j in RT_.query(m.buffer(1)) if abs(np.dot(b-a,np.diff(np.array(RS[j].coords),axis=0)[0]))>.97*l*RS[j].length]
+        if c and min(c)[0]<1 and abs(E[i+3]/10-min(c)[1])>.25: E[i+3]=round(min(c)[1]*10);fx+=1
+print('street widths corrected',fx)
 # two walls in the same place shimmer: the lower building's wall steps back a hand's breadth
 json.dump(W,open('data/world.json','w'),separators=(',',':'),ensure_ascii=False);json.dump(O,open('data/outer.json','w'),separators=(',',':'),ensure_ascii=False)
 import importlib.util

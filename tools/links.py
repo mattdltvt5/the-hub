@@ -9,6 +9,29 @@ from scipy.spatial import cKDTree
 W=json.load(open('data/world.json'));O=json.load(open('data/outer.json'));TT=[W]+list(O['tiles'].values());REACH=20
 if O.get('linked'): sys.exit('links are already in; start again from data/flat')
 N=np.reshape(W['nodes']+O['nodes'],(-1,2)).astype(float);P2=lambda p:np.reshape(p,(-1,2)).astype(float)
+# ---- two streets that cross on the ground without a shared point are a junction all the same
+def split():
+    R=[(E,i) for E in(W['edges'],O['edges']) for i in range(0,len(E),4) if E[i+2]&3 and not E[i+2]&4096]
+    L=[LineString([N[E[i]],N[E[i+1]]]) for E,i in R];T=shapely.STRtree(L)
+    for a,(E,i) in enumerate(R):
+        for b in T.query(L[a],'crosses'):
+            F,j=R[b]
+            if b<=a or {E[i],E[i+1]}&{F[j],F[j+1]}: continue
+            c=L[a].intersection(L[b])
+            if min(c.distance(shapely.Point(N[v])) for v in(E[i],E[i+1],F[j],F[j+1]))<6: continue
+            return (E,i),(F,j),(round(c.x,1),round(c.y,1))
+made=[]
+while (hit:=split()):
+    (E,i),(F,j),c=hit;n=len(N);N=np.vstack([N,c]);O['nodes']+=c;made.append(c)
+    for G,k in((E,i),(F,j)):
+        G+=[n,G[k+1],G[k+2],G[k+3]];G[k+1]=n
+for T in TT:
+    for r in T.get('roads') or []:
+        for c in made:
+            p=P2(r['p'])
+            if r.get('hi') or LineString(p).distance(shapely.Point(c))>.3 or np.hypot(*(p-c).T).min()<.3: continue
+            k=min(range(len(p)-1),key=lambda k:LineString(p[k:k+2]).distance(shapely.Point(c)));r['p'][2*k+2:2*k+2]=c
+print('links: junctions added where streets cross',len(made),made)
 D=O['dem'];H=np.cumsum(D['dd']).reshape(D['h'],D['w'])/100
 def q(x,z):
     i=(x-D['x0'])/8;j=(z-D['z0'])/8;a,b=int(i),int(j);u,v=i-a,j-b
@@ -36,6 +59,45 @@ for D_ in(W['edges'],O['edges']):
             x=l.intersection(SO[k])
             if x.length<.5 or SY[k] is not None and not .45<SY[k]-q(*x.centroid.coords[0])<1.9: continue
             D_[i+2]&=~12;walls[SY[k] is not None]+=1;break
+# nor through a slit between two houses: a bike needs a good meter of free ground beside or on the line
+RAW=[]
+for T in TT:
+    for key in('buildings','parts','lparts'):
+        for b in T.get(key) or []:
+            if len(b['p'])<6 or b.get('u') or key!='buildings' and (b.get('m') or 0)>1.8: continue
+            g=Polygon(P2(b['p']),[P2(h) for h in b.get('o') or [] if len(h)>5]).buffer(0)
+            if g.area>4: RAW.append(g)
+RWT=shapely.STRtree(RAW);slit=0
+for D_ in(W['edges'],O['edges']):
+    for i in range(0,len(D_),4):
+        if not D_[i+2]&12 or D_[i+2]&5120: continue
+        a,b=N[D_[i]],N[D_[i+1]];l=math.dist(a,b)
+        if l<1.2: continue
+        k=RWT.query(LineString([a,b]).buffer(1.2),'intersects')
+        if not len(k): continue
+        U=shapely.union_all([RAW[j] for j in k]);d=(b-a)/l;v=np.array([-d[1],d[0]])
+        for s in np.arange(.5,l-.4,.8):
+            m=a+d*s;free=LineString([m-v*3,m+v*3]).difference(U)
+            if not any(g.length>=1.1 and g.distance(shapely.Point(m))<1 for g in getattr(free,'geoms',[free])): D_[i+2]&=~12;slit+=1;break
+print('links: ways through slits closed',slit)
+# nothing drives or rides down under a pier, or into the water
+WAT=shapely.STRtree([Polygon(P2(w['p']),[P2(h) for h in w['h'] if len(h)>5]).buffer(0) for w in O['waters']])
+WP=[(Polygon(P2(f['p']),[P2(h) for h in f['h'] if len(h)>5]).buffer(0),f['y']) for f in O['wharves'] if f['y']>1];WPT=shapely.STRtree([w[0] for w in WP]);nw_=0
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&15 and not E[i+2]&4096:
+            for v in E[i:i+2]:
+                y=q(*N[v])
+                if y<-.3 and len(WAT.query(shapely.Point(N[v]),'within')) or any(y<WP[j][1]-.8 for j in WPT.query(shapely.Point(N[v]),'within')): E[i+2]&=~15;nw_+=1;break
+print('links: ways under piers closed',nw_)
+# nor along a station platform at street level: bikes stay off it
+PF=shapely.STRtree([Polygon(np.reshape(f['p'],(-1,2))).buffer(.25) for f in O['platforms'] if f.get('y') is None and len(f['p'])>5]);np_=0
+for E in(W['edges'],O['edges']):
+    for i in range(0,len(E),4):
+        if E[i+2]&12 and not E[i+2]&(3|4096):
+            l=LineString([N[E[i]],N[E[i+1]]])
+            if l.length>.3 and any(PF.geometries[j].intersection(l).length>.5*l.length for j in PF.query(l,'intersects')): E[i+2]&=~12;np_+=1
+print('links: ways along platforms closed',np_)
 print('links: ways into houses closed',walls[0],'into rail ramps',walls[1])
 E=np.array(W['edges']+O['edges']).reshape(-1,4)
 stop=[Polygon(P2(b['p'])).buffer(.7) for T in TT for b in T.get('buildings',[]) if len(b['p'])>5 and not b.get('u')]+[Polygon(P2(w['p'])).buffer(.5) for w in W['waters']+O['waters']]
