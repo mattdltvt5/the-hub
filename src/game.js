@@ -3,6 +3,7 @@ import W from "./data.js";
 import { car, paint as carPaint, SIZE, PROPS, RIDES, small, train, TRAIN, zakim } from "./vehicles.js";
 import { MORE, AREAS } from "./places.js";
 import { looks, sight, fieldProps } from "./landmarks.js";
+import { PAINT, LAYERS, BAYS, BARE, skin } from "./facades.js";
 import { textures, PRE, SURFACE, litterU, dresser } from "./ground.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
@@ -258,6 +259,7 @@ var Sy,
         DOORG: 23,
         SIGN: 24,
         SEATS: 25,
+        ...Object.fromEntries([...LAYERS, `TAR`, `PLANK`, `SLAB`].map((e, t) => [e, 26 + t])),
       }),
       (Cy = [
         [2, 2],
@@ -284,6 +286,10 @@ var Sy,
         [1, 1],
         [2, 1],
         [2, 1],
+        [1, 1],
+        [1, 1],
+        ...BAYS,
+        [1, 1],
         [1, 1],
         [1, 1],
       ]),
@@ -533,6 +539,7 @@ var Sy,
                 e.fillRect(r * 85 + 6, t * 146 + 78, 72, 16));
             }
         },
+        ...PAINT.map((f) => (e, t, n) => f(e, t, n, (e, n, c) => gy(e, n, c))),
       ]),
       (Ty = (e, t, n, r, i, a = 2) => {
         for (let o = 0; o < r; o++) ((e.fillStyle = i[(n() * i.length) | 0]), e.fillRect(n() * t, n() * t, 1 + n() * a, 1 + n() * a));
@@ -1399,7 +1406,7 @@ function bridgeMesh(x, p) {
     P = (o, y = 0) => [a[0] + na[0] * o, ha + y, a[1] + na[1] * o],
     Q = (o, y = 0) => [b[0] + nb[0] * o, hb + y, b[1] + nb[1] * o],
     [ol, or] = [p.c + p.l, -p.c - p.r],
-    top = (o1, o2, y) => x.quad(P(o1, y), Q(o1, y), Q(o2, y), P(o2, y), 0, 0, L / 3, Math.abs(o1 - o2) / 3, K.WHITE, !0),
+    top = (o1, o2, y) => x.quad(P(o1, y), Q(o1, y), Q(o2, y), P(o2, y), 0, 0, L / 3, Math.abs(o1 - o2) / 3, top.m, !0),
     wall = (o, y0, y1, yb0 = y0) => {
       (x.quad(P(o, y0), Q(o, yb0), Q(o, y1), P(o, y1), 0, 0, 1, 0.3, K.WHITE), x.quad(Q(o, yb0), P(o, y0), P(o, y1), Q(o, y1), 0, 0, 1, 0.3, K.WHITE));
     },
@@ -1408,6 +1415,7 @@ function bridgeMesh(x, p) {
     ga = q(...a),
     gb = q(...b),
     low = Math.min(ha - ga, hb - gb);
+  top.m = K.WHITE;
   if (k == 4) {
     let n = Math.max(1, Math.round(Math.abs(hb - ha) / 0.165));
     x.tint(`#b4afa4`);
@@ -1422,11 +1430,11 @@ function bridgeMesh(x, p) {
       x.quad(at(ol, e, h - 2 * r), at(or, e, h - 2 * r), at(or, e, h), at(ol, e, h), 0, 0, 1, 0.1, K.WHITE);
       x.quad(at(or, e, h - 2 * r), at(ol, e, h - 2 * r), at(ol, e, h), at(or, e, h), 0, 0, 1, 0.1, K.WHITE);
     }
-  } else if (foot) (x.tint(fied ? `#d9d5cc` : apple ? `#c9c6be` : `#b7b2a7`), top(ol, or, 0));
+  } else if (foot) (x.tint(fied ? `#d9d5cc` : apple ? `#c9c6be` : `#b7b2a7`), (top.m = K.SLAB), top(ol, or, 0));
   else if (k == 5) (x.tint(`#6f675e`), top(ol, or, 0));
   else {
     let c = p.c;
-    (x.tint(k == 2 ? `#50525a` : `#4a4c55`), top(c, -c, -T2));
+    (x.tint(k == 2 ? `#55575e` : `#505259`), (top.m = K.TAR), top(c, -c, -T2), (top.m = K.SLAB));
     x.tint(`#bdb8ad`);
     for (let [o, w] of [
       [c, p.l],
@@ -1464,7 +1472,7 @@ function bridgeMesh(x, p) {
     else wall(o, -th, 0);
     if (!(p.e & bit) || Math.max(ha - ga, hb - gb) < 0.45) continue;
     let H = k == 2 ? 0.85 : foot ? 1.15 : 1.15;
-    if (k == 2) (wall(o, 0, H), top(o - 0.12 * Math.sign(o), o + 0.12 * Math.sign(o), H));
+    if (k == 2) (wall(o, 0, H), (top.m = K.WHITE), top(o - 0.12 * Math.sign(o), o + 0.12 * Math.sign(o), H));
     else {
       let base = fied ? 0.55 : foot ? 0.12 : 0.42;
       (wall(o, 0, base), wall(o - 0.16 * Math.sign(o), 0, base), top(o, o - 0.16 * Math.sign(o), base));
@@ -1675,7 +1683,7 @@ function railsIn(x, rails, test) {
       y = f.y;
     y2(tris, C2(f.p), f.h);
     x.tint(y > 1 ? `#a8957c` : `#b8a88f`);
-    for (let i = 0; i < tris.length; i += 9) x.tri(...[0, 3, 6].map((o) => [tris[i + o], y, tris[i + o + 2]]), [0, 0], [1, 0], [0, 1], K.WHITE, !0);
+    for (let i = 0; i < tris.length; i += 9) x.tri(...[0, 3, 6].map((o) => [tris[i + o], y, tris[i + o + 2]]), [0, 0], [1, 0], [0, 1], K.PLANK, !0);
     for (let ring of [f.p, ...f.h].map((e) => C2(e)))
       for (let i = 0; i < ring.length; i++) {
         let a = ring[i],
@@ -2314,7 +2322,7 @@ function* ground(e, D, put, r, n, t) {
       0.1,
     );
     // cars nose in; the angle is stored the way kerbside parking stores it
-    D.stalls[e + 3] && !lowDeck(x, z) && r.parked.push([x, z, Math.PI / 2 - a]);
+    D.stalls[e + 3] && !lowDeck(x, z) && Math.hypot(q(x + 2, z) - q(x - 2, z), q(x, z + 2) - q(x, z - 2)) < 0.4 && r.parked.push([x, z, Math.PI / 2 - a]);
   }
   D === W && !s.length && s.push(-984, 0, -744, -984, 0, -743.99, -983.99, 0, -744);
   (put(`stall`, s, { color: 0xc9c7c0 }, 4, 0.2), (s = []));
@@ -2386,6 +2394,19 @@ function* ground(e, D, put, r, n, t) {
     d = [];
   yield;
   for (let e of D.roads) (e.k == 1 || e.k == 2) && v2(d, C2(e.p), e.w, 0, 24);
+  // where a bridge comes down to the ground the street goes on below it, so that no paving shows through
+  spanCells || spanGrid();
+  for (let p of W.pieces) {
+    if (p.k != 1 && p.k != 2) continue;
+    let [x, z] = [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2],
+      [A, B] = [p.ha - q(...p.a), p.hb - q(...p.b)];
+    if (Math.max(A, B) > 0.7 || Math.min(A, B) < -0.5 || (D === W ? !inCore(x, z, 0) : inCore(x, z, 0) || W.key(x, z) != D.key)) continue;
+    if (E4(x, z) == 2) continue;
+    let c = p.c,
+      P = (o) => [p.a[0] + p.na[0] * o, 0, p.a[1] + p.na[1] * o],
+      Q = (o) => [p.b[0] + p.nb[0] * o, 0, p.b[1] + p.nb[1] * o];
+    d.push(...P(c), ...Q(c), ...Q(-c), ...P(c), ...Q(-c), ...P(-c));
+  }
   s = [];
   yield;
   for (let e of D.roads) (e.k == 1 || e.k == 2) && v2(s, C2(e.p), e.w + 1.2);
@@ -2842,12 +2863,109 @@ function* ground(e, D, put, r, n, t) {
 }
 function pal() {
   let S = [`#ffffff`, `#f3dccf`, `#e9cdbf`, `#ffe9d8`, `#dcc6bc`],
-    C = [`#ffffff`, `#f4dcd2`, `#ffd9c4`, `#e2c0b2`, `#fff0e4`],
-    w = [K.BROWN, K.BRICK, K.LIME, K.GRID, K.GLASS],
+    C = [`#ffffff`, `#f4dcd2`, `#ffd9c4`, `#e2c0b2`, `#fff0e4`, `#d9cfc8`, `#c9a79a`],
+    w = skin(K, [K.BROWN, K.BRICK, K.LIME, K.GRID, K.GLASS]),
     T = [K.GBROWN, K.GBRICK, K.GLIME, K.LOBBY, K.LOBBY];
   return [S, C, w, T];
 }
 // the same building with plain walls: what you see of it from a few blocks away
+// the cap along the top of a wall
+function cope(x, e, u, d, f, c) {
+  if (f < 1.2) return;
+  let b = (d[1] - u[1]) / f,
+    S = -(d[0] - u[0]) / f,
+    o = 0.11,
+    col = x.col.clone();
+  x.tint(e.s == 1 ? `#b9ab98` : e.s == 4 ? `#7d8a92` : `#c9c3b6`);
+  let P = (p, y, k) => [p[0] + b * k, y, p[1] + S * k];
+  (x.quad(P(u, c - 0.34, o), P(d, c - 0.34, o), P(d, c + 0.06, o), P(u, c + 0.06, o), 0, 0, f / 3, 0.15, K.TRIM),
+    x.quad(P(u, c + 0.06, o), P(d, c + 0.06, o), P(d, c + 0.06, -0.25), P(u, c + 0.06, -0.25), 0, 0, f / 3, 0.15, K.TRIM, !0));
+  x.col.copy(col);
+}
+// an iron fire escape down the side of an old brick house, one for some of them
+function esc(x, e, u, d, f, g, c, fl) {
+  if (e.s != 1 || !e.r || e.k % 4 || f < 5 || c - g < 9 || c - g > 24 || esc.k === e) return;
+  esc.k = e;
+  let v = (d[0] - u[0]) / f,
+    y = (d[1] - u[1]) / f,
+    [b, S] = [y, -v],
+    [mx, mz] = [(u[0] + d[0]) / 2, (u[1] + d[1]) / 2];
+  // room for it, and nothing to ride into
+  if (E4(mx + b * 1.6, mz + S * 1.6) == 5 || E4(mx + b * 1.2, mz + S * 1.2) == 4) return;
+  let A = Math.atan2(y, v),
+    col = x.col.clone(),
+    P = (s, h, o) => [mx + v * s + b * o, h, mz + y * s + S * o],
+    bar = (s, h, o, w, hh, dd) => x.box(mx + v * s + b * o, h, mz + y * s + S * o, w, hh, dd, K.WHITE, A);
+  x.tint(`#2b2d2e`);
+  let n = Math.floor((c - g - 4.4) / fl);
+  for (let k = 0; k <= n; k++) {
+    let h = g + 4.1 + k * fl;
+    (bar(0, h, 0.5, 3, 0.06, 0.95), bar(0, h + 0.95, 0.95, 3, 0.05, 0.05), bar(0, h + 0.5, 0.95, 3, 0.04, 0.04));
+    for (let s of [-1.48, 1.48]) (bar(s, h + 0.95, 0.5, 0.05, 0.05, 0.95), bar(s, h, 0.95, 0.05, 1, 0.05));
+    if (k < n) {
+      let t = k % 2 ? 1 : -1;
+      for (let [a, q] of [
+        [0.35, 0.8],
+        [0.8, 0.35],
+      ])
+        x.quad(P(-1.2 * t, h + 0.06, a), P(-1.2 * t, h + 0.06, q), P(1.1 * t, h + fl, q), P(1.1 * t, h + fl, a), 0, 0, 1, 1, K.WHITE);
+    }
+  }
+  x.col.copy(col);
+}
+// sheds and kiosks: a steel door, a vent, a lamp over the door, a flat roof that sticks out
+function hut(x, e, u, d, f, g, c, front) {
+  let v = (d[0] - u[0]) / f,
+    y = (d[1] - u[1]) / f,
+    [b, S] = [y, -v],
+    col = x.col.clone(),
+    P = (s, h, o) => [u[0] + v * s + b * o, h, u[1] + y * s + S * o],
+    face = (s, w, h0, h1, o, t) => (x.tint(t), x.quad(P(s, h0, o), P(s + w, h0, o), P(s + w, h1, o), P(s, h1, o), 0, 0, 1, 1, K.WHITE));
+  cope(x, e, u, d, f, c);
+  let H = c - g;
+  if (front && f > 1.7 && H > 2.3) {
+    let m = f / 2 - 0.5;
+    (face(m - 0.09, 1.18, g, g + 2.17, 0.03, `#2f3234`), face(m, 1, g, g + 2.08, 0.045, [`#4f6a72`, `#6d3b32`, `#5c6158`, `#3c4d68`][e.k % 4]));
+    face(m + 0.84, 0.07, g + 0.95, g + 1.1, 0.06, `#c9c9c4`);
+    H > 2.7 && face(m + 0.36, 0.28, g + 2.3, g + 2.45, 0.08, `#fff3d0`);
+  } else if (f > 1.8 && H > 2) for (let k = 0; k < 5; k++) face(f / 2 - 0.45, 0.9, c - 0.95 + k * 0.1, c - 0.9 + k * 0.1, 0.03, `#34383a`);
+  x.col.copy(col);
+}
+// stair heads and machine rooms on the larger roofs
+function onRoof(x, e) {
+  if (e.m || e.h < 13) return;
+  let p = C2(e.p),
+    a = 0,
+    X = 0,
+    Z = 0;
+  p.forEach((q, i) => {
+    let r = p[(i + 1) % p.length],
+      c = q[0] * r[1] - r[0] * q[1];
+    ((a += c / 2), (X += (q[0] + r[0]) * c), (Z += (q[1] + r[1]) * c));
+  });
+  if (Math.abs(a) < 180) return;
+  ((X /= 6 * a), (Z /= 6 * a));
+  let i = 0;
+  p.forEach((q, j) => {
+    let [r, s] = [p[(j + 1) % p.length], p[(i + 1) % p.length]];
+    Math.hypot(r[0] - q[0], r[1] - q[1]) > Math.hypot(s[0] - p[i][0], s[1] - p[i][1]) && (i = j);
+  });
+  let q = p[(i + 1) % p.length],
+    A = Math.atan2(q[1] - p[i][1], q[0] - p[i][0]),
+    z = Math.min(9, Math.sqrt(Math.abs(a)) * 0.26),
+    [c, s] = [Math.cos(A), Math.sin(A)],
+    holes = (e.o || []).map(C2);
+  for (let [o, w, d, h, t] of [
+    [0, z * 1.5, z, 2.9, `#a39d92`],
+    [z * 1.35, 2.4, 1.8, 1.5, `#c5c8c8`],
+    [-z * 1.3, 2.8, 2, 1.2, `#b4b8b8`],
+  ]) {
+    let ok = [-1, 1].every((f) => [-1, 1].every((g) => w2(X + c * (o + (f * w) / 2) - (s * g * d) / 2, Z + s * (o + (f * w) / 2) + (c * g * d) / 2, p)));
+    if (!ok || holes.some((l) => w2(X + c * o, Z + s * o, l))) continue;
+    (x.tint(t), x.box(X + c * o, e.h - 0.05, Z + s * o, w, h, d, K.TRIM, A));
+  }
+  x.tint(`#ffffff`);
+}
 function raiseFar(x, e) {
   let [S, C, w] = (raise.pal ??= pal()),
     p = e.p,
@@ -2856,7 +2974,7 @@ function raiseFar(x, e) {
     e.s == 0
       ? S[e.k % 5]
       : e.s == 1
-        ? C[e.k % 5]
+        ? C[e.k % C.length]
         : e.s == 4
           ? [`#ffffff`, `#cfe3ea`, `#d9d2c2`][e.k % 3]
           : [`#ffffff`, `#f6ecdc`, `#e6e2dc`, `#efe0cf`][e.k % 4],
@@ -2875,11 +2993,11 @@ function raiseFar(x, e) {
         p[r * 2 + 1],
         k < -1 ? Math.max(0, -k - 1.6) : -1.5,
         e.h,
-        k < -1 && e.r ? (e.s < 2 ? K.BLANK : K.TRIM) : w[e.s],
-        k < -1 && e.r ? { metric: 4.5 } : o,
+        k < -1 && e.r ? (e.s < 2 ? K.SIDE : K.TRIM) : w(e),
+        k < -1 && e.r ? (e.s < 2 ? { bay: 4.4, floor: 3.6 } : { metric: 4.5 }) : o,
       );
   }
-  (x.tint(`#ffffff`), x.flat(C2(p), e.h, K.ROOF, (e.o || []).map(C2)));
+  (x.tint(`#ffffff`), x.flat(C2(p), e.h, K.ROOF, (e.o || []).map(C2)), onRoof(x, e));
 }
 function raise(x, e) {
   let [S, C, w, T] = (raise.pal ??= pal());
@@ -2890,7 +3008,7 @@ function raise(x, e) {
         e.s == 0
           ? S[e.k % 5]
           : e.s == 1
-            ? C[e.k % 5]
+            ? C[e.k % C.length]
             : e.s == 4
               ? [`#ffffff`, `#cfe3ea`, `#d9d2c2`][e.k % 3]
               : [`#ffffff`, `#f6ecdc`, `#e6e2dc`, `#efe0cf`][e.k % 4];
@@ -2901,6 +3019,14 @@ function raise(x, e) {
       s = e.m ? 3.3 : 0,
       c = e.h - s;
     x.y = e.y;
+    // a hut shows its door on the longest side
+    let long = -1,
+      hutBrick = e.s == 1 && e.k % 2 == 0,
+      porch = !1;
+    for (let s = 0, m = 0; s < n && e.h < 4.2; s++) {
+      let l = Math.hypot(t[(s + 1) % n][0] - t[s][0], t[(s + 1) % n][1] - t[s][1]) + (e.e[s] == 1 ? 3 : 0);
+      e.e[s] >= 0 && l > m && ((m = l), (long = s));
+    }
     for (let s = 0; s < n; s++) {
       let l = e.e[s];
       if (l == -1 && !e.m) continue;
@@ -2916,26 +3042,42 @@ function raise(x, e) {
         l >= 0 && f2(u[0], u[1], d[0], d[1], e.h),
         l < -1 && (!e.r || e.u) && c - p > (e.u ? 2.5 : 5) && f > 2)
       ) {
-        x.wall(...u, ...d, p, c, w[e.s], { bay: a, floor: i });
+        x.wall(...u, ...d, p, c, w(e), { bay: a, floor: i });
         continue;
       }
       if (l < -1 || (l == 0 && e.r && f > 9)) {
-        x.wall(...u, ...d, p, c, e.s < 2 ? K.BLANK : K.TRIM, { metric: 4.5 });
+        e.s < 2 && c - p > 2.6
+          ? x.wall(...u, ...d, p, c, K.SIDE, { bay: 4.4, floor: i })
+          : x.wall(...u, ...d, p, c, e.s < 2 ? K.BLANK : K.TRIM, { metric: 4.5 });
+        l == 0 && (cope(x, e, u, d, f, c), esc(x, e, u, d, f, g, c, i));
         continue;
       }
       if (e.h < 4.2 || f < 0.9) {
-        x.wall(...u, ...d, g, c, e.s == 1 ? K.BLANK : K.TRIM, { metric: 4 });
+        (x.wall(...u, ...d, g, c, hutBrick ? K.BLANK : K.TRIM, { metric: 4 }), e.h < 4.2 && f > 0.5 && hut(x, e, u, d, f, g, c, s == long));
         continue;
       }
       let _ = e.g && l == 1 ? K.SHOP : T[e.s];
       l == 1
-        ? (x.wall(...u, ...d, g, g + o, f < 2.3 && !e.g ? w[e.s] : _, { bay: a, floor: 99, off: f < 4.5 && !e.g ? 0.5 : 0 }),
-          x.wall(...u, ...d, g + o, c, w[e.s], { bay: a, floor: i }))
-        : x.wall(...u, ...d, g, c, w[e.s], { bay: a, floor: i });
+        ? (x.wall(...u, ...d, g, g + o, f < 2.3 && !e.g ? w(e) : _, { bay: a, floor: 99, off: f < 4.5 && !e.g ? 0.5 : 0 }),
+          x.wall(...u, ...d, g + o, c, w(e), { bay: a, floor: i }))
+        : x.wall(...u, ...d, g, c, w(e), { bay: a, floor: i });
       let v = (d[0] - u[0]) / f,
         y = (d[1] - u[1]) / f,
         b = y,
         S = -v;
+      l == 1 && e.h < 45 ? 0 : e.m || cope(x, e, u, d, f, c);
+      l == 0 && esc(x, e, u, d, f, g, c, i);
+      // a canopy over the way in of offices and apartment houses
+      if (l == 1 && !porch && !e.r && !e.g && f > 9 && e.h > 9 && E4((u[0] + d[0]) / 2 + b * 3, (u[1] + d[1]) / 2 + S * 3) != 4) {
+        porch = !0;
+        let A = Math.atan2(y, v),
+          [X, Z] = [(u[0] + d[0]) / 2 + b * 0.95, (u[1] + d[1]) / 2 + S * 0.95];
+        x.tint([`#3a3f44`, `#6b4a33`, `#d8d4ca`, `#2f4a44`][e.k % 4]);
+        x.box(X, g + 2.9, Z, 4.4, 0.22, 1.9, K.WHITE, A);
+        x.tint(`#33383b`);
+        for (let o of [-1.9, 1.9]) x.box(X + v * o + b * 0.75, g, Z + y * o + S * 0.75, 0.12, 2.9, 0.12, K.WHITE, A);
+        x.tint(r);
+      }
       if (l == 1 && e.h < 45) {
         let t = (e, t, n, r) => {
           let i = n * 0.6,
@@ -3005,7 +3147,7 @@ function raise(x, e) {
       for (let n = 0; n < t.length; n++) {
         let r = t[n],
           o = t[(n + 1) % t.length];
-        (x.wall(...r, ...o, 0, c, w[e.s], { bay: a, floor: i }), x.wall(...o, ...r, 0, c, w[e.s], { bay: a, floor: i }));
+        (x.wall(...r, ...o, 0, c, w(e), { bay: a, floor: i }), x.wall(...o, ...r, 0, c, w(e), { bay: a, floor: i }));
       }
     x.tint(`#ffffff`);
     let u = !1;
@@ -3055,7 +3197,7 @@ function raise(x, e) {
           );
         }
         x.flat(o, e.h, K.ROOF);
-      } else for (let r = 0; r < n; r++) e.e[r] != -1 && x.wall(...t[r], ...t[(r + 1) % n], c, e.h, w[e.s], { bay: a, floor: i });
+      } else for (let r = 0; r < n; r++) e.e[r] != -1 && x.wall(...t[r], ...t[(r + 1) % n], c, e.h, w(e), { bay: a, floor: i });
     }
     u || x.flat(t, e.h, K.ROOF, l);
     let d = 0,
@@ -3143,11 +3285,11 @@ vLay=aLay;vT=uv;vUp=normal.y;vXZ=position.xz;`,
             .replace(
               `#include <common>`,
               `#include <common>
-uniform sampler2DArray uTex;uniform float uNight,uSnow;varying float vUp;varying vec2 vXZ;uniform vec2 uBay[${Cy.length}];flat varying vec2 vLay;varying vec2 vT;float gGlass;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`,
+uniform sampler2DArray uTex;uniform float uNight,uSnow;varying float vUp;varying vec2 vXZ;uniform vec2 uBay[${Cy.length}];flat varying vec2 vLay;varying vec2 vT;float gGlass;float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}`,
             )
             .replace(
               `#include <map_fragment>`,
-              `vec4 tx=texture(uTex,vec3(vT,vLay.x));diffuseColor.rgb*=tx.rgb;gGlass=1.-tx.a;int li=int(vLay.x+.5);{if(li==${K.SHOP}){vec2 cid=floor(vT*uBay[li]);vec2 cuv=fract(vT*uBay[li]);vec2 sd=vec2(cid.x+vLay.y*7.13+floor(vXZ.x/9.)*.37,cid.y+vLay.y*3.7+floor(vXZ.y/9.)*.71);float k1=h21(sd+1.7),k2=h21(sd+9.1),k3=h21(sd+23.4);
+              `vec4 tx=texture(uTex,vec3(vT,vLay.x));diffuseColor.rgb*=tx.rgb;gGlass=1.-tx.a;int li=int(vLay.x+.5);${BARE(K)}{if(li==${K.SHOP}){vec2 cid=floor(vT*uBay[li]);vec2 cuv=fract(vT*uBay[li]);vec2 sd=vec2(cid.x+vLay.y*7.13+floor(vXZ.x/9.)*.37,cid.y+vLay.y*3.7+floor(vXZ.y/9.)*.71);float k1=h21(sd+1.7),k2=h21(sd+9.1),k3=h21(sd+23.4);
 if(gGlass>.5){vec2 g=vec2((cuv.x-.07)/.86,(cuv.y-.131)/.586);vec3 c=mix(vec3(.72,.47,.22),vec3(.42,.5,.5),step(.6,k2))*(.28+.6*g.y);int ty=int(k1*6.);
 if(ty==0){float rw=floor(g.y*4.),it=floor(g.x*12.);float h=h21(vec2(it,rw)+k2*50.);vec2 f=vec2(fract(g.x*12.),fract(g.y*4.));if(f.y<.35+.5*h&&f.x<.82&&g.y<.99)c=mix(c,.12+.6*fract(vec3(h*7.,h*11.+.3,h*17.+.6)),.85);if(f.y>.93)c*=.35;}
 else if(ty==1){for(int i=0;i<3;i++){float fx=.2+.3*float(i),h=h21(vec2(float(i),k2*40.));vec2 p=vec2((g.x-fx)*1.25,g.y);float body=smoothstep(.02,.0,abs(p.x)-mix(.075,.05,smoothstep(.25,.62,p.y))-.03*step(.5,p.y)*step(p.y,.62));if(p.y>.08&&p.y<.66&&body>.5)c=.05+.55*fract(vec3(h*5.,h*9.+.2,h*13.+.5));if(length(p-vec2(0.,.73))<.045)c=vec3(.75,.7,.62);}if(g.y<.07)c=vec3(.5,.45,.38);}
@@ -8194,6 +8336,16 @@ function uS(e, t = 0.016) {
   let o = lS($.x + n, $.z + r) + $.oF,
     s = lS($.x - n, $.z - r) + $.oB,
     c = (o + s) / 2 + a;
+  // a small ledge is rolled over, up or down, not snapped to
+  let dg = ($.pg ?? $.gy) - $.gy,
+    low = c - a,
+    step = low - ($.cg ?? low),
+    far = Math.abs($.v) * t * 0.3 + 0.015;
+  // leaving a ledge: the height over the ground grew because the ground fell away, not because the bike rose
+  (dg > 0.08 && dg < 1.1 && ($.dr = ($.dr || 0) + dg), ($.dr = hS ? 0 : Math.min($.dr || 0, a)), (c -= $.dr));
+  (($.pg = $.gy), ($.cg = low), (hS || Math.abs(step) > 1.6) && ($.st = 0));
+  !hS && Math.abs(step) > far && Math.abs(step) < 1.6 && ($.st = Math.max(-0.95, Math.min(0.95, ($.st || 0) - step + Math.sign(step) * far)));
+  (($.st = ($.st || 0) * Math.exp(-t * (5 + Math.abs($.v)))), (c += $.st));
   (($.vy_ = c),
     ($.cy = hS || $.cy === void 0 ? c : $.cy + (c - $.cy) * (1 - Math.exp(-t * 5.5))),
     b9.position.set($.x, c + ($.bob || 0) + ($.sus || 0) + ($.lift || 0) * 0.54, $.z),

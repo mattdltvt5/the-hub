@@ -112,7 +112,7 @@ export const textures = (make) => ({
 export const PRE = `
 uniform vec3 uLitA,uLitB,uLitC;uniform float uLit,uFine;
 vec3 lit(vec3 base,vec2 p,float s,float dens,float near){
- vec2 g=p/s,i=floor(g),f=fract(g)-.5;float h=hN(i+3.1),k=hN(i+5.5);
+ p+=(vec2(nN(p*1.9),nN(p*1.9+17.))-.5)*.55;vec2 g=p/s,i=floor(g),f=fract(g)-.5;float h=hN(i+3.1),k=hN(i+5.5);
  f-=(vec2(hN(i+7.7),hN(i+1.3))-.5)*.5;float a=h*91.;f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;
  float d=length(vec2(f.x,f.y*(1.9+k)))+abs(f.y)*.25,w=fwidth(g.x)+fwidth(g.y);
  float m=(1.-smoothstep(.2,.22+w,d))*step(h,dens)*near;
@@ -131,7 +131,9 @@ diffuseColor.rgb*=1.-.5*k*near;
 diffuseColor.rgb*=1.-.22*smoothstep(.72,.9,nN(vW*.55+50.));}${litter(".035")}`,
   paving: `{vec2 s=floor(vW/1.5);float h=hN(s);diffuseColor.rgb*=.93+.13*h;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.04,.99,.9),hN(s+4.));
 float st=smoothstep(.62,.85,nN(vW*.7+11.)*.7+nN(vW*3.1)*.3);diffuseColor.rgb*=1.-.16*st;
-vec2 g=fract(vW*2.3+.5)-.5;float gum=step(.965,hN(floor(vW*2.3+.5)))*(1.-smoothstep(.07,.1,length(g)));diffuseColor.rgb*=1.-.28*gum*near;}${litter(".22")}`,
+vec2 g=fract(vW*2.3+.5)-.5;float gum=step(.965,hN(floor(vW*2.3+.5)))*(1.-smoothstep(.07,.1,length(g)));diffuseColor.rgb*=1.-.28*gum*near;}
+{float up=dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz),b=smoothstep(.975,.945,up+(nN(vW*.6)-.5)*.02),n=nN(vW*.9)*.6+nN(vW*5.)*.4;
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.05,.085,.022),vec3(.14,.15,.06),n),b);}${litter(".22")}`,
   brick: `{float a=nN(vW*.17+2.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.84,.86),smoothstep(.45,.8,a));
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.1,.13,.06),.35*smoothstep(.66,.9,nN(vW*.31+17.)*.7+nN(vW*2.3)*.3));}${litter(".3")}`,
   grass: `${twice(".55", ".137")}

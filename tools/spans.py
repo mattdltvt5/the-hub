@@ -81,6 +81,11 @@ def shore():
     for b,a in zip(*np.nonzero(L-new>.5)):
         p=Point(D['x0']+a*D['s'],D['z0']+b*D['s'])
         if SEA.distance(p)<90 and not len(far.query(p,'dwithin',distance=24)): out[b,a]=new[b,a];n+=1
+    # a hump on the quay beside the Summer Street bridge, too close to it for the rule above
+    for x,z,r,y in((1772,222,40,2.),):
+        for b in range(int((z-r-D['z0'])/8),int((z+r-D['z0'])/8)+2):
+            for a in range(int((x-r-D['x0'])/8),int((x+r-D['x0'])/8)+2):
+                if math.hypot(D['x0']+a*8-x,D['z0']+b*8-z)<r and out[b,a]>y: out[b,a]=y;n+=1
     # round off what is left of the steps
     ch=ndimage.binary_dilation(out!=old,iterations=1);sm=ndimage.uniform_filter(out,3);L=np.where(ch&(out>.5),np.minimum(old,np.where(sm>.5,(out+sm)/2,out)),out)
     def at(G,x,z):
@@ -718,6 +723,49 @@ for n_,i in enumerate(lo_):
     else: T.setdefault('paths',[]).append(dict(p=pp,w=3.0,b=0,s=0))
 SP=[s for i,s in enumerate(SP) if i not in low]
 print('links: low decks laid on the ground',len(low),'ways',ne)
+# ---- no ground sticks out through a road bridge
+def poke():
+    PT_=[]
+    for s in SP:
+        if s['k'] not in(1,2): continue
+        p=np.array(s['p'],float).reshape(-1,2)/10
+        for i in range(len(p)-1):
+            l=math.dist(p[i],p[i+1])
+            if l<.05: continue
+            u=(p[i+1]-p[i])/l;n=np.array([-u[1],u[0]])
+            for t in(0,.5,1):
+                for o in(-.5,-.25,0,.25,.5):
+                    x,z=p[i]+u*l*t+n*s['w']*o
+                    if X0+24<x<X1-24 and Z0+24<z<Z1-24: PT_.append((x,z,(s['h'][i]*(1-t)+s['h'][i+1]*t)/100))
+    k=0
+    for _ in range(12):
+        bad=0
+        for x,z,h_ in PT_:
+            e=q(x,z)-h_
+            if not .06<e<2: continue
+            fx=(x-D['x0'])/8;fz=(z-D['z0'])/8;a,b=int(fx),int(fz);u,v=fx-a,fz-b;w=np.array([[(1-u)*(1-v),u*(1-v)],[(1-u)*v,u*v]])
+            L[b:b+2,a:a+2]-=w*(e-.03)/(w*w).sum();bad+=1
+        k=k or bad
+        if not bad: break
+    print('links: ground pressed below road bridges at',k,'points, left',bad)
+poke()
+# ---- a deck that stops just above the ground comes down to it over its last metres
+CN_=collections.Counter(tuple(s['p'][2*i:2*i+2]) for s in SP for i in range(len(s['h'])));WH_=unary_union([Polygon(P2(w['p'])).buffer(1) for w in O.get('wharves',[])]);tap=0
+for s in SP:
+    if s['k'] not in(0,3): continue
+    p=np.array(s['p'],float).reshape(-1,2)/10
+    for way in(1,-1):
+        I=list(range(len(p)))[::way];x,z=p[I[0]]
+        if CN_[tuple(s['p'][2*I[0]:2*I[0]+2])]>1 or not(X0+24<x<X1-24 and Z0+24<z<Z1-24) or WH_.contains(Point(x,z)): continue
+        g=s['h'][I[0]]/100-q(x,z)
+        if not .2<g<1.25: continue
+        d=[0.]
+        for a_,b_ in zip(I,I[1:]): d.append(d[-1]+math.dist(p[a_],p[b_]))
+        stop=next((d[j] for j in range(1,len(I)) if CN_[tuple(s['p'][2*I[j]:2*I[j]+2])]>1),d[-1]);R_=min(stop,max(6,g/.06))
+        if R_<.1 or g/R_>.2: continue
+        for j,i in enumerate(I): s['h'][i]-=int(round((g-.03)*100*max(0,1-d[j]/R_)))
+        tap+=1
+print('links: deck ends brought down to the ground',tap)
 # ---- short ramps wherever a ride would still meet a ledge at the edge of a deck
 def ledges(close=False):
     pcs=[];T2_=.17
