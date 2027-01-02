@@ -8343,9 +8343,9 @@ function uS(e, t = 0.016) {
     far = Math.abs($.v) * t * 0.3 + 0.015;
   // leaving a ledge: the height over the ground grew because the ground fell away, not because the bike rose
   (dg > 0.08 && dg < 1.1 && ($.dr = ($.dr || 0) + dg), ($.dr = hS ? 0 : Math.min($.dr || 0, a)), (c -= $.dr));
-  (($.pg = $.gy), ($.cg = low), (hS || Math.abs(step) > 1.6) && ($.st = 0));
-  !hS && Math.abs(step) > far && Math.abs(step) < 1.6 && ($.st = Math.max(-0.95, Math.min(0.95, ($.st || 0) - step + Math.sign(step) * far)));
-  (($.st = ($.st || 0) * Math.exp(-t * (5 + Math.abs($.v)))), (c += $.st));
+  (($.pg = $.gy), ($.cg = low), (hS || Math.abs(step) > 1.6) && ($.ease = 0));
+  !hS && Math.abs(step) > far && Math.abs(step) < 1.6 && ($.ease = Math.max(-0.95, Math.min(0.95, ($.ease || 0) - step + Math.sign(step) * far)));
+  (($.ease = ($.ease || 0) * Math.exp(-t * (5 + Math.abs($.v)))), (c += $.ease));
   (($.vy_ = c),
     ($.cy = hS || $.cy === void 0 ? c : $.cy + (c - $.cy) * (1 - Math.exp(-t * 5.5))),
     b9.position.set($.x, c + ($.bob || 0) + ($.sus || 0) + ($.lift || 0) * 0.54, $.z),
