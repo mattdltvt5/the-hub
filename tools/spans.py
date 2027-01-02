@@ -72,6 +72,32 @@ while grow:
     for s in steps[:]:
         if (ends[key(s['a'])] or ends[key(s['b'])]) and not (plain[key(s['a'])] and plain[key(s['b'])] and not s['n']) :
             steps=[t for t in steps if t is not s];s['stair']=1;S.append(s);ends[key(s['a'])]+=1;ends[key(s['b'])]+=1;grow=True
+# ---- the survey saw roofs, cranes and ships along the harbor as ground: lumps narrower than some 40 m go, down to quay level
+from scipy import ndimage
+def shore():
+    global L
+    f=np.add.outer((np.arange(5)-2)**2,(np.arange(5)-2)**2)<=6.3;low=ndimage.grey_opening(L,footprint=f);new=np.maximum(low,np.minimum(L,2.8))
+    far=shapely.STRtree([Point((s['a']+s['b'])/2) for s in S if s['cls'] not in FOOT]);old=L.copy();n=0;out=L.copy()
+    for b,a in zip(*np.nonzero(L-new>.5)):
+        p=Point(D['x0']+a*D['s'],D['z0']+b*D['s'])
+        if SEA.distance(p)<90 and not len(far.query(p,'dwithin',distance=24)): out[b,a]=new[b,a];n+=1
+    # round off what is left of the steps
+    ch=ndimage.binary_dilation(out!=old,iterations=1);sm=ndimage.uniform_filter(out,3);L=np.where(ch&(out>.5),np.minimum(old,np.where(sm>.5,(out+sm)/2,out)),out)
+    def at(G,x,z):
+        i=min(max((x-D['x0'])/D['s'],0),D['w']-1.001);j=min(max((z-D['z0'])/D['s'],0),D['h']-1.001);a,b=int(i),int(j);u,v=i-a,j-b
+        return (G[b,a]*(1-u)+G[b,a+1]*u)*(1-v)+(G[b+1,a]*(1-u)+G[b+1,a+1]*u)*v
+    m=0
+    for T in [W]+list(O['tiles'].values()):
+        for v in T.values():
+            if not isinstance(v,list): continue
+            for o in v:
+                if not isinstance(o,dict) or not isinstance(o.get('y'),(int,float)): continue
+                P=[(o['x'],o['z'])] if 'x' in o else list(zip(o['p'][::2],o['p'][1::2])) if isinstance(o.get('p'),list) else []
+                if not P: continue
+                d=min(at(old,*c) for c in P)-min(at(L,*c) for c in P)
+                if abs(d)>.05: o['y']=round(o['y']-d,1);m+=1
+    print('shore: lumps lowered',n,'points, things on them',m)
+shore()
 # a footbridge starts to climb on its approach: take in the unbranched path that leads to it
 at=collections.defaultdict(list)
 for u in under:

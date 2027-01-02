@@ -1729,7 +1729,9 @@ function railsIn(x, rails, test) {
           x.quad([b[0], y - d, b[1]], [a[0], y - d, a[1]], [a[0], y, a[1]], [b[0], y, b[1]], 0, 0, 1, 1, K.WHITE));
         x.tint(`#54483b`);
         for (let s = 1; s < L; s += y > 1 ? 7 : 14)
-          x.box(a[0] + ((b[0] - a[0]) * s) / L, -2, a[1] + ((b[1] - a[1]) * s) / L, 0.32, y > 1 ? y + 2.5 : 4, 0.32, K.WHITE);
+          // (no piles where the quay meets the land)
+          q(a[0] + ((b[0] - a[0]) * s) / L, a[1] + ((b[1] - a[1]) * s) / L) < y - 0.4 &&
+            x.box(a[0] + ((b[0] - a[0]) * s) / L, -2, a[1] + ((b[1] - a[1]) * s) / L, 0.32, y > 1 ? y + 2.5 : 4, 0.32, K.WHITE);
       }
   }
   for (let [a, b, h, y, wide] of W.O.portals) {
@@ -5006,6 +5008,31 @@ var NB = 120,
 function keepRight(k, w) {
   return !(k & 3) || k & 4096 || w < 5.2 ? 0 : w >= 7.4 ? w / 2 - 3 : w / 2 - 1.7;
 }
+// some streets have their only bike lane on the left: 1 when that is so for a rider going from a to b
+var leftGrid;
+function laneLeft([a, b], [c, d]) {
+  if (!leftGrid) {
+    leftGrid = new Map();
+    for (let T of [W, ...W.tiles.values()])
+      for (let e of T.roads)
+        if (e.k == 1 && e.o && !e.cl != !e.cr)
+          for (let i = 0; i + 3 < e.p.length; i += 2) {
+            let p = e.p.slice(i, i + 4);
+            for (let u = Math.floor((Math.min(p[0], p[2]) - 2) / 32); u <= Math.floor((Math.max(p[0], p[2]) + 2) / 32); u++)
+              for (let v = Math.floor((Math.min(p[1], p[3]) - 2) / 32); v <= Math.floor((Math.max(p[1], p[3]) + 2) / 32); v++)
+                nb(leftGrid, u * 4096 + v, [...p, e.cl ? 1 : -1]);
+          }
+  }
+  let x = (a + c) / 2,
+    z = (b + d) / 2,
+    L = Math.hypot(c - a, d - b) || 1;
+  for (let [e, f, g, h, s] of leftGrid.get(Math.floor(x / 32) * 4096 + Math.floor(z / 32)) || []) {
+    let [u, v] = E2(x, z, e, f, g, h),
+      o = ((c - a) * (g - e) + (d - b) * (h - f)) / L / (Math.hypot(g - e, h - f) || 1);
+    if (Math.hypot(u - x, v - z) < 1.5 && Math.abs(o) > 0.9) return o * s > 0 ? 1 : 0;
+  }
+  return 0;
+}
 // whether a bike could roll straight from one spot to another: no wall, water, post or ledge between them
 function rolls(a, b, y) {
   let l = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -5296,7 +5323,7 @@ var db = (e, t) => {
         let t = l.get(e);
         if (!t) break;
         let n = t[1];
-        side.push(keepRight(n, t[3]));
+        side.push(keepRight(n, t[3]) * (laneLeft(tb(t[0]), tb(e)) ? -1 : 1));
         ((n & 32 || (!(n & 3) && n & 8)) && (v += t[2]), n & 128 && !(n & 32) && (y += t[2]), n & 1024 && (b += t[2]), (e = t[0]));
       }
       // join the way at its nearest point, not at its far end
@@ -6113,7 +6140,7 @@ function Sb(e, t, n = 58) {
             // a car held up for long turns off elsewhere, but not while the rider is looking, unless the two block each other
             seen = e < 110 && t.wait < 10 && Math.cos(Math.atan2(t.z - n.z, t.x - n.x) - (n.h || 0)) > 0.35;
           // a rider pushing against a car that stands at a light would be stuck there for good
-          t.nose = e < 5 && t.v < 0.3 && (n.pedal || n.push) && Math.abs(n.v || 0) < 0.8 ? (t.nose || 0) + dtOf : 0;
+          t.nose = e < 5 && t.v < 0.3 && (n.pedal || n.wheel) && Math.abs(n.v || 0) < 0.8 ? (t.nose || 0) + dtOf : 0;
           if (t.nose > 6 || (!seen && ((e < 6 && D && t.wait > 3 && (Math.abs(n.v || 0) < 0.8 || t.wait > 10)) || (t.wait > 14 && e > 45) || t.wait > 30)))
             return (u(t, n), t.e ? void 0 : d());
         }
@@ -8681,8 +8708,10 @@ function lw(e, t = !0) {
               if (e.act && Math.abs(e.x - $.x) < 1 && Math.abs(e.z - $.z) < 1) {
                 let t = $.x - e.x,
                   n = $.z - e.z,
-                  r = Math.hypot(t, n);
-                r < 0.8 && r > 0.01 && (($.x += (t / r) * (0.8 - r)), ($.z += (n / r) * (0.8 - r)), (o = { nx: t / r, nz: n / r, kind: 5 }));
+                  r = Math.hypot(t, n),
+                  // people who stand still let a rider on foot squeeze by
+                  R = $.slip > 0 ? 0.35 : 0.8;
+                r < R && r > 0.01 && (($.x += (t / r) * (R - r)), ($.z += (n / r) * (R - r)), (o = { nx: t / r, nz: n / r, kind: 5 }));
               }
             o && ($.touch = 1);
             for (let e of p9.riders)
@@ -8714,6 +8743,7 @@ function lw(e, t = !0) {
           }
           // held up against something: get off and walk the bike through, back on once there is room
           $.stuck = $.touch && t && Math.abs($.v) < 1.3 ? ($.stuck || 0) + e : Math.max(0, ($.stuck || 0) - e * 0.7);
+          $.slip = $.walk && $.stuck > 1.5 ? 2.5 : Math.max(0, ($.slip || 0) - e);
           if (!$.walk && $.stuck > 0.55) (($.walk = !0), ($.free = 0));
           else if ($.walk) {
             let r = m2({ x: $.x, z: $.z, y: $.y }, 0.56, 0);
@@ -8739,7 +8769,7 @@ function lw(e, t = !0) {
             _ && !$.walk && !$.mount?.step && ($.ck -= Math.min(9.5, 2 + $.v * 0.85) * e),
             ($.pedal = _ && !$.walk),
             // on foot, wheeling the bike forward
-            ($.push = t && !!$.walk),
+            ($.wheel = t && !!$.walk),
             n7.ride(Math.abs($.v), !_, e),
             ($.dist = ($.dist || 0) + Math.abs($.v) * e));
           let v = i == T4.GRASS ? 0.0105 : i == T4.ROAD ? 0.0018 : i == T4.PATH ? 0.0032 : 0.0026,
