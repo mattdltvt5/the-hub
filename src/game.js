@@ -3,6 +3,7 @@ import W from "./data.js";
 import { car, paint as carPaint, SIZE, PROPS, RIDES, small, train, TRAIN, zakim } from "./vehicles.js";
 import { MORE, AREAS } from "./places.js";
 import { looks, sight, fieldProps } from "./landmarks.js";
+import { textures, PRE, SURFACE, litterU, dresser } from "./ground.js";
 const V = THREE.Color,
   Tu = THREE.CanvasTexture,
   nt = THREE.RepeatWrapping,
@@ -537,51 +538,8 @@ var Sy,
         for (let o = 0; o < r; o++) ((e.fillStyle = i[(n() * i.length) | 0]), e.fillRect(n() * t, n() * t, 1 + n() * a, 1 + n() * a));
       }),
       (Ey = {
-        asphalt: () =>
-          xy(512, (e, t, n) => {
-            ((e.fillStyle = `#55555a`),
-              e.fillRect(0, 0, t, t),
-              Ty(e, t, n, 26e3, [`#4a4a4f`, `#626268`, `#6e6e73`, `#414146`]),
-              (e.strokeStyle = `rgba(30,30,32,.6)`));
-            for (let r = 0; r < 5; r++) {
-              ((e.lineWidth = 1 + n() * 2), e.beginPath());
-              let r = n() * t,
-                i = n() * t;
-              e.moveTo(r, i);
-              for (let t = 0; t < 9; t++) e.lineTo((r += (n() - 0.5) * 70), (i += (n() - 0.5) * 70));
-              e.stroke();
-            }
-          }),
-        paving: () =>
-          xy(512, (e, t, n) => {
-            ((e.fillStyle = `#aaa292`), e.fillRect(0, 0, t, t));
-            for (let t = 0; t < 2; t++)
-              for (let r = 0; r < 2; r++)
-                ((e.fillStyle = `rgba(${n() < 0.5 ? `40,30,20` : `255,245,225`},${n() * 0.09})`), e.fillRect(t * 256, r * 256, 256, 256));
-            (Ty(e, t, n, 15e3, [`#9c9484`, `#b6ae9d`, `#a49c8b`]), (e.fillStyle = `#8d8575`));
-            for (let n = 0; n < 2; n++) (e.fillRect(n * 256, 0, 3, t), e.fillRect(0, n * 256, t, 3));
-          }),
-        brick: () =>
-          xy(512, (e, t, n) => {
-            ((e.fillStyle = `#75584a`), e.fillRect(0, 0, t, t));
-            let r = new V();
-            for (let t = 0; t < 16; t++)
-              for (let i = -1; i < 8; i++)
-                (r.set(`#94523f`).offsetHSL((n() - 0.5) * 0.03, (n() - 0.5) * 0.1, (n() - 0.5) * 0.1),
-                  (e.fillStyle = `#` + r.getHexString()),
-                  e.fillRect(i * 64 + (t % 2 ? 32 : 0) + 1, t * 32 + 1, 62, 30));
-          }),
-        grass: () =>
-          xy(512, (e, t, n) => {
-            ((e.fillStyle = `#5f7a38`),
-              e.fillRect(0, 0, t, t),
-              Ty(e, t, n, 3e4, [`#54702f`, `#6d8a40`, `#4b6529`, `#7c9449`, `#667f3a`], 3),
-              Ty(e, t, n, 150, [`#c98a35`, `#b8602c`, `#d3a748`], 4));
-          }),
-        path: () =>
-          xy(512, (e, t, n) => {
-            ((e.fillStyle = `#8f8a82`), e.fillRect(0, 0, t, t), Ty(e, t, n, 22e3, [`#85807a`, `#9a958c`, `#a39e94`, `#7a766f`]));
-          }),
+        // each picture is painted once and shared
+        ...Object.fromEntries(Object.entries(textures((n, fn) => xy(n, fn))).map(([k, f], i, a, t) => [k, () => (t ??= f())])),
         leaf: () =>
           xy(256, (e, t, n) => {
             for (let r = 0; r < 230; r++) {
@@ -1830,6 +1788,25 @@ function v2(e, t, n, r = 0, i = 10) {
   }
   for (let e of t) o(e, n / 2);
 }
+// the same line with its corners rounded off a little
+function soft(p) {
+  if (p.length < 3) return p;
+  let o = [p[0]];
+  for (let i = 1; i < p.length - 1; i++) {
+    let [a, b, c] = [p[i - 1], p[i], p[i + 1]],
+      l = Math.hypot(a[0] - b[0], a[1] - b[1]),
+      m = Math.hypot(c[0] - b[0], c[1] - b[1]),
+      d = Math.min(2.2, l * 0.4, m * 0.4);
+    if (d < 0.3) {
+      o.push(b);
+      continue;
+    }
+    let A = [b[0] + ((a[0] - b[0]) * d) / l, b[1] + ((a[1] - b[1]) * d) / l],
+      C = [b[0] + ((c[0] - b[0]) * d) / m, b[1] + ((c[1] - b[1]) * d) / m];
+    for (let t of [0, 0.25, 0.5, 0.75, 1]) o.push([0, 1].map((k) => A[k] * (1 - t) ** 2 + 2 * b[k] * t * (1 - t) + C[k] * t * t));
+  }
+  return (o.push(p[p.length - 1]), o);
+}
 function y2(e, t, n) {
   let r = t.map((e) => new z(...e)),
     i = n.map((e) => C2(e).map((e) => new z(...e))),
@@ -1908,6 +1885,7 @@ function reach(m, max) {
   reachList.push(it);
   return it;
 }
+var deco, crumbs;
 function x2(e, t, n, r = 4, i = 0.5, a, o) {
   if (!t.length) return;
   if ((a !== `raw` && (t = b2(t, a === void 0, typeof a == `number` ? a : void 0)), o)) {
@@ -1922,14 +1900,14 @@ function x2(e, t, n, r = 4, i = 0.5, a, o) {
     r || c.set(n, (r = []));
     for (let n = 0; n < 9; n++) r.push(t[e + n]);
   }
-  let { tint: l, ...u } = n,
+  let { tint: l, surf, ...u } = n,
     d = new hf({ roughness: 0.95, depthWrite: !1, side: 2, stencilWrite: !0, stencilRef: o ? n3 : 0, stencilFunc: 514, stencilZPass: ni, ...u });
-  ((d.customProgramCacheKey = () => `ground` + i),
+  ((d.customProgramCacheKey = () => `ground` + i + surf),
     (d.onBeforeCompile = (e) => {
       ((e.uniforms.uSnow = r3.snow),
         (e.uniforms.uTrack = r3.track),
         (e.uniforms.uTC = r3.tc),
-        (e.uniforms.uLeaf = n.tint ? i3.leaf : { value: 1 }),
+        Object.assign(e.uniforms, litterU),
         (e.uniforms.uTint = n.tint || { value: new V(1, 1, 1) }),
         (e.vertexShader = e.vertexShader
           .replace(
@@ -1946,12 +1924,13 @@ vW=position.xz;`,
           .replace(
             `#include <common>`,
             `#include <common>
-varying vec2 vW;uniform float uSnow;uniform vec3 uTint;uniform float uLeaf;uniform sampler2D uTrack;uniform vec2 uTC;float hN(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float nN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hN(i),hN(i+vec2(1,0)),f.x),mix(hN(i+vec2(0,1)),hN(i+vec2(1,1)),f.x),f.y);}`,
+varying vec2 vW;uniform float uSnow;uniform vec3 uTint;uniform sampler2D uTrack;uniform vec2 uTC;float hN(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float nN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hN(i),hN(i+vec2(1,0)),f.x),mix(hN(i+vec2(0,1)),hN(i+vec2(1,1)),f.x),f.y);}` +
+              PRE,
           )
           .replace(
             `#include <map_fragment>`,
             `#include <map_fragment>
-diffuseColor.rgb*=(.8+.24*nN(vW*.06)+.18*nN(vW*.37))*uTint;if(uLeaf<.5&&diffuseColor.r>diffuseColor.g*.95)diffuseColor.rgb=vec3(.12,.2,.07)*uTint;{float k=` +
+diffuseColor.rgb*=(.8+.24*nN(vW*.06)+.18*nN(vW*.37))*uTint;float near=1.-smoothstep(16.,55.,length(vViewPosition));${/fringe|paint/.test(surf) ? SURFACE[surf] : `if(uFine>.5){${SURFACE[surf] || ``}}`}{float k=` +
               i.toFixed(2) +
               `*uSnow;float c=smoothstep(1.-k*1.25,1.12-k,nN(vW*.22)*.55+nN(vW*1.3)*.3+nN(vW*.05)*.25);if(k>.01){vec2 q=abs(vW-uTC);float n=1.-smoothstep(26.,29.,max(q.x,q.y));vec2 tu=vW/64.;float tr=texture2D(uTrack,tu).r*n,rim=(texture2D(uTrack,tu+vec2(.0009,.0007)).r-texture2D(uTrack,tu-vec2(.0009,.0007)).r)*n;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.88,.91,.96),vec3(.36,.42,.55),tr*.9)+rim*.24,c*(1.-tr*.25));}}`,
           )));
@@ -2217,17 +2196,79 @@ function midRoad(x, z) {
     return Math.hypot(u - x, v - z) < r;
   });
 }
+// where trees get a pit, and where flowers grow: beds by park paths, tubs by shop doors, baskets on old street lamps
+function plant(D, r) {
+  let H = (x, z) => Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1,
+    near = (l, x, z, d) => l.some((e) => Math.hypot((e.x ?? e[0]) - x, (e.z ?? e[1]) - z) < d);
+  for (let t of r.trees) {
+    if (E4(t.x, t.z) != 0) continue;
+    let b = null;
+    for (let e of D.roads)
+      if (e.k == 1)
+        for (let i = 2; i < e.p.length; i += 2) {
+          let [a, c] = E2(t.x, t.z, e.p[i - 2], e.p[i - 1], e.p[i], e.p[i + 1]),
+            d = Math.hypot(a - t.x, c - t.z) - e.w / 2;
+          d < 5 && (!b || d < b.d) && (b = { d, a: Math.atan2(e.p[i + 1] - e.p[i - 1], e.p[i] - e.p[i - 2]) });
+        }
+    b && b.d > 0.95 && r.pits.push([t.x, t.z, b.a, H(t.x, t.z) < 0.38]);
+  }
+  let bench = D.fur?.bench || [];
+  for (let e of D.paths) {
+    if (e.s || e.b) continue;
+    let p = C2(e.p);
+    for (let i = 1, at = 7; i < p.length; i++) {
+      let [a, b] = [p[i - 1], p[i]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        u = (b[0] - a[0]) / l,
+        v = (b[1] - a[1]) / l;
+      for (; at < l; at += 5) {
+        let x = a[0] + u * at,
+          z = a[1] + v * at,
+          garden = x > 20 && x < 410 && z > -300 && z < 70;
+        for (let o of [-1, 1]) {
+          let h = H(x + o, z);
+          if (h > (garden ? 0.62 : 0.14)) continue;
+          let L = 2.6 + h * (garden ? 4 : 9),
+            w = 1.5 + ((h * 7) % 0.7),
+            d = (e.w / 2 + 0.8 + w / 2) * o,
+            P = (f, s) => [x + u * f - v * (d + s), z + v * f + u * (d + s)],
+            c = P(0, 0);
+          if (
+            [-0.55, 0, 0.55].some((f) => [-0.6, 0, 0.6].some((s) => E4(...P(f * L, s * w)) != 1)) ||
+            near(r.trees, ...c, 2.1) ||
+            near(r.beds, ...c, garden ? 7.5 : 24) ||
+            near(r.lamps, ...c, 1.9) ||
+            onLane(...c, 1)
+          )
+            continue;
+          let hit = !1;
+          for (let i = 0; i < bench.length; i += 2) hit ||= Math.hypot(bench[i] - c[0], bench[i + 1] - c[1]) < 2.6;
+          hit || r.beds.push([...c, Math.atan2(v, u), L, w]);
+        }
+      }
+      at -= l;
+    }
+  }
+  r.tubs = r.tubs.filter(([x, z], i) => {
+    if (E4(x, z) != 0 || m4(x, z) < 2.4 || onLane(x, z, 1.5) || near(r.trees, x, z, 1.4) || near(r.lamps, x, z, 1) || near(r.tubs.slice(0, i), x, z, 1.5))
+      return !1;
+    return (p2(x, z, 0.44), !0);
+  });
+  for (let e of r.lamps) a3(e[0], e[1]) && E4(e[0], e[1]) == 0 && H(e[0], e[1]) < 0.5 && r.baskets.push([e[0], e[1], (e[2] || 0) + Math.PI / 2]);
+}
 // every flat street layer, for the core (D = W) or for one outer block; yields so blocks can be built across frames
 function* ground(e, D, put, r, n, t) {
   // outer blocks borrow the materials of the core: no need to paint their textures again
   let paint = D === W ? Ey : NO_PAINT;
+  for (let k of [`plates`, `pits`, `beds`, `tubs`, `baskets`, `sills`]) r[k] ??= [];
+  let { plates } = r;
   let s = [];
   yield;
   for (let e of D.roads) e.k == 1 && e.p.some((t, n) => n % 2 == 0 && a3(t, e.p[n + 1])) && v2(s, C2(e.p), e.w + 7);
-  (put(`brick`, s, { map: paint.brick() }, 1.6, 0.62), (s = []));
+  (put(`brick`, s, { map: paint.brick(), surf: `brick` }, 1.6, 0.62), (s = []));
   yield;
   for (let e of D.greens) (e.k && e.k != 3) || y2(s, C2(e.p), e.h);
-  (put(`grass`, s, { map: paint.grass(), tint: t?.grass }, 5, 1), (s = []));
+  (put(`grass`, s, { map: paint.grass(), tint: t?.grass, surf: `grass` }, 5, 1), (s = []));
   yield;
   for (let e of D.greens) e.k == 1 && y2(s, C2(e.p), e.h);
   (put(`pitch`, s, { map: paint.grass(), color: 0xf0f4e4 }, 5), (s = []));
@@ -2304,14 +2345,43 @@ function* ground(e, D, put, r, n, t) {
   }
   s = [];
   yield;
-  for (let e of D.paths) v2(s, C2(e.p), e.w);
-  (put(`path`, s, { map: paint.path() }, 4, 0.66), (s = []));
+  // the lawn beside a path is worn down to the soil
+  for (let e of D.paths) {
+    let p = soft(C2(e.p));
+    for (let i = 1; i < p.length; i++) {
+      let [a, b] = [p[i - 1], p[i]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 0.1) continue;
+      let u = (b[0] - a[0]) / l,
+        v = (b[1] - a[1]) / l,
+        N = Math.ceil(l / 5);
+      for (let k = 0; k < N; k++)
+        for (let o of [-1, 1]) {
+          let P = (f, w) => [a[0] + u * f - v * w * o, a[1] + v * f + u * w * o],
+            f0 = (k * l) / N - 0.15,
+            f1 = ((k + 1) * l) / N + 0.15;
+          if (E4(...P((f0 + f1) / 2, e.w / 2 + 0.9)) != 1) continue;
+          let [A, B, C, E] = [P(f0, e.w / 2 - 0.2), P(f1, e.w / 2 - 0.2), P(f1, e.w / 2 + 0.55), P(f0, e.w / 2 + 0.55)];
+          // (wound so that both sides face up)
+          for (let [f, g, h] of [
+            [A, B, C],
+            [A, C, E],
+          ])
+            s.push(f[0], 0, f[1], ...(o > 0 ? [h[0], 0, h[1], g[0], 0, g[1]] : [g[0], 0, g[1], h[0], 0, h[1]]));
+        }
+    }
+  }
+  D === W && !s.length && s.push(0, 0, 0, 0, 0, 0.01, 0.01, 0, 0);
+  (put(`fringe`, s, { color: 0xa3906a, surf: `fringe` }, 4, 1), (s = []));
+  yield;
+  for (let e of D.paths) v2(s, soft(C2(e.p)), e.w, 0, 16);
+  (put(`path`, s, { map: paint.path(), surf: `path` }, 4, 0.66), (s = []));
   yield;
   for (let e of D.roads) e.k && v2(s, C2(e.p), e.w + 0.44);
-  (put(`gutter`, s, { color: 0xb9b5ac }, 4, 0.7), (s = []));
+  (put(`gutter`, s, { color: 0xb9b5ac, surf: `gutter` }, 4, 0.7), (s = []));
   yield;
   for (let e of D.roads) e.k != 1 && e.k != 2 && v2(s, C2(e.p), e.w);
-  put(`service`, s, { map: paint.asphalt() }, 6, 0.2);
+  put(`service`, s, { map: paint.asphalt(), surf: `asphalt` }, 6, 0.2);
   let u = [void 0, !0],
     d = [];
   yield;
@@ -2319,7 +2389,7 @@ function* ground(e, D, put, r, n, t) {
   s = [];
   yield;
   for (let e of D.roads) (e.k == 1 || e.k == 2) && v2(s, C2(e.p), e.w + 1.2);
-  (put(`shoulder`, s, { color: 4868682 }, 6, 0.2, ...u), put(`asphalt`, d, { map: paint.asphalt() }, 6, 0.2, ...u), (s = []));
+  (put(`shoulder`, s, { color: 4868682 }, 6, 0.2, ...u), put(`asphalt`, d, { map: paint.asphalt(), surf: `asphalt` }, 6, 0.2, ...u), (s = []));
   yield;
   // how far a bike lane must stop short so that it does not lie across the street it meets
   let into = (e, p) => {
@@ -2413,26 +2483,42 @@ function* ground(e, D, put, r, n, t) {
           k && i.reverse();
         }
         v2(s, i, 1.5);
-      }
-  (put(`bike`, s, { color: 4164188 }, 4, 0.12, ...u), (s = []));
-  yield;
-  for (let e of D.roads)
-    if (e.k == 1)
-      for (let t = 2, r = n() * 40; t < e.p.length; t += 2) {
-        let [i, a, o, c] = [e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]],
-          l = Math.hypot(o - i, c - a);
-        for (; r < l; r += 34 + n() * 30) {
-          let e = i + ((o - i) * r) / l - ((c - a) / l) * 1.1,
-            t = a + ((c - a) * r) / l + ((o - i) / l) * 1.1;
-          for (let n = 0; n < 12; n++) {
-            let r = (n / 12) * 6.283,
-              i = ((n + 1) / 12) * 6.283;
-            s.push(e, 0, t, e + Math.cos(i) * 0.38, 0, t + Math.sin(i) * 0.38, e + Math.cos(r) * 0.38, 0, t + Math.sin(r) * 0.38);
+        for (let j = 1, at = 9; j < i.length; j++) {
+          let [a, b] = [i[j - 1], i[j]],
+            l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          for (; at < l; at += 48) {
+            let x = a[0] + ((b[0] - a[0]) * at) / l,
+              z = a[1] + ((b[1] - a[1]) * at) / l;
+            e.hi || E4(x, z) != 4 || plates.push([x, z, Math.atan2(b[1] - a[1], b[0] - a[0]) + (n > 0 || e.o ? 0 : Math.PI), `bike`]);
           }
+          at -= l;
         }
-        r -= l;
       }
-  (put(`manhole`, s, { color: 3487546, roughness: 0.6, metalness: 0.4 }, 4, 0.05, ...u), (s = []));
+  (put(`bike`, s, { color: 0x3f8a5c, surf: `lane` }, 4, 0.12, ...u), (s = []));
+  yield;
+  // covers in the street, drains along the curb, valve boxes in the sidewalk
+  for (let e of D.roads)
+    if (e.k == 1 && !e.hi)
+      for (let [step, kind, off] of [
+        [41, `cover`, [1.1]],
+        [37, `drain`, [e.w / 2 - 0.34, 0.34 - e.w / 2]],
+        [29, `valve`, [e.w / 2 + 1.5, -e.w / 2 - 1.2]],
+      ])
+        for (let t = 2, at = 4 + n() * 30; t < e.p.length; t += 2) {
+          let [i, a, o, c] = [e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]],
+            l = Math.hypot(o - i, c - a),
+            u = (o - i) / l,
+            v = (c - a) / l;
+          for (; at < l; at += step * (0.75 + n() * 0.6)) {
+            let w = off[(n() * off.length) | 0],
+              P = (w) => [i + u * at - v * w, a + v * at + u * w],
+              [x, z] = P(w);
+            if (E4(x, z) != (kind == `valve` ? 0 : 4)) continue;
+            if (kind == `drain` && (E4(...P(w * 1.35)) == 4 || p4(x, z)?.r.some((e) => Math.hypot(e.x - x, e.z - z) < 2.4))) continue;
+            plates.push([x, z, kind == `cover` ? n() * 6.28 : Math.atan2(v, u), kind]);
+          }
+          at -= l;
+        }
   yield;
   for (let e of D.trail) v2(s, C2(e), 0.55);
   (put(`trail`, s, { color: 0x9c3a2a }, 4, 0.15), put(`trail2`, s, { color: 0x9c3a2a }, 4, 0.15, ...u));
@@ -2625,10 +2711,36 @@ function* ground(e, D, put, r, n, t) {
           r = n[1] + o * e;
         E4(t, r) == 4 && b(v, t, r, -o, a, 3, 0.5);
       }
+      // the line where cars wait, on the side they come from
+      for (let g of D.roads) {
+        if (g.k != 1 || g.hi) continue;
+        for (let j = 2; j < g.p.length; j += 2) {
+          let [x0, z0] = [g.p[j - 2], g.p[j - 1]],
+            l = Math.hypot(g.p[j] - x0, g.p[j + 1] - z0),
+            u = (g.p[j] - x0) / l,
+            w = (g.p[j + 1] - z0) / l,
+            m = a * w - o * u;
+          if (Math.abs(m) < 0.9) continue;
+          let f = ((x0 - n[0]) * w - (z0 - n[1]) * u) / m,
+            X = n[0] + a * f,
+            Z = n[1] + o * f,
+            along = (X - x0) * u + (Z - z0) * w;
+          // (where the crossing is drawn in two halves, only the first one counts)
+          if (f < -0.2 || f > i - 0.01 || along < 0 || along >= l || !lb(X, Z)) continue;
+          for (let d of g.o ? [1] : [1, -1]) {
+            if (!h(X + u * d * 9, Z + w * d * 9, 8) || h(X - u * d * 12, Z - w * d * 12, 8)) continue;
+            let c = g.o ? 0 : (g.w / 4) * d,
+              L = (g.o ? g.w : g.w / 2) - 0.9,
+              P = [X - u * d * 2.9 - w * c, Z - w * d * 2.9 + u * c];
+            [-0.45, 0, 0.45].every((f) => E4(P[0] - w * L * f, P[1] + u * L * f) == 4) && b(v, ...P, -w, u, L, 0.42);
+          }
+          break;
+        }
+      }
     }
   }
-  (put(`yellow`, y, { color: 0xd9a532 }, 4, 0.15, null, !0),
-    put(`white`, v, { color: 0xd8d6cf }, 4, 0.15, null, !0),
+  (put(`yellow`, y, { color: 0xd9a532, surf: `paint` }, 4, 0.15, null, !0),
+    put(`white`, v, { color: 0xd8d6cf, surf: `paint` }, 4, 0.15, null, !0),
     (function (e, t) {
       {
         let k = put(`mask`, t, { colorWrite: !1, stencilRef: n3, stencilFuncMask: 127, stencilZPass: ti }, 6, 0);
@@ -2858,6 +2970,18 @@ function raise(x, e) {
           ),
             x.tint(r));
         }
+        // window boxes on some of the old houses, a pair of tubs by some shops
+        if (raise.r && e.r && e.s < 3 && e.k % 3 == 0 && f > 4.5) {
+          let n = Math.max(1, Math.round(f / a)),
+            m = Math.max(1, Math.round((c - g - o) / i)),
+            H = (c - g - o) / m;
+          for (let j = 0; j < Math.min(m, 2); j++)
+            for (let k = 0; k < n; k++) {
+              let t = (f * (k + 0.5)) / n;
+              raise.r.sills.push([u[0] + v * t + b * 0.16, u[1] + y * t + S * 0.16, e.y + g + o + H * (j + 0.158), Math.atan2(y, v), e.k]);
+            }
+        }
+        if (raise.r && e.g && f > 4.5 && (e.k + s) % 5 < 2) for (let t of [0.7, f - 0.7]) raise.r.tubs.push([u[0] + v * t + b * 0.72, u[1] + y * t + S * 0.72]);
         if (e.r && !e.g && f > 4.5) {
           let e = 0.5 / Math.max(1, Math.round(f / a)),
             t = u[0] + v * f * e,
@@ -2977,7 +3101,7 @@ function S2(e, t) {
       for (let n = 1; n < a.length; n++) {
         cell(t, a[n - 1], a[n], o[e - 1], o[e]);
       }
-    let n = lay(e, `base`, t, { map: Ey.paving() }, 3, 0.68, `raw`),
+    let n = lay(e, `base`, t, { map: Ey.paving(), surf: `paving` }, 3, 0.68, `raw`),
       r = new Tc({ colorWrite: !1, side: 2 });
     for (let t of n.tiles) {
       let n = new gl(t.geometry, r);
@@ -2989,6 +3113,7 @@ function S2(e, t) {
   }
   for (let _ of ground(e, W, (...a) => lay(e, ...a), r, n, t));
   let x = new n2();
+  raise.r = r;
   for (let e of W.buildings) raise(x, e);
   let xl = new n2();
   ((x.y = 0), o2(xl, W, { pts: C2, addSeg: f2, addCirc: p2, bridges: c4, pip: w2, H: q, deckY: _4 }), (x.y = 0), x.tint(`#ffffff`));
@@ -3932,6 +4057,7 @@ function h6(e, t, n, r, i, a = !0, o = 200, far = 320) {
   }
   return [...s.values()].map((r) => {
     let o = m6(e, t, n, r, i, a);
+    o.userData.items = r;
     return ((o.frustumCulled = !0), o.computeBoundingSphere(), e === h7 ? reach(o, far) : (e.far ??= []).push([o, far]), o);
   });
 }
@@ -4519,6 +4645,7 @@ var blocks = {
     let x = new n2(),
       k = 0;
     x.one = t.key;
+    raise.r = r;
     for (let e of t.buildings) {
       ((tkNow = t.key), raise(x, e), (tkNow = null));
       if (++k % 6 == 0) yield;
@@ -4547,7 +4674,10 @@ var blocks = {
     yield;
     tkNow = t.key;
     i9.put(g, t.key, r, t.docks, t.roads);
+    plant(t, r);
     tkNow = null;
+    yield;
+    deco.put(g, r);
     yield;
     tkNow = t.key;
     s9.put(g, t.key, t, t.sig);
@@ -4562,7 +4692,7 @@ var blocks = {
   },
   drop(k) {
     let { g } = this.live.get(k);
-    (this.live.delete(k), h7.remove(g), i9.drop(k, g), s9.drop(k), o9.drop(k), f9.drop(k));
+    (this.live.delete(k), h7.remove(g), i9.drop(k, g), s9.drop(k), o9.drop(k), f9.drop(k), (g.gone = !0));
     g.traverse((e) => {
       (e.geometry && !e.geometry.shared && e.geometry.dispose(), e.isInstancedMesh && e.dispose());
     });
@@ -4613,11 +4743,12 @@ var blocks = {
       if (c) ((c.m.visible = d < F), (f.m.visible = d >= F && d < 2600 * reachK));
       else f.m.visible = !L && d < 2600 * reachK;
     }
-    for (let e of reachList) e.m.visible = Math.hypot(e.x - x, e.z - z) - e.r < e.max * reachK && !(e.m.lim >= 0 && e.m.lim >= l7.night.value);
+    for (let e of reachList)
+      e.m.visible = !e.m.userData.off && Math.hypot(e.x - x, e.z - z) - e.r < e.max * reachK && !(e.m.lim >= 0 && e.m.lim >= l7.night.value);
     for (let { g } of this.live.values())
       for (let [m, max] of g.far || []) {
         let c = (m.isInstancedMesh ? m : m.geometry).boundingSphere;
-        m.visible = Math.hypot(c.center.x - x, c.center.z - z) - c.radius < max * reachK && !(m.lim >= 0 && m.lim >= l7.night.value);
+        m.visible = !m.userData.off && Math.hypot(c.center.x - x, c.center.z - z) - c.radius < max * reachK && !(m.lim >= 0 && m.lim >= l7.night.value);
       }
     this.job || this.next(x, z);
   },
@@ -4662,6 +4793,23 @@ function y6() {
     new Tu(e)
   );
 }
+// light fallen on the ground below a lamp: bright at the foot, fading evenly outwards
+function pools() {
+  let e = document.createElement(`canvas`);
+  e.width = e.height = 128;
+  let t = e.getContext(`2d`),
+    n = t.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (let [k, a] of [
+    [0, 0.8],
+    [0.12, 0.62],
+    [0.3, 0.34],
+    [0.55, 0.13],
+    [0.8, 0.03],
+    [1, 0],
+  ])
+    n.addColorStop(k, `rgba(255,255,255,${a})`);
+  return ((t.fillStyle = n), t.fillRect(0, 0, 128, 128), new Tu(e));
+}
 function b6(e, t, n) {
   let r = new hf({ vertexColors: !0, roughness: 0.6, metalness: 0.1 }),
     i = new hf({ vertexColors: !0, roughness: 0.5, metalness: 0.35 }),
@@ -4686,8 +4834,9 @@ function b6(e, t, n) {
     lampL = v6(e, C3(), J(new ad(0.06, 0.09, 3.5, 4), `#1f2a26`, [0, 1.75, 0]), r, [], c, 60, 360, 120, 1500),
     l = new Tc({ color: `#fff` }),
     f = y6(),
+    soft = pools(),
     glow = new vu({ map: f, color: `#ffbf73`, size: 4.2, transparent: !0, depthWrite: !1, blending: 2 }),
-    pool = new Tc({ map: f, color: `#ff9d4a`, transparent: !0, opacity: 0.55, depthWrite: !1, blending: 2 }),
+    pool = new Tc({ map: soft, color: `#ffb469`, transparent: !0, opacity: 1, depthWrite: !1, blending: 2 }),
     bikes = v6(e, x3(), s6(), r, [], (e, t) => (c(e, t), (t.rotation.y = -e[2])), 32, 220, 60, 900),
     night = 0,
     glows = new Set(),
@@ -4719,7 +4868,7 @@ function b6(e, t, n) {
         ((p.lim = 0.1), e.add(p));
         for (let m of h6(
           e,
-          kit(`pool`, () => new of(13, 13).rotateX(-Math.PI / 2)),
+          kit(`pool`, () => new of(19, 19).rotateX(-Math.PI / 2)),
           pool,
           t.lamps,
           (e, t) => void d2(t, e[0], e[1], 0, 0.06),
@@ -7513,7 +7662,6 @@ var a5 = { morning: [`#8fc4ea`, `#f3ead2`], golden: [`#6d84a8`, `#ffb26b`], nigh
       leaves: [`#9bbf55`, `#8ab648`, `#a9c866`, `#7fae45`, `#f2b8cc`, `#f7d3df`, `#f6eef0`, `#ec9dbb`, `#93bb50`, `#86b04a`],
       willow: [`#b5cc5c`, `#a4c04f`],
       drift: { c: `#f7cbd9`, n: 110, s: 0.11, v: 0.7 },
-      flowers: 1,
       boats: 1,
       ducks: 1,
       ice: 0,
@@ -7530,7 +7678,6 @@ var a5 = { morning: [`#8fc4ea`, `#f3ead2`], golden: [`#6d84a8`, `#ffb26b`], nigh
       leaves: [`#4f7a34`, `#5a8639`, `#446e2e`, `#638f40`, `#527d35`, `#6b9444`, `#4a7431`, `#5d8a3c`, `#577f36`, `#6a8f3f`],
       willow: [`#83a347`, `#769a40`],
       drift: null,
-      flowers: 1,
       boats: 1,
       ducks: 1,
       ice: 0,
@@ -7547,7 +7694,6 @@ var a5 = { morning: [`#8fc4ea`, `#f3ead2`], golden: [`#6d84a8`, `#ffb26b`], nigh
       leaves: [`#6f8f3a`, `#87993a`, `#7a8f35`, `#b79a35`, `#d9a637`, `#e0862e`, `#cc5f2a`, `#a94a2b`, `#93983a`, `#cfa03a`],
       willow: [`#9fae4a`, `#b8b24c`],
       drift: { c: `#d98a35`, n: 120, s: 0.13, v: 0.9 },
-      flowers: 0,
       boats: 1,
       ducks: 1,
       ice: 0,
@@ -7565,7 +7711,6 @@ var a5 = { morning: [`#8fc4ea`, `#f3ead2`], golden: [`#6d84a8`, `#ffb26b`], nigh
       willow: [`#8a7a55`],
       bare: 1,
       drift: { c: `#ffffff`, n: 900, s: 0.085, v: 1.5 },
-      flowers: 0,
       boats: 0,
       ducks: 0,
       ice: 1,
@@ -7662,9 +7807,16 @@ var b5 = [
     get on() {
       return e7;
     },
-    ride(e, t, n) {
-      if (S5 && e7 && ((T5.gain.value = Math.min(0.09, e * e * 7e-4)), (C5.frequency.value = 350 + e * 55), t && e > 1))
-        for (t7 += n * e * 3.2; t7 > 1;) (t7--, this.blip(2600, 0.012, 0.018, `square`));
+    // what the tires run over decides the sound: a hiss on tar, crunch on gravel, a soft rustle on grass, ticks over joints
+    ride(e, t, n, on = 4, at = 0) {
+      if (S5 && e7 && (this.roll(e, n, on, at), t && e > 1)) for (t7 += n * e * 3.2; t7 > 1;) (t7--, this.blip(2600, 0.012, 0.018, `square`));
+    },
+    roll(e, n, on, at) {
+      let [g, f, k] = on == 1 ? [1.5, 190, 22] : on == 5 || on == 3 ? [1.35, 620, 60] : on == 4 ? [1, 350, 55] : [1.1, 300, 48],
+        u = Math.min(1, n * 6);
+      ((T5.gain.value += (Math.min(0.1, e * e * 7e-4 * g) - T5.gain.value) * u), (C5.frequency.value += (f + e * k - C5.frequency.value) * u));
+      if (on == 0 && e > 1.2 && Math.floor(at / 1.5) != this.joint) ((this.joint = Math.floor(at / 1.5)), this.blip(150, 0.035, 0.035, `triangle`, 0, 90));
+      if (on == 1 && e > 1 && Math.random() < n * e * 1.6) this.blip(1400 + Math.random() * 1800, 0.014, 0.006, `square`);
     },
     blip(e, t, n = 0.1, r = `sine`, i = 0, a = e) {
       if (!S5 || !e7) return;
@@ -8531,7 +8683,9 @@ function ew(e) {
     i9.season(t),
     p9.season(t),
     m9.season(t, e),
-    l9.set(!!t.bare),
+    l9.set(!0),
+    deco.season(e),
+    (blocks.last = [1e9, 1e9]),
     a9.setSeason(e, t),
     (jetOff = !!t.ice),
     jetMat && (jetMat.visible = !jetOff),
@@ -8548,6 +8702,7 @@ function tw(e, t) {
 }
 function gfx(e, save = !0) {
   ((reachK = e == `light` ? 0.6 : 1),
+    (litterU.uFine.value = +(e != `light`)),
     (gfx.cap = e == `light` ? 0.9 : 1.5),
     (_7 = Math.min(devicePixelRatio || 1, gfx.cap)),
     v7(),
@@ -8770,7 +8925,8 @@ function lw(e, t = !0) {
             ($.pedal = _ && !$.walk),
             // on foot, wheeling the bike forward
             ($.wheel = t && !!$.walk),
-            n7.ride(Math.abs($.v), !_, e),
+            n7.ride(Math.abs($.v), !_, e, $.walk ? 4 : i, $.dist || 0),
+            crumbs?.roll(e, i),
             ($.dist = ($.dist || 0) + Math.abs($.v) * e));
           let v = i == T4.GRASS ? 0.0105 : i == T4.ROAD ? 0.0018 : i == T4.PATH ? 0.0032 : 0.0026,
             y = $.dist;
@@ -8967,6 +9123,7 @@ function lw(e, t = !0) {
     s9.tick(),
     c9.tick(e, aw, g7),
     n7.heli(c9.near),
+    crumbs?.tick(e),
     (function (e) {
       if (!l9.on) return;
       let t = Math.cos($.h),
@@ -8974,6 +9131,8 @@ function lw(e, t = !0) {
       $.y <= $.gy + 0.03 && !$.up
         ? (l9.roll(($.tF ||= {}), $.x + t * 0.54, $.z + n * 0.54, 0.034), l9.roll(($.tB ||= {}), $.x - t * 0.54, $.z - n * 0.54, 0.034))
         : (($.tF = {}), ($.tB = {}));
+      // everybody leaves tracks in snow; on a lawn only the rider's own are worth drawing
+      if (!l7.snow.value) return l9.tick($, e);
       for (let e of p9.riders)
         if (e.on && !e.up) {
           let t = Math.cos(e.h) * 0.54,
@@ -9322,6 +9481,9 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
       };
     })(h7, m7, l7)),
     (i9 = b6(h7, n9, l7)),
+    (deco = dresser({ kit, many: h6, lie: d2, q, drop: T2, scene: h7 }, l7)),
+    plant(W, n9),
+    deco.put(h7, n9),
     await b7(`Waking up the neighbors`, 80),
     pb.init(),
     (l9 = (function (e, t) {
@@ -9759,6 +9921,10 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
               Q(new S8(0.06, 0.085, 3.4, 9), `#23292a`, [0, 1.7, 0]),
               Q(new S8(0.13, 0.16, 0.35, 9), `#23292a`, [0, 0.17, 0]),
               Q(new x8(0.24, 0.92, 0.3), `#1b1e1f`, [0, 3.62, 0]),
+              Q(new x8(0.02, 1.1, 0.48), `#d9b12c`, [0.04, 3.62, 0]),
+              Q(new x8(0.03, 1.02, 0.4), `#1b1e1f`, [0.05, 3.62, 0]),
+              Q(new x8(0.3, 0.3, 0.16), `#1b1e1f`, [0, 2.55, 0.16]),
+              Q(new x8(0.1, 0.16, 0.05), `#d9b12c`, [0, 1.15, 0.1]),
               ...[0, 1, 2].map((e) =>
                 Q(new S8(0.12, 0.12, 0.16, 10, 1, !0, 0, Math.PI), `#141617`, [0.17, 3.9 - e * 0.28, 0], [Math.PI / 2, Math.PI / 2, Math.PI / 2]),
               ),
@@ -9772,15 +9938,18 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           let E = new El(
               kit(`bulb`, () => new C8(0.085, 8, 6)),
               sigMat,
-              w.length * 2,
+              w.length * 4,
             ),
             D = new co();
           w.forEach((e, t) => {
-            for (let n of [0, 1])
-              (D.position.set(e.x + Math.cos(e.a) * 0.12, q(e.x, e.z) + (n ? 3.34 : 3.9), e.z + Math.sin(e.a) * 0.12),
+            let c = Math.cos(e.a),
+              s = Math.sin(e.a);
+            for (let n of [0, 1, 2, 3])
+              (D.position.set(e.x + (n < 3 ? c * 0.12 : -s * 0.22), q(e.x, e.z) + (n < 3 ? 3.9 - n * 0.28 : 2.55), e.z + (n < 3 ? s * 0.12 : c * 0.22)),
+                D.scale.setScalar(n < 3 ? 1 : 1.15),
                 D.updateMatrix(),
-                E.setMatrixAt(t * 2 + n, D.matrix),
-                E.setColorAt(t * 2 + n, O.set(`#111`)));
+                E.setMatrixAt(t * 4 + n, D.matrix),
+                E.setColorAt(t * 4 + n, O.set(`#111`)));
           });
           (E.computeBoundingSphere(), e.add(E), sigs.push({ w, E, key }), (phase = ``));
         }
@@ -9833,13 +10002,22 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
         },
         tick() {
           jetTex && (jetTex.offset.y = -((sb * 0.9) % 1));
-          let e = cb(0) + `/` + cb(1);
+          // green, then amber, then red; people may walk along with the cars, and get a blinking hand before it ends
+          let st = [0, 1].map((a) => {
+              let c = (sb % 27) - a * 13.5,
+                t = c < 0 ? c + 27 : c;
+              return [t < 9.5 ? 2 : t < 12.5 ? 1 : 0, t < 6 ? 2 : t < 9.5 && t % 1 < 0.5 ? 1 : t < 9.5 ? 0 : 1];
+            }),
+            e = st.join();
           if (e === phase) return;
           phase = e;
-          let t = [cb(0), cb(1)];
           for (let { w, E } of sigs) {
             w.forEach((e, n) => {
-              (E.setColorAt(n * 2, O.set(t[e.ax] ? `#2a0a08` : `#ff3b22`)), E.setColorAt(n * 2 + 1, O.set(t[e.ax] ? `#35ff8a` : `#06240f`)));
+              let [car, foot] = st[+e.ax];
+              (E.setColorAt(n * 4, O.set(car == 0 ? `#ff3b22` : `#2a0a08`)),
+                E.setColorAt(n * 4 + 1, O.set(car == 1 ? `#ffc02e` : `#2a1e06`)),
+                E.setColorAt(n * 4 + 2, O.set(car == 2 ? `#35ff8a` : `#06240f`)),
+                E.setColorAt(n * 4 + 3, O.set(foot == 2 ? `#f4f8ff` : foot ? `#ff8a2a` : `#1a1411`)));
             });
             E.instanceColor.needsUpdate = !0;
           }
@@ -10461,37 +10639,6 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
           },
         ),
       );
-      let ye = [],
-        be = [`#e8455a`, `#f6c445`, `#f58aa8`, `#ffffff`, `#b564c4`, `#f2803a`];
-      for (let e of W.paths)
-        for (let t = 2; t < e.p.length && ye.length < 2600; t += 2) {
-          let [n, r, a, o] = [e.p[t - 2], e.p[t - 1], e.p[t], e.p[t + 1]];
-          if (n < 20 || n > 410 || r < -300 || r > 70) continue;
-          let s = Math.hypot(a - n, o - r);
-          for (let e = 4; e < s - 4; e += 26)
-            for (let t of [1, -1]) {
-              let c = n + ((a - n) * e) / s - ((o - r) / s) * 3.4 * t,
-                l = r + ((o - r) * e) / s + ((a - n) / s) * 3.4 * t;
-              if (!v5(c, l)) continue;
-              let u = be[(i() * 6) | 0];
-              for (let e = 0; e < 26; e++) {
-                let e = i() * f5,
-                  t = Math.sqrt(i()) * 1.15;
-                ye.push([c + Math.cos(e) * t, l + Math.sin(e) * t, u]);
-              }
-            }
-        }
-      d(
-        `flowers`,
-        m6(
-          e,
-          h5([m5(new ad(0.012, 0.012, 0.3, 3), `#4c7a3a`, [0, 0.15, 0]), m5(new sf(0.062, 5, 4), `#fff`, [0, 0.33, 0], [0, 0, 0], [1, 1.25, 1])]),
-          a,
-          ye,
-          (e, t) => (t.position.set(e[0], q(e[0], e[1]), e[1]), t.scale.setScalar(0.85 + i() * 0.4), e[2]),
-          !1,
-        ),
-      );
       let xe = [...Array(9)].map((e, t) => ({ x: -700 + t * 150, z: -690 + (t % 3) * -55, a: i() * 6 })),
         Se = W.waters.find((e) => /Charles River/.test(e.n))?.y ?? 0,
         Ce = new pc();
@@ -10696,7 +10843,6 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
         for (let e of u.ducks) e.visible = !!p.ducks;
         for (let e of u.warm) e.visible = f != `winter`;
         for (let e of u.cold) e.visible = f == `winter`;
-        for (let e of u.flowers) e.visible = !!p.flowers;
         ge.forEach((e) => (e.off = f != `winter`));
       };
       return {
@@ -11001,7 +11147,7 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
     x7.push(...MORE),
     (fest = moments(h7)),
     (m9.riders = p9.riders),
-    m9.onStep((e, t, n, r, i) => l9.dot(e, t, n, r, i)),
+    m9.onStep((e, t, n, r, i) => l7.snow.value && l9.dot(e, t, n, r, i)),
     (pC = [...m9.ps, ...m9.extra]),
     (u9 = (function (e, t) {
       let n = (e) => document.querySelector(e),
@@ -11193,13 +11339,76 @@ totalEmissiveRadiance+=diffuseColor.rgb*.07;`,
         },
       };
     })(m7, () => w7)),
+    // bits thrown up by the back wheel: leaves and grass on a lawn, dust on a path, snow in winter; nothing on a clean street
+    (crumbs = (function () {
+      let N = 48,
+        p = new Float32Array(N * 3).fill(-999),
+        c = new Float32Array(N * 3),
+        v = [...Array(N)].map(() => ({ t: 0, x: 0, y: 0, z: 0, g: 0 })),
+        g = new pc(),
+        k = new V(),
+        at = 0,
+        due = 0,
+        busy = !1;
+      (g.setAttribute(`position`, new ws(p, 3)), g.setAttribute(`color`, new ws(c, 3)));
+      let m = new Cu(g, new vu({ size: 0.055, vertexColors: !0, transparent: !0, opacity: 0.85, depthWrite: !1 }));
+      ((m.frustumCulled = !1), (m.visible = !1), h7.add(m));
+      return {
+        roll(e, on) {
+          let s = Math.abs($.v),
+            snow = l7.snow.value > 0.5,
+            kind = snow
+              ? [`#ffffff`, `#e6edf5`]
+              : on == 1
+                ? w7 == `fall`
+                  ? [`#c9822e`, `#a9502a`, `#6b8a3c`]
+                  : [`#6b8a3c`, `#55722f`, `#7a6a48`]
+                : on == 5 || on == 3
+                  ? [`#a89c86`, `#8f8574`]
+                  : null;
+          if (!kind || s < 2.4 || $.up || $.y > $.gy + 0.03 || u7) return;
+          for (due += e * Math.min(s, 8) * (on == 1 || snow ? 2.6 : 1.3); due > 1; due--) {
+            let i = at++ % N,
+              q = v[i],
+              [a, b] = [Math.cos($.h), Math.sin($.h)],
+              o = (Math.random() - 0.5) * 0.1;
+            (p.set([$.x - a * 0.72 - b * o, $.y + 0.05, $.z - b * 0.72 + a * o], i * 3),
+              k.set(kind[(Math.random() * kind.length) | 0]),
+              c.set([k.r, k.g, k.b], i * 3),
+              (q.t = 0.55),
+              (q.x = -a * s * 0.12 + (Math.random() - 0.5) * 0.9),
+              (q.z = -b * s * 0.12 + (Math.random() - 0.5) * 0.9),
+              (q.y = 0.7 + Math.random() * 0.9),
+              (q.g = $.y));
+            busy = !0;
+          }
+        },
+        tick(e) {
+          if (!busy) return;
+          busy = !1;
+          for (let i = 0; i < N; i++) {
+            let q = v[i];
+            if (q.t <= 0) continue;
+            ((q.t -= e), (q.y -= 6 * e), (busy = !0));
+            if (q.t <= 0) p[i * 3 + 1] = -999;
+            else ((p[i * 3] += q.x * e), (p[i * 3 + 1] = Math.max(q.g + 0.02, p[i * 3 + 1] + q.y * e)), (p[i * 3 + 2] += q.z * e));
+          }
+          m.visible = busy;
+          g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = !0;
+        },
+      };
+    })()),
     (d9 = (function () {
       let e = new Float32Array(2700),
         t = [];
       for (let n = 0; n < 900; n++) (e.set([Math.random() * 44, Math.random() * 16, Math.random() * 44], n * 3), t.push(Math.random()));
       let n = new pc();
       n.setAttribute(`position`, new ws(e, 3));
-      let r = new vu({ size: 0.1, transparent: !0, opacity: 0.92, depthWrite: !1 }),
+      let c = document.createElement(`canvas`);
+      c.width = c.height = 32;
+      let g = c.getContext(`2d`);
+      ((g.fillStyle = `#fff`), g.beginPath(), g.ellipse(16, 16, 15, 9, 0.7, 0, 7), g.fill());
+      let r = new vu({ size: 0.13, map: new Tu(c), alphaTest: 0.4, transparent: !0, opacity: 0.92, depthWrite: !1 }),
         i = new Cu(n, r);
       ((i.frustumCulled = !1), h7.add(i));
       let a = null,
@@ -11386,6 +11595,9 @@ window.__g = {
   },
   get life() {
     return a9;
+  },
+  get scenery() {
+    return n9;
   },
   get route() {
     return g9;

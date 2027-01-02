@@ -13,6 +13,7 @@ To play, download `dist/index.html` and open it in a browser. To build it yourse
 | `src/game.js` | World building, streaming, traffic, people, bike physics, map, photo mode, seasons |
 | `src/vehicles.js` | Cars, trucks, scooters, mopeds, cargo bikes, strollers and other props |
 | `src/landmarks.js` | Shapes the open data leaves out: steeples, clocks, the Cathedral, the art and science museums, the Quincy Market dome, the sign over Kenmore Square, floodlights, court nets |
+| `src/ground.js` | Ground textures and wear, covers, drains, lane symbols, tree pits and flowers |
 | `src/places.js` | Landmarks and district names outside the first ride area, by latitude and longitude |
 | `src/data.js` | Unpacks the map data and tidies bike lanes |
 | `src/index.html` | Page, styles, menus |
