@@ -2326,6 +2326,36 @@ function* ground(e, D, put, r, n, t) {
             return [e[0] - ((a[1] - i[1]) / o) * r, e[1] + ((a[0] - i[0]) / o) * r];
           });
         for (let k of [0, 1]) {
+          let J = e.lj?.[(n > 0 ? 2 : 0) + k];
+          if (!J) continue;
+          // ease over to the lane of the next piece of street
+          k && i.reverse();
+          let len = i.reduce((e, t, n) => (n ? e + Math.hypot(t[0] - i[n - 1][0], t[1] - i[n - 1][1]) : 0), 0),
+            L = Math.min(14, len * 0.5),
+            dx = J[0] - i[0][0],
+            dz = J[1] - i[0][1],
+            out = [],
+            at = 0;
+          for (let j = 0; j < i.length; j++) {
+            let a = i[j],
+              b = i[j + 1],
+              l = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0,
+              c = b && at < L ? Math.max(1, Math.ceil(Math.min(l, L - at) / 2.4)) : 1,
+              m = Math.min(l, Math.max(0, L - at));
+            for (let h = 0; h < c; h++) {
+              let d = (m * h) / c,
+                f = Math.max(0, 1 - (at + d) / L),
+                g = f * f * (3 - 2 * f),
+                u = l ? d / l : 0;
+              out.push([a[0] + (b ? (b[0] - a[0]) * u : 0) + dx * g, a[1] + (b ? (b[1] - a[1]) * u : 0) + dz * g]);
+            }
+            at < L && at + l > L && b && out.push([a[0] + ((b[0] - a[0]) * (L - at)) / l, a[1] + ((b[1] - a[1]) * (L - at)) / l]);
+            at += l;
+          }
+          i = out;
+          k && i.reverse();
+        }
+        for (let k of [0, 1]) {
           if (!((n > 0 ? e.er : e.el) & (k + 1))) continue;
           let p = k ? i.reverse() : i,
             need = Math.max(9, into(e, p)),
@@ -2338,8 +2368,10 @@ function* ground(e, D, put, r, n, t) {
               u = (p[1][0] - p[0][0]) / l,
               v = (p[1][1] - p[0][1]) / l;
             need = Math.min(need, l * 0.7);
-            let P = (p[0] = [p[0][0] + u * need, p[0][1] + v * need]),
-              side = k ? -n : n,
+            let P = (p[0] = [p[0][0] + u * need, p[0][1] + v * need]);
+            // the pointed end stays short, however far the lane was cut back
+            E = [P[0] - u * 6, P[1] - v * 6];
+            let side = k ? -n : n,
               A = [P[0] - v * 0.75 * side, P[1] + u * 0.75 * side],
               Bn = [P[0] + v * 0.75 * side, P[1] - u * 0.75 * side],
               T = [E[0] - v * 0.75 * side, E[1] + u * 0.75 * side];
@@ -4861,7 +4893,7 @@ var x6 = [],
   },
   rb = (e, t) =>
     (e & 1024 ? 14 : e & 16 ? 1.25 : (e & 12) == 4 ? 3.2 : e & 32 ? 0.7 : e & 512 ? 1.45 : !(e & 3) && e & 4 ? 1 : e & 128 ? 2.7 : e & 64 ? 1.1 : 1.3) *
-    (t && e & 256 ? 3.5 : 1),
+    (t && e & 256 ? 9 : 1),
   ib = -0.354,
   ab = (e, t) => (Math.abs(e * Math.cos(ib) + t * Math.sin(ib)) > Math.abs(-e * Math.sin(ib) + t * Math.cos(ib)) ? 0 : 1),
   ob = new Set(W.signals),
@@ -4884,7 +4916,7 @@ var x6 = [],
 for (let e = 0; e < S6.length; e += 4) {
   let [t, n, r, i] = [S6[e], S6[e + 1], S6[e + 2], S6[e + 3] / 10],
     a = Math.hypot(C6[t * 2] - C6[n * 2], C6[t * 2 + 1] - C6[n * 2 + 1]);
-  r & 12 && (nb(w6, t, [n, a * rb(r, 0), r, a]), nb(w6, n, [t, a * rb(r, 1), r, a]));
+  r & 12 && (nb(w6, t, [n, a * rb(r, 0), r, a, i]), nb(w6, n, [t, a * rb(r, 1), r, a, i]));
   let o = (e, t, n) => {
     let o = { a: e, b: t, l: a, w: i, two: n, k: r };
     (nb(T6, e, o), E6.push(o));
@@ -4924,6 +4956,41 @@ var NB = 120,
     }
     return m.near[(Math.random() * m.near.length) | 0];
   };
+// how far right of the middle a bike keeps on a street: in the bike lane, or where one would be
+function keepRight(k, w) {
+  return !(k & 3) || k & 4096 || w < 5.2 ? 0 : w >= 7.4 ? w / 2 - 3 : w / 2 - 1.7;
+}
+// moves each leg of a route to its own side of the street (null: a leg off the street network)
+function aside(p, side) {
+  let n = p.length,
+    dir = (i) => {
+      let l = Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
+      return l > 0.01 ? [(p[i + 1][0] - p[i][0]) / l, (p[i + 1][1] - p[i][1]) / l, l] : null;
+    },
+    D = [],
+    out = [];
+  for (let i = 0; i < n - 1; i++) D.push(dir(i));
+  let to = (i) => (D[i] && side[i] != null ? [-D[i][1] * side[i], D[i][0] * side[i]] : null);
+  for (let i = 0; i < n; i++) {
+    let a = i > 0 ? to(i - 1) : null,
+      b = i < n - 1 ? to(i) : null,
+      x = 0,
+      z = 0;
+    if (i && i < n - 1) {
+      if (a && b) {
+        let c = Math.max(0.5, (1 + D[i - 1][0] * D[i][0] + D[i - 1][1] * D[i][1]) / 2);
+        ((x = (a[0] + b[0]) / 2 / c), (z = (a[1] + b[1]) / 2 / c));
+      } else if (a || b) [x, z] = a || b;
+    }
+    // next to a leg with another offset, this one reaches its own within a few meters
+    if (a && D[i - 1][2] > 14 && side[i] != null && Math.abs(side[i] - side[i - 1]) > 0.3)
+      out.push([p[i][0] - D[i - 1][0] * 5 + a[0], p[i][1] - D[i - 1][1] * 5 + a[1]]);
+    out.push([p[i][0] + x, p[i][1] + z]);
+    if (b && i && D[i][2] > 14 && side[i - 1] != null && Math.abs(side[i] - side[i - 1]) > 0.3)
+      out.push([p[i][0] + D[i][0] * 5 + b[0], p[i][1] + D[i][1] * 5 + b[1]]);
+  }
+  return out;
+}
 // nudges a route line off walls and street furniture near the rider, and rounds its corners
 function relax(p) {
   for (let i = 1, d = 0; i < p.length && d < 220; i++) {
@@ -5103,13 +5170,18 @@ var db = (e, t) => {
         }
         if (!g.has(t)) {
           g.add(t);
-          for (let [e, o, s, u] of w6.get(t)) {
+          for (let [e, o, s, u, w] of w6.get(t)) {
             let p = c.get(t) + (i ? u : o);
-            p < (c.get(e) ?? 1e9) && (c.set(e, p), l.set(e, [t, s, u]), f([p + a(e, n, r) * d, e]));
+            p < (c.get(e) ?? 1e9) && (c.set(e, p), l.set(e, [t, s, u, w]), f([p + a(e, n, r) * d, e]));
           }
         }
       }
       let _ = [],
+        side = [],
+        stub = ([a, b]) => {
+          let e = w6.get(a)?.find((e) => e[0] == b);
+          return e ? keepRight(e[2], e[4]) : 0;
+        },
         v = 0,
         y = 0,
         b = 0;
@@ -5118,14 +5190,18 @@ var db = (e, t) => {
         let t = l.get(e);
         if (!t) break;
         let n = t[1];
+        side.push(keepRight(n, t[3]));
         ((n & 32 || (!(n & 3) && n & 8)) && (v += t[2]), n & 128 && !(n & 32) && (y += t[2]), n & 1024 && (b += t[2]), (e = t[0]));
       }
       // join the way at its nearest point, not at its far end
-      far(o.at, e, t) && _.push(o.at);
-      (_.push([e, t]), _.reverse(), far(s.at, n, r) && _.push(s.at), _.push([n, r]));
+      far(o.at, e, t) && (_.push(o.at), side.push(stub(o)));
+      (_.push([e, t]), side.push(null), _.reverse(), side.reverse());
+      far(s.at, n, r) && (_.push(s.at), side.push(stub(s)));
+      (_.push([n, r]), side.push(null));
       let x = 0,
         S = 0;
       for (let e = 1; e < _.length; e++) ((x += Math.hypot(_[e][0] - _[e - 1][0], _[e][1] - _[e - 1][1])), (S += Math.max(0, q(..._[e]) - q(..._[e - 1]))));
+      _ = aside(_, side);
       relax(_);
       return { p: _, len: x, safe: v, bad: y, steps: b, climb: S };
     },
@@ -5924,11 +6000,15 @@ function Sb(e, t, n = 58) {
         // a train on the crossing
         if (railway && t.wait < 25 && railway.near(t.x + x * (T + 7), t.z + w * (T + 7), t.ly ?? 0, 6) && !railway.near(t.x, t.z, t.ly ?? 0, 2)) g = 0;
         ((D = nearLevel(n, t) && O(n.x, n.z, 1.7, T + 1.7)), (t.red = E), (t.wait = t.v < 0.3 && !E ? t.wait + e : Math.max(0, t.wait - e * 2)));
+        let dtOf = e;
         {
           let e = Math.hypot(t.x - n.x, t.z - n.z),
             // a car held up for long turns off elsewhere, but not while the rider is looking, unless the two block each other
-            seen = e < 110 && t.wait < 20 && Math.cos(Math.atan2(t.z - n.z, t.x - n.x) - (n.h || 0)) > 0.35;
-          if (!seen && ((e < 6 && D && t.wait > 3 && Math.abs(n.v || 0) < 0.8) || (t.wait > 14 && e > 45) || t.wait > 30)) return (u(t, n), t.e ? void 0 : d());
+            seen = e < 110 && t.wait < 10 && Math.cos(Math.atan2(t.z - n.z, t.x - n.x) - (n.h || 0)) > 0.35;
+          // a rider pushing against a car that stands at a light would be stuck there for good
+          t.nose = e < 5 && t.v < 0.3 && n.pedal && Math.abs(n.v || 0) < 0.8 ? (t.nose || 0) + dtOf : 0;
+          if (t.nose > 6 || (!seen && ((e < 6 && D && t.wait > 3 && (Math.abs(n.v || 0) < 0.8 || t.wait > 10)) || (t.wait > 14 && e > 45) || t.wait > 30)))
+            return (u(t, n), t.e ? void 0 : d());
         }
         ((t.v = Math.max(0, t.v + Math.max(-9 * e, Math.min(3 * e, g - t.v)))), (t.s += t.v * e));
         let A = _b(t, Math.max(t.q[0][2], t.s - t.hl * 0.6)),

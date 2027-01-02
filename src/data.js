@@ -43,6 +43,23 @@ for (const t of W.tiles.values()) for (const b of t.buildings) if (b.h > 31 && b
   const len = (r) => { let l = 0; for (let i = 2; i < r.p.length; i += 2) l += Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]); return l; };
   for (let n = 0; n < 3; n++) for (const r of R) { if (r.w < 6 || len(r) > 75) continue; for (const s of [0, 1]) if (!(s ? r.cr : r.cl) && next(r, 0, s) && next(r, 1, s)) r[s ? 'cr' : 'cl'] = 1; }
   for (const r of R) for (const s of [0, 1]) if (s ? r.cr : r.cl) r[s ? 'er' : 'el'] = (next(r, 0, s) ? 0 : 1) | (next(r, 1, s) ? 0 : 2);
+  // where two pieces of a street meet, their lanes run into one point, or they would jog sideways with the width
+  const end = (r, e, s) => {
+    const n = r.p.length, i = e ? n - 2 : 0, j = e ? n - 4 : 2, d = Math.hypot(r.p[i] - r.p[j], r.p[i + 1] - r.p[j + 1]) || 1, g = e ? 1 : -1;
+    const o = (s ? 1 : -1) * (r.w / 2 - (r.w >= 7.4 ? 3 : 0.95)), u = (g * (r.p[i] - r.p[j])) / d, v = (g * (r.p[i + 1] - r.p[j + 1])) / d;
+    return [r.p[i] - v * o, r.p[i + 1] + u * o];
+  };
+  for (const r of R) for (const s of [0, 1]) if (s ? r.cr : r.cl) for (const e of [0, 1]) {
+    let b = null;
+    const A = end(r, e, s);
+    for (const [o, f] of at.get(K(r, e))) {
+      const z = f != e ? s : 1 - s;
+      if (o === r || !on(r, e, o, f) || !(z ? o.cr : o.cl)) continue;
+      const B = end(o, f, z), d = Math.hypot(A[0] - B[0], A[1] - B[1]);
+      if (d < 4 && (!b || d < b[0])) b = [d, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    }
+    if (b && b[0] > 0.05) (r.lj ??= {})[s * 2 + e] = [b[1], b[2]];
+  }
 }
 // bridges are a second level: their street pieces leave the ground, the decks are built by game.js
 W.hi = { roads: [], paths: [] };

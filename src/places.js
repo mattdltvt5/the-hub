@@ -37,7 +37,7 @@ const L = [
   ['SoWa', 42.3424, -71.0658, 48, 'Old mill buildings full of studios. The name is short for South of Washington.'],
   ['Cathedral of the Holy Cross', 42.3404, -71.0687, 32, 'Dedicated in 1875, and as long as a football field.'],
   ['Union Park', 42.34286, -71.07143, 28, 'An oval garden with fountains, ringed by bowfront rowhouses.'],
-  ['Southwest Corridor Park', 42.345, -71.078, 32, 'A park built where a highway was planned, because neighbors said no.'],
+  ['Southwest Corridor Park', 42.34472, -71.07868, 32, 'A park built where a highway was planned, because neighbors said no.'],
 ];
 export const xz = (lat, lon) => { const u = lon + 71.07, v = lat - 42.354; return [82267.2175 * u - 1.672 * v + 205.66, -0.428 * u - 111131.453 * v - 111.13]; };
 export const MORE = L.map(([n, a, o, r, t]) => { const [x, z] = xz(a, o); return [n, x, z, r, t]; });
